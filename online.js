@@ -158,7 +158,7 @@ const SAVE="fudaOnline2", skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
 function keep(){ try{ if(R&&R.cpu) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
   localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,
-    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,meReady:M.meReady,opReady:M.opReady,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
+    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
 function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
 
 // 札を持ってマスの上に重ねたら、そこに置いたときの数字を、持っている札の上に見せる（角取り・群れ・逆境などで変わる数字）
@@ -206,7 +206,7 @@ function code6(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let 
 function onMsg(m){
   if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi"); if(R.host) setTimeout(()=>startGame(),300); } return; }
   if(m.t==="start"&&!R.host){ R.peer=true; if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
-  if(m.t==="ready"&&M&&m.game===M.game){ if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
+  if(m.t==="ready"&&M&&m.game===M.game){ if(m.st&&!M.opStars){ M.opStars=m.st; keep(); } if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
   if(m.t==="mv"&&M&&m.game===M.game){ if(m.k<M.k) return; M.inbox[m.k]=m; pump(); return; }
   if(m.t==="again"&&M&&m.game===M.game){ if(R.again[1-R.side]) return; R.again[1-R.side]=true; keep(); if(R.again[R.side]&&R.host) startGame(); else if(M.over) drawResult(); return; }
   if(m.t==="stamp"){ if(M&&M.G&&m.game===M.game&&STAMPS[m.s]&&Math.abs(Date.now()-(m.at||0))<20000) showStamp("op",m.s); return; }   // 読み直しで届く古いスタンプは出さない
@@ -324,7 +324,7 @@ function joining(){
 function beginDeal(seed,first,game){
   R.seed=seed; R.first=first; R.game=game; R.again=[false,false];
   M={game,mine:deal5(),redrawn:false,meReady:false,opReady:false,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
-  if(R.cpu){ M.cpu=cpuDeal(); M.opReady=true; }
+  if(R.cpu){ M.cpu=cpuDeal(); M.cpuAll=M.cpu.slice(); M.opReady=true; }
   M.fresh=true; stClear(); SND.bgm("lobby"); SND.se("deal"); keep(); drawDeal();
 }
 function drawDeal(){
@@ -346,7 +346,7 @@ function drawDeal(){
     const rd=el("button","btn"+(M.redrawn?" dim":""),M.redrawn?"引き直した":"引き直す"); rd.style.cssText+="width:150px";
     rd.onclick=()=>{ if(M.redrawn) return; M.redrawn=true; M.mine=deal5(); M.fresh=true; SND.se("deal"); keep(); drawDeal(); };
     const ok=el("button","btn gold","これで勝負"); ok.style.cssText+="width:150px";
-    ok.onclick=()=>{ SND.se("ready"); M.meReady=true; post("ready",{game:M.game}); keep(); if(M.opReady) goMatch(); else drawDeal(); };
+    ok.onclick=()=>{ SND.se("ready"); M.meReady=true; post("ready",{game:M.game,st:handStars(M.mine)}); keep(); if(M.opReady) goMatch(); else drawDeal(); };
     btns.appendChild(rd); btns.appendChild(ok);
   } else btns.appendChild(el("div","st dots3","相手の支度を待っている"));
   s.appendChild(btns);
@@ -407,7 +407,7 @@ function cpuFeel(why,x){
   else if(why==="cpu"&&x>=2){ i=2; p=.5; }                           // CPUが2枚以上取った：よろこぶ
   else if(why==="end"){ const a=score(M.G,1),b=score(M.G,0); i=a>b?2:a<b?4:1; p=.8; }
   if(i<0||Math.random()>=p) return; ST.cpu=now;
-  setTimeout(()=>{ if(M&&M.game===g&&R&&R.cpu) showStamp("op",i); },why==="reply"?1300:why==="end"?1200:500);
+  setTimeout(()=>{ if(M&&M.game===g&&R&&R.cpu) showStamp("op",i); },why==="reply"?1300:why==="end"?(M.resDur||1500)+500:500);
 }
 
 // ---------- 画面：勝負 ----------
@@ -484,26 +484,69 @@ function apply(side,hi,cid,cell,quiet){
     if(M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ setTimeout(()=>{ M.over=true; keep(); drawResult(); cpuFeel("end"); },500); return; }
     M.turn=nx; drawMatch(); cpuFeel(side===R.side?"you":"cpu",got); pump(); },pre);
 }
+// ---------- 勝ち負けの演出：手札の星くらべ → 勝ち負け →（星が少ないほうが勝ったら）下克上 ----------
+// 下克上：勝った人の手札の星が、負けた人より4つ以上少ない。8つ以上なら大下克上。両方の画面に、同じように出る
+const GEKO=4, GEKO2=8;
+const handStars=h=>(h||[]).reduce((a,c)=>a+(CARDS[c]?CARDS[c].r:0),0);
+function resultInfo(){
+  const me=R.side, a=score(M.G,me), b=score(M.G,1-me), win=a>b, draw=a===b;
+  const ms=handStars(M.mine), os=R.cpu?handStars(M.cpuAll):(M.opStars||0);   // 相手が古い版のときは、相手の星が分からない（星くらべは出さない）
+  let geko=0, who="";
+  if(!draw&&os){ const ws=win?ms:os, ls=win?os:ms; geko=ls-ws>=GEKO2?2:ls-ws>=GEKO?1:0; who=win?"me":"op"; }
+  return {a,b,win,draw,ms,os,geko,who};
+}
 function drawResult(){
-  drawMatch(); const me=R.side, a=score(M.G,me), b=score(M.G,1-me), win=a>b, draw=a===b;
-  if(!M.jingled){ M.jingled=1; SND.jingle(win?"win":draw?"draw":"lose"); setTimeout(()=>SND.bgm("lobby"),1800); }
-  const v=el("div","veil");
-  v.appendChild(el("div","big",win?"勝ち":draw?"引き分け":"負け"));
-  v.appendChild(el("div","",`<span style="color:var(--meL);font-size:22px">${a}</span>　対　<span style="color:var(--opL);font-size:22px">${b}</span>`));
-  const r=el("div","row"); r.style.gap="10px";
+  if(M.resAnim){ M.resDirty=true; return; }   // 演出の途中に「もう一勝負」の知らせが来たら、演出が終わってから描き直す
+  drawMatch(); const me=R.side, I=resultInfo(), first=!M.resShown; M.resShown=true;
+  const v=el("div","veil res"+(first?" anim":"")), T=[], at=(ms,f)=>T.push(setTimeout(f,ms));
+  // 手札の星くらべ
+  let sv=null;
+  if(I.os){ const x=el("div","rsx"), d=Math.abs(I.ms-I.os), opn=R.cpu?"CPU":"相手";
+    x.innerHTML=`<div class="sd me"><div class="nm">あなたの手札</div><div class="sv"><i>★</i><b>${I.ms}</b></div></div>`
+      +`<div class="mid">${d?`★${d}<br>の差`:"同じ星"}</div>`
+      +`<div class="sd op"><div class="nm">${opn}の手札</div><div class="sv"><i>★</i><b>${I.os}</b></div></div>`;
+    v.appendChild(x); sv=x.querySelectorAll(".sv b"); }
+  const badge=I.geko?el("div","gkb",I.geko===2?"大下克上":"下克上"):null; if(badge) v.appendChild(badge);
+  const big=el("div","big"+(I.win?" win":I.draw?"":" lose"),I.win?"勝ち":I.draw?"引き分け":"負け"); v.appendChild(big);
+  const sc=el("div","rsc",`<span style="color:var(--meL)">${I.a}</span>　対　<span style="color:var(--opL)">${I.b}</span>`); v.appendChild(sc);
+  const bx=el("div","rsbtn"), r=el("div","row"); r.style.gap="10px";
   if(R.cpu){ const a2=el("button","btn gold","もう一勝負"); a2.style.cssText+="width:auto"; a2.onclick=()=>startGame(); r.appendChild(a2); }
   else if(R.again[me]) r.appendChild(el("div","st dots3",R.again[1-me]?"配っている":"相手を待っている"));
   else { const a2=el("button","btn gold",R.again[1-me]?"もう一勝負（相手は待っている）":"もう一勝負"); a2.style.cssText+="width:auto";
     a2.onclick=()=>{ R.again[me]=true; post("again",{game:M.game}); keep(); if(R.again[1-me]&&R.host) startGame(); else drawResult(); };
     r.appendChild(a2); }
   const b2=el("button","btn","やめる"); b2.onclick=lobby; r.appendChild(b2);
-  v.appendChild(r); const sr=el("div","row"); sr.style.cssText+="gap:8px;align-items:center"; sr.appendChild(el("div","lbl","スタンプ")); sr.appendChild(stampBtn()); v.appendChild(sr);
+  bx.appendChild(r); const sr=el("div","row"); sr.style.cssText+="gap:8px;align-items:center"; sr.appendChild(el("div","lbl","スタンプ")); sr.appendChild(stampBtn()); bx.appendChild(sr); v.appendChild(bx);
   document.querySelector(".screen").appendChild(v);
+  const tR=1550, tG=2500, tEnd=I.geko?4700:2350; M.resDur=first?tEnd:0;
+  if(!first){ setTimeout(()=>SND.bgm("lobby"),0); return; }
+  // ここから、はじめて結果を出すときの演出（画面をさわると、最後まで飛ばす）
+  M.resAnim=true; [big,sc].forEach(e=>e.classList.add("hide")); if(badge) badge.classList.add("hide"); bx.classList.add("hide");
+  const done=()=>{ T.forEach(clearTimeout); M.resAnim=false; v.classList.remove("anim"); v.querySelectorAll(".hide").forEach(e=>e.classList.remove("hide")); const gb=v.querySelector(".gkban"); if(gb) gb.remove();
+    if(sv){ sv[0].textContent=I.ms; sv[1].textContent=I.os; } SND.bgm("lobby"); if(M.resDirty){ M.resDirty=false; drawResult(); } };
+  v.addEventListener("pointerdown",e=>{ if(M.resAnim&&!e.target.closest("button")){ e.preventDefault(); done(); } });
+  if(sv){ sv[0].textContent="0"; sv[1].textContent="0"; const N=18;
+    for(let k=1;k<=N;k++) at(250+k*50,()=>{ sv[0].textContent=Math.round(I.ms*k/N); sv[1].textContent=Math.round(I.os*k/N); if(k%3===0) SND.se("tick"); });
+    at(250+N*50+60,()=>{ SND.se("starhit"); v.querySelector(".rsx").classList.add("set"); }); }
+  at(tR,()=>{ big.classList.remove("hide"); big.classList.add("slam"); sc.classList.remove("hide"); sc.classList.add("fin");
+    if(I.geko) SND.se("drum"); else SND.jingle(I.win?"win":I.draw?"draw":"lose");
+    if(I.win&&!I.geko) burst(v,14,["#ffe08a","#f3d48a","#fff"]); });
+  if(I.geko) at(tG,()=>{   // 下克上：光って、帯が回り、大きな字がどんと出る（勝った側・負けた側の、両方の画面で）
+    const gb=el("div","gkban"+(I.geko===2?" g2":"")), wsN=I.who==="me"?I.ms:I.os, lsN=I.who==="me"?I.os:I.ms;
+    gb.innerHTML=`<div class="ray"></div><div class="fl"></div><div class="tx">${I.geko===2?"大下克上":"下克上"}</div>`
+      +`<div class="sub ${I.who}">${I.who==="me"?"あなた":R.cpu?"CPU":"相手"}の${I.geko===2?"大":""}下克上！</div><div class="sub2">★${wsN} の手札で ★${lsN} の手札に勝った</div>`;
+    v.appendChild(gb); burst(gb,I.geko===2?40:26,I.geko===2?["#ff5f5f","#ffd35a","#5fe08a","#5fd0ff","#d07bff","#fff"]:["#ffe08a","#ff8a5a","#fff","#ffcf5a"]);
+    SND.se(I.geko===2?"gekokujo2":"gekokujo"); const sc0=document.querySelector(".screen"); sc0.classList.add("shake"); setTimeout(()=>sc0.classList.remove("shake"),600);
+    at(tEnd-450,()=>{ gb.classList.add("out"); if(badge){ badge.classList.remove("hide"); badge.classList.add("pop"); } }); });
+  at(tEnd,done);
 }
+// 紙吹雪：まん中から外へ飛び散る小さな札
+function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.random()*Math.PI*2, d=110+Math.random()*170;
+  p.style.cssText=`--c:${cols[k%cols.length]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-40}px;--r:${Math.round(Math.random()*720-360)}deg;animation-delay:${Math.random()*.12}s`; host.appendChild(p); setTimeout(()=>p.remove(),1800); } }
 
 // 読み直したときの続き：配った札・支度・置いた手を、記録から戻す（置いた手は、もう一度順に置き直して盤を作る）
 function resume(m){
-  M={game:m.game,mine:m.mine,redrawn:m.redrawn,meReady:m.meReady,opReady:m.opReady,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
+  M={game:m.game,mine:m.mine,redrawn:m.redrawn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);

@@ -442,6 +442,23 @@
     effectNoise(bus, time, 0.034, 1120, 700, 0.8, 0.058, 0.008);
   }
 
+  function gekoDrums(bus, time) {
+    [[0, 0.3], [0.17, 0.26], [0.42, 0.46]].forEach(([d, v]) => {
+      effectTone(bus, time + d, 0.6, 118, v, 48, 0.002);
+      effectNoise(bus, time + d, 0.16, 400, 150, 0.9, v * 0.7, 0.002);
+    });
+    effectNoise(bus, time + 0.44, 1.3, 7200, 3200, 0.5, 0.07, 0.01);   // シンバルのように、じゃーん
+  }
+  function gekoFanfare(bus, time, notes, level) {
+    notes.forEach((f, k) => {
+      effectNote(bus, time + k * 0.055, f, level, 0.95 - k * 0.05);
+      effectTone(bus, time + k * 0.055, 0.8, f * 1.002, level * 0.35, f * 1.002, 0.02);
+    });
+  }
+  function gekoSparkle(bus, time, n) {
+    for (let k = 0; k < n; k++) effectBell(bus, time + k * 0.07, 1760 * 2 ** ((k % 6) / 6 + Math.floor(k / 6) * 0.25), 0.035, 0.35);
+  }
+
   const EFFECTS = {
     put(bus, time) {
       if (playSample('put', bus, time)) return;
@@ -518,6 +535,34 @@
       effectTone(bus, time, 0.085, 360, 0.15, 900, 0.003);
       effectNoise(bus, time, 0.03, 2400, 1600, 0.8, 0.05, 0.002);
       effectBell(bus, time + 0.065, 1318.51, 0.07, 0.22);
+    },
+    // 結果：手札の星を数える（カチカチ）・数え終わり（キン）
+    tick(bus, time) {
+      effectTone(bus, time, 0.03, 2100, 0.05, 1900, 0.002);
+    },
+    starhit(bus, time) {
+      effectBell(bus, time, 1760, 0.09, 0.5);
+      effectBell(bus, time + 0.01, 2637.02, 0.04, 0.4);
+    },
+    // 太鼓：低い胴の音と、皮を打つ音
+    drum(bus, time) {
+      effectTone(bus, time, 0.55, 120, 0.42, 52, 0.002);
+      effectTone(bus, time, 0.18, 240, 0.12, 110, 0.002);
+      effectNoise(bus, time, 0.14, 420, 160, 0.9, 0.32, 0.002);
+    },
+    // 下克上：ドン・ドン・ドーン（太鼓）→ 金の和音が駆け上がり、きらきらと鈴がふる
+    gekokujo(bus, time) {
+      gekoDrums(bus, time);
+      gekoFanfare(bus, time + 0.5, [587.33, 739.99, 880, 1174.66], 0.075);
+      gekoSparkle(bus, time + 0.62, 9);
+    },
+    // 大下克上：太鼓を増やし、和音を2段に。鈴も長く
+    gekokujo2(bus, time) {
+      gekoDrums(bus, time);
+      effectTone(bus, time + 0.36, 0.6, 110, 0.4, 46, 0.002);
+      gekoFanfare(bus, time + 0.5, [587.33, 739.99, 880, 1174.66], 0.07);
+      gekoFanfare(bus, time + 0.86, [659.25, 830.61, 987.77, 1318.51], 0.08);
+      gekoSparkle(bus, time + 0.62, 16);
     },
     // 金（★5）の札が配られた：ピ・コ・リン
     rare5(bus, time) {
@@ -662,6 +707,7 @@
       time = Math.max(time, nextFlip);
       nextFlip = time + 0.024;
     }
+    if (name === 'gekokujo' || name === 'gekokujo2') duckMusic(0.2, time, time + 2.4);
     EFFECTS[name](effectsBus, time);
   }
 

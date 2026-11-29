@@ -211,13 +211,63 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 @keyframes stout{from{opacity:1}to{transform:scale(.85);opacity:0}}
 @keyframes stbob{to{transform:translateY(-3px) rotate(-3deg)}}
 </style>
+<style>
+/* ---- 勝ち負けの演出（星くらべ・下克上） ---- */
+.veil.res{gap:14px;overflow:hidden}
+.veil.res.anim{animation:vfade .4s ease-out}
+@keyframes vfade{from{background:#0b090f00}}
+.veil .hide{visibility:hidden}
+.rsx{display:flex;align-items:center;gap:12px}
+.rsx .sd{display:flex;flex-direction:column;align-items:center;min-width:104px;padding:6px 10px 8px;border-radius:10px;background:#ffffff08}
+.rsx .sd.me{box-shadow:0 0 0 1.5px #3d6fb3 inset}.rsx .sd.op{box-shadow:0 0 0 1.5px #b2484a inset}
+.rsx .nm{font-size:12px;color:var(--sub);letter-spacing:.05em}
+.rsx .sv{font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;font-size:30px;line-height:1.15}
+.rsx .sv i{font-style:normal;color:#ffe08a;font-size:.62em;margin-right:3px;vertical-align:.18em}
+.rsx .sd.me .sv b{color:var(--meL)}.rsx .sd.op .sv b{color:var(--opL)}
+.rsx .mid{font-size:13px;color:var(--sub);text-align:center;line-height:1.3;min-width:40px}
+.rsx.set .sv{animation:svpop .3s ease-out}
+@keyframes svpop{50%{transform:scale(1.18)}}
+.big.win{font-size:46px;letter-spacing:.2em;margin-left:.2em;text-shadow:0 0 18px #e8c27a88,0 2px 0 #0009}
+.big.lose{font-size:40px;letter-spacing:.2em;margin-left:.2em;color:#cdbda4}
+.big{font-size:40px}
+.big.slam{animation:slam .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes slam{from{transform:scale(2.6);opacity:0}}
+.rsc{font-size:16px}.rsc span{font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;font-size:26px}
+.rsc.fin,.rsbtn.fin{animation:fin .3s ease-out both}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}}
+.rsbtn{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gkb{font-weight:800;font-size:20px;letter-spacing:.3em;padding:3px 10px 3px 16px;color:#fff3d6;background:linear-gradient(#cf3540,#8a1820);border:2px solid #f3d48a;border-radius:6px;box-shadow:0 0 16px #ff6a3a88,0 3px 0 #0008;transform:rotate(-4deg);text-shadow:0 1px 0 #5a0a10}
+.gkb.pop{animation:gkpop .45s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes gkpop{from{transform:rotate(-4deg) scale(2.2);opacity:0}}
+.gkban{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+.gkban::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#2a0d10ee,#0b090ff2 70%);animation:fin .25s ease-out both}
+.gkban .ray{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(from 0deg,#ffcf5a30 0 7deg,#0000 7deg 20deg);animation:gkspin 7s linear infinite,rayin .6s ease-out}
+.gkban.g2 .ray{background:repeating-conic-gradient(from 0deg,#ff5f5f40 0 6deg,#0000 6deg 15deg,#ffd35a40 15deg 21deg,#0000 21deg 30deg,#5fd0ff40 30deg 36deg,#0000 36deg 45deg)}
+@keyframes gkspin{to{transform:rotate(360deg)}}
+@keyframes rayin{from{opacity:0;transform:scale(.3)}}
+.gkban .fl{position:absolute;inset:0;background:radial-gradient(circle,#fffbe8 0,#ffd36bcc 25%,#ff8a3a33 55%,#0000 75%);animation:flash .8s ease-out forwards}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+.gkban .tx{position:relative;font-weight:900;font-size:min(23vw,100px);line-height:1.1;letter-spacing:.04em;color:#fff2c8;-webkit-text-stroke:2px #5a1a10;text-shadow:0 5px 0 #8a1820,0 0 26px #ff8a3a,0 0 54px #ffcf5a99;animation:gkin .6s cubic-bezier(.2,1.5,.35,1) both}
+.gkban.g2 .tx{font-size:min(19vw,86px);animation:gkin .6s cubic-bezier(.2,1.5,.35,1) both,gkhue 1.2s linear .6s infinite}
+@keyframes gkin{0%{transform:scale(3.2);opacity:0;filter:blur(4px)}60%{transform:scale(.92);opacity:1;filter:none}100%{transform:none}}
+@keyframes gkhue{50%{text-shadow:0 5px 0 #8a1820,0 0 30px #ff5fd0,0 0 60px #5fd0ffaa}}
+.gkban .sub{position:relative;margin-top:10px;font-size:19px;font-weight:700;color:#fff;padding:4px 18px 5px;border-radius:999px;background:#000b;animation:fin .3s .35s both}
+.gkban .sub.me{box-shadow:0 0 0 2px var(--meL) inset}.gkban .sub.op{box-shadow:0 0 0 2px var(--opL) inset}
+.gkban .sub2{position:relative;margin-top:8px;font-size:14px;color:#ffe9b8;text-shadow:0 1px 3px #000;animation:fin .3s .55s both}
+.gkban.out{animation:fout .45s ease-in forwards}
+@keyframes fout{to{opacity:0;transform:scale(1.08)}}
+.pt{position:absolute;left:50%;top:46%;width:8px;height:12px;margin:-6px 0 0 -4px;background:var(--c);border-radius:2px;box-shadow:0 0 0 1px #0005;animation:pt 1.5s cubic-bezier(.12,.75,.3,1) both;pointer-events:none}
+@keyframes pt{from{transform:none;opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.screen.shake{animation:shk .55s ease-out}
+@keyframes shk{10%{transform:translate(-7px,4px)}25%{transform:translate(6px,-5px)}40%{transform:translate(-5px,3px)}55%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script src="cards-data.js?v=24k5"></script>
 <script src="rules.js?v=18k6"></script>
-<script src="sound.js?v=9"></script>
+<script src="sound.js?v=10"></script>
 <script src="fx.js?v=21k4"></script>
-<script src="online.js?v=36k5"></script>
+<script src="online.js?v=37k5"></script>
 </body>
 </html>
