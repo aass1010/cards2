@@ -564,6 +564,12 @@
       gekoFanfare(bus, time + 0.86, [659.25, 830.61, 987.77, 1318.51], 0.08);
       gekoSparkle(bus, time + 0.62, 16);
     },
+    // じゃんけん「ぽん！」：短く弾む音
+    pon(bus, time) {
+      effectTone(bus, time, 0.12, 520, 0.15, 250, 0.002);
+      effectNoise(bus, time, 0.06, 2600, 1400, 0.8, 0.12, 0.002);
+      effectWood(bus, time + 0.01, 330, 0.09);
+    },
     // 金（★5）の札が配られた：ピ・コ・リン
     rare5(bus, time) {
       effectBell(bus, time, 1567.98, 0.095, 0.16);

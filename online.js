@@ -158,7 +158,7 @@ const SAVE="fudaOnline2", skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
 function keep(){ try{ if(R&&R.cpu) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
   localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,
-    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
+    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
 function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
 
 // 札を持ってマスの上に重ねたら、そこに置いたときの数字を、持っている札の上に見せる（角取り・群れ・逆境などで変わる数字）
@@ -209,6 +209,10 @@ function onMsg(m){
   if(m.t==="ready"&&M&&m.game===M.game){ if(m.st&&!M.opStars){ M.opStars=m.st; keep(); } if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
   if(m.t==="mv"&&M&&m.game===M.game){ if(m.k<M.k) return; M.inbox[m.k]=m; pump(); return; }
   if(m.t==="again"&&M&&m.game===M.game){ if(R.again[1-R.side]) return; R.again[1-R.side]=true; keep(); if(R.again[R.side]&&R.host) startGame(); else if(M.over) drawResult(); return; }
+  if(m.t==="jk"&&M&&m.game===M.game&&m.sd!==R.side){ if(!M.jk) M.jk=jkNew(); const J=M.jk, rd=m.rd;
+    if(J.op[rd]===undefined){ if(!J.done){ J.op[rd]=m.h; keep(); if(M.G){ jkDraw(); jkCheck(); } } }
+    else if(J.me[rd]!==undefined&&!(J.rs||(J.rs={}))[rd]){ J.rs[rd]=1; post("jk",{game:M.game,rd,h:J.me[rd],sd:R.side}); }   // 同じ手がまた届いた＝相手が読み直した。こちらの手を一度だけ知らせ直す
+    return; }
   if(m.t==="stamp"){ if(M&&M.G&&m.game===M.game&&STAMPS[m.s]&&Math.abs(Date.now()-(m.at||0))<20000) showStamp("op",m.s); return; }   // 読み直しで届く古いスタンプは出さない
   if(m.t==="bye"){ R.peer=false; toast("相手が卓を離れた"); setTimeout(()=>lobby(),1400); }
 }
@@ -240,7 +244,7 @@ function spent(c,cell,G){
 function waiting(c){ return c.rv&&c.rb!==undefined?["revive"]:[]; }
 // 手札で、条件が二度とそろわないくせ（真ん中・角取り・縁取り・先駆け）
 function handDim(cid,G,me){
-  const q=CARDS[cid].q||[], d=[];
+  const q=CARDS[cid].q||[], d=[]; if(M&&M.jk&&!M.jk.done) return d;
   const placed=G.h[me].filter(x=>!x).length, next=R.first===me?2*placed:2*placed+1;   // 自分が次に置くとき、盤にある札の数
   if(q.includes("early")&&next>=3) d.push("early");
   if(q.includes("center")&&G.b[4]) d.push("center");
@@ -417,12 +421,64 @@ function goMatch(){
   const h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];   // 相手の札は、置かれるまで分からない
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; M.turn=-1; M.busy=true; M.k=0;
   window.RULE_RNG=mulberry(R.seed);
-  drawMatch();
-  const bd=document.querySelector(".board"), ov=el("div","toss"), meFirst=R.first===me;
-  ov.innerHTML=`<div class="coinwrap"><div class="coin3d ${meFirst?'blue':'red'}"><div class="cf blue">先</div><div class="cf red">後</div></div></div><div class="tosstx"></div>`;
-  bd.appendChild(ov); SND.se("coin");   // コインが飛び上がるのと同時に鳴らす（風を切る音 → 1.17秒で机に落ちる → 1.5秒で止まる。止まると同時に「先攻／後攻」の文字）
-  setTimeout(()=>{ ov.querySelector(".tosstx").textContent=meFirst?"こちらの先攻":"相手の先攻"; },1500);
-  setTimeout(()=>{ ov.remove(); M.turn=R.first; M.busy=false; drawMatch(); pump(); cpuFeel("start"); },2600);
+  drawMatch(); jkStart();   // 先攻・後攻は、じゃんけんで決める
+}
+// ---------- じゃんけん（勝った人が先攻） ----------
+// 0=グー 1=チョキ 2=パー。a が b に勝つ ⇔ (b-a+3)%3===1。あいこは「あいこでしょ」で、決まるまで続ける
+// 両方の手がそろってから同時に見せる（どちらの画面でも、同じ結果になる）。10秒たっても選ばなければ、でたらめに選ぶ
+// 知らせ：{t:"jk", game, rd:何回目, h:手, sd:出した側}（読み直すと自分の古い知らせも届くので、出した側で見分ける。r は部屋の名前に使っているので rd）
+const JK=[{e:"✊",nm:"グー"},{e:"✌️",nm:"チョキ"},{e:"✋",nm:"パー"}], JK_SEC=10, jkBeats=(a,b)=>(b-a+3)%3===1;
+let JKT=null;
+const jkNew=()=>({r:0,me:[],op:[],done:false});
+function jkStart(){
+  if(!M.jk||M.jk.done) M.jk=jkNew();   // 相手の手が先に届いていたら、それは残す
+  const J=M.jk; J.dl=Date.now()+JK_SEC*1000; J.show=false; keep();
+  if(J.me[J.r]!==undefined&&!R.cpu) post("jk",{game:M.game,rd:J.r,h:J.me[J.r],sd:R.side});   // 読み直したとき：もう選んでいた手を、もう一度知らせる
+  jkDraw(); jkTimer(); jkCheck();
+}
+function jkPick(h){
+  const J=M&&M.jk; if(!J||J.done||J.show||J.me[J.r]!==undefined) return; const r=J.r;
+  J.me[r]=h; keep(); SND.se("tap");
+  if(R.cpu) setTimeout(()=>{ if(M&&M.jk===J&&J.op[r]===undefined){ J.op[r]=Math.floor(Math.random()*3); jkDraw(); jkCheck(); } },400+Math.random()*500);
+  else post("jk",{game:M.game,rd:r,h,sd:R.side});
+  jkDraw(); jkCheck();
+}
+function jkTimer(){
+  clearInterval(JKT);
+  JKT=setInterval(()=>{ const J=M&&M.jk; if(!J||J.done){ clearInterval(JKT); return; }
+    const left=J.dl-Date.now(), bar=document.querySelector(".jkbar i"); if(bar) bar.style.transform=`scaleX(${Math.max(0,left/(JK_SEC*1000))})`;
+    if(left<=0&&!J.show&&J.me[J.r]===undefined) jkPick(Math.floor(Math.random()*3)); },100);
+}
+function jkBox(){ const bd=document.querySelector(".board"); if(!bd) return null; let ov=bd.querySelector(".jk"); if(!ov){ ov=el("div","jk"); bd.appendChild(ov); } return ov; }
+function jkDraw(){   // 手を選ぶところ（見せている途中は描きかえない）
+  const J=M&&M.jk; if(!J||J.done||J.show) return; const ov=jkBox(); if(!ov) return;
+  const r=J.r, mine=J.me[r], opd=J.op[r]!==undefined, opn=R.cpu?"CPU":"相手";
+  ov.className="jk"+(r?" again":"");
+  ov.innerHTML=`<div class="jkt">${r?"あいこでしょ！":"じゃんけん"}</div>`
+    +`<div class="jkrow">${JK.map((x,i)=>`<button class="jkc${mine===i?" on":mine!==undefined?" off":""}" data-h="${i}" style="animation-delay:${i*.12}s"><span class="e">${x.e}</span><span class="n">${x.nm}</span></button>`).join("")}</div>`
+    +`<div class="jks">${mine===undefined?'<div class="jkbar"><i></i></div>':""}<span class="${opd?"ok":""}">${opn}：${opd?"決めた！":"選んでいる…"}</span></div>`;
+  ov.querySelectorAll(".jkc").forEach(b=>b.onclick=()=>jkPick(+b.dataset.h));
+}
+function jkCheck(){   // 両方の手がそろったら、同時に見せる
+  const J=M&&M.jk; if(!J||J.done||J.show) return; const r=J.r, a=J.me[r], b=J.op[r]; if(a===undefined||b===undefined) return;
+  J.show=true; clearInterval(JKT);
+  const ov=jkBox(); if(!ov) return; const tie=a===b, win=!tie&&jkBeats(a,b), opn=R.cpu?"CPU":"相手";
+  ov.className="jk show";
+  ov.innerHTML=`<div class="jkh op${tie?"":win?" lose":" win"}"><span class="e">${JK[b].e}</span><span class="n">${opn}</span></div>`
+    +`<div class="jkpon">ぽん！</div><div class="jkh me${tie?"":win?" win":" lose"}"><span class="e">${JK[a].e}</span><span class="n">あなた</span></div><div class="jkres"></div>`;
+  SND.se("pon");
+  setTimeout(()=>{ ov.classList.add("decided"); if(tie){ ov.querySelector(".jkres").textContent="あいこで…"; SND.se("miss"); } else SND.se("starhit"); },600);
+  setTimeout(()=>{ if(!M||M.jk!==J) return;
+    if(tie){ J.r++; J.show=false; J.dl=Date.now()+JK_SEC*1000; keep(); jkDraw(); jkTimer(); jkCheck(); return; }
+    R.first=win?R.side:1-R.side; J.done=true; keep(); jkEnd(win); },tie?1200:1250);
+}
+function jkEnd(win){   // 先攻が決まった：ひとこと出して、そのまま勝負へ（さわると飛ばす）
+  const ov=jkBox(), opn=R.cpu?"CPU":"相手"; let fin=false;
+  const go=()=>{ if(fin) return; fin=true; if(ov) ov.remove(); if(!M||!M.G) return; M.turn=R.first; M.busy=false; drawMatch(); pump(); cpuFeel("start"); };
+  if(!ov){ go(); return; }
+  ov.className="jk end";
+  ov.innerHTML=`<div class="jkf ${win?"me":"op"}">${win?"あなた":opn}の先攻！</div><div class="jkl">大きい数字で、<br>相手の札をひっくり返せ！</div>`;
+  ov.addEventListener("pointerdown",go); setTimeout(go,1800);
 }
 function dims(){
   const H=$app.clientHeight, W=Math.min(440,$app.clientWidth);
@@ -456,6 +512,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
     dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&M.G.h[me][i]===cid) myPlay(i,cell); }); mr.appendChild(c); });
   s.appendChild(mr);   // 怒り：手札にあるうちから、上がった数字を見せる
   const bt=el("div","score mebar"), bl=el("div","lft"); bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",R.cpu?"CPU・"+CPU_LV[R.lv]:"友だち対戦")); bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
+  if(M.jk&&!M.jk.done&&!M.jk.show) jkDraw();
 }
 const EVNM={chainx:"連鎖！",combo:"合計！",seal:"封印",curse:"祟り！",spite:"道連れ！",back:"執念で戻った！",grow:"成長",turn:"回転",debuff:"威圧"};
 function animate(ev,done,pre){
@@ -546,10 +603,11 @@ function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.
 
 // 読み直したときの続き：配った札・支度・置いた手を、記録から戻す（置いた手は、もう一度順に置き直して盤を作る）
 function resume(m){
-  M={game:m.game,mine:m.mine,redrawn:m.redrawn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
+  M={game:m.game,mine:m.mine,redrawn:m.redrawn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);
+  if(!M.jk.done){ drawMatch(); jkStart(); return; }   // じゃんけんの途中だった
   for(const [side,hi,cid,cell] of m.log||[]) apply(side,hi,cid,cell,true);
   const last=(m.log||[]).length?(m.log[m.log.length-1][0]):1-R.first, nx=1-last;
   M.busy=false;
