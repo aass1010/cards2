@@ -465,8 +465,8 @@ function jkCheck(){   // 両方の手がそろったら、同時に見せる
   const ov=jkBox(); if(!ov) return; const tie=a===b, win=!tie&&jkBeats(a,b), opn=R.cpu?"CPU":"相手";
   ov.className="jk show";
   ov.innerHTML=`<div class="jkh op${tie?"":win?" lose":" win"}"><span class="e">${JK[b].e}</span><span class="n">${opn}</span></div>`
-    +`<div class="jkpon">ぽん！</div><div class="jkh me${tie?"":win?" win":" lose"}"><span class="e">${JK[a].e}</span><span class="n">あなた</span></div><div class="jkres"></div>`;
-  SND.se("pon");
+    +`<div class="jkpon">${r?"しょ！":"ぽん！"}</div><div class="jkh me${tie?"":win?" win":" lose"}"><span class="e">${JK[a].e}</span><span class="n">あなた</span></div><div class="jkres"></div>`;
+  SND.se(r?"vsho":"vpon");   // 両方の手が出た瞬間に「ぽん」（あいこのあとは「しょ」）
   setTimeout(()=>{ ov.classList.add("decided"); if(tie){ ov.querySelector(".jkres").textContent="あいこで…"; SND.se("miss"); } else SND.se("starhit"); },600);
   setTimeout(()=>{ if(!M||M.jk!==J) return;
     if(tie){ J.r++; J.show=false; J.dl=Date.now()+JK_SEC*1000; keep(); jkDraw(); jkTimer(); jkCheck(); return; }

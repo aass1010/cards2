@@ -11,7 +11,8 @@
   const has = (object, name) => Object.prototype.hasOwnProperty.call(object, name);
   // 本物の札の録音（CC0。flip：Splashdust「flipCard.wav」、deal：el_boss「Playing Card Deal Variation 2」、put：filmfan87「card placed on table」、tap：stevielematt「SOFT TAPPING」、land（コインが止まる音）：HoseNoseSounds「Coin dropped on table 2」、すべて freesound.org）
   const SAMPLE_BASE = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '') + 'snd/';
-  const SAMPLE_FILES = { flip: ['flip.mp3', 0.6], deal: ['deal.mp3', 0.45], put: ['put.mp3', 0.6], tap: ['tap.mp3', 0.35], land: ['land.mp3', 0.6] };   // [ファイル, 大きさ]
+  const SAMPLE_FILES = { flip: ['flip.mp3', 0.6], deal: ['deal.mp3', 0.45], put: ['put.mp3', 0.6], tap: ['tap.mp3', 0.35], land: ['land.mp3', 0.6],
+    vpon: ['pon.wav', 0.6, 1], vsho: ['sho.wav', 0.6, 1] };   // [ファイル, 大きさ, 声（1＝高さを揺らさない）]。じゃんけんの声：「ぽん」「しょ」
   const samples = {};
   // 録音のファイルは、ページを開いた時点で先に取りに行く（最初のタップで音の準備を始めてからでは、最初の数回に間に合わない）
   const raw = {};
@@ -28,7 +29,7 @@
   function playSample(name, bus, time, vol = 1) {
     const buf = samples[name]; if (!buf) return has(SAMPLE_FILES, name);
     const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = buf; src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    src.buffer = buf; src.playbackRate.value = SAMPLE_FILES[name][2] ? 1 : 0.94 + Math.random() * 0.12;   // 声は、高さを変えない
     g.gain.value = SAMPLE_FILES[name][1] * vol;
     src.connect(g); g.connect(bus); src.onended = () => { src.disconnect(); g.disconnect(); };
     src.start(time); return true;
@@ -564,7 +565,13 @@
       gekoFanfare(bus, time + 0.86, [659.25, 830.61, 987.77, 1318.51], 0.08);
       gekoSparkle(bus, time + 0.62, 16);
     },
-    // じゃんけん「ぽん！」：短く弾む音
+    // じゃんけんの声：1回目は「ぽん」、あいこのあとは「しょ」（声が読めていないときは、短く弾む音）
+    vpon(bus, time) {
+      if (!playSample('vpon', bus, time)) EFFECTS.pon(bus, time);
+    },
+    vsho(bus, time) {
+      if (!playSample('vsho', bus, time)) EFFECTS.pon(bus, time);
+    },
     pon(bus, time) {
       effectTone(bus, time, 0.12, 520, 0.15, 250, 0.002);
       effectNoise(bus, time, 0.06, 2600, 1400, 0.8, 0.12, 0.002);
