@@ -50,19 +50,24 @@ function flipOne(G,t,side,from,ev,lv,dir){
   if(tc.rv&&tc.rb===undefined){ nt.rb=prev; } else if(tc.rb===side){ nt.rb=undefined; }   // 持ち主が自分で取り返したら、戻る予定は消える
   setc(G,t,nt); G.lost[prev]++;
   E(ev,G,{t:"flip",cell:t,from,side,lv});
-  const me=G.b[from];
-  if(me&&has(tc,"curse")){ setc(G,from,{...G.b[from],n:G.b[from].n.map(v=>cl(v-2))}); E(ev,G,{t:"curse",cell:from,src:t,lv}); }
-  if(me&&tc.sp&&G.b[from].o===side){ setc(G,from,{...G.b[from],o:prev}); setc(G,t,{...G.b[t],sp:false}); G.lost[side]++; E(ev,G,{t:"spite",cell:from,src:t,side:prev,lv}); }
+  // 祟り・道連れ：攻めた札の勝負が全部終わってから、まとめて働く（修正版。前は取ったその場で働いたので、上→右→下→左のどこにいるかで結果が変わった）
+  if(G.b[from]&&(has(tc,"curse")||tc.sp)){ const job={t,from,side,prev,curse:has(tc,"curse"),spite:!!tc.sp}; if(PEND) PEND.push(job); else settle(G,job,ev,lv); }
   return true;
 }
-// となりと比べる
+let PEND=null;   // いま勝負している札が取った札の、あとで働くくせ（祟り・道連れ）
+function settle(G,j,ev,lv){
+  const me=G.b[j.from]; if(!me) return;
+  if(j.curse){ setc(G,j.from,{...me,n:me.n.map(v=>cl(v-2))}); E(ev,G,{t:"curse",cell:j.from,src:j.t,lv,late:1}); }
+  const tc=G.b[j.t];
+  if(j.spite&&tc&&tc.sp&&G.b[j.from].o===j.side){ setc(G,j.from,{...G.b[j.from],o:j.prev}); setc(G,j.t,{...tc,sp:false}); G.lost[j.side]++; E(ev,G,{t:"spite",cell:j.from,src:j.t,side:j.prev,lv,late:1}); }
+}
+// となりと比べる。修正版：上下左右は同時に、勝負が始まったときの数字で比べる（途中で取った札の守護などで、ほかの辺の数字は変わらない）
 function attack(G,cell,side,ev,lv,tie,tag,src){
-  const out=[];
-  for(const [t,mi,ti] of adj(cell)){
-    const me=G.b[cell]; if(!me||me.o!==side) break;
-    const tc=G.b[t]; if(!tc||tc.o===side) continue;
-    const a=val(G,cell,mi), d=val(G,t,ti), rev=has(me,"rev");
-    const win=rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d));
+  const out=[], me=G.b[cell]; if(!me||me.o!==side) return out;
+  const rev=has(me,"rev"), all=[];
+  for(const [t,mi,ti] of adj(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
+    const a=val(G,cell,mi), d=val(G,t,ti); all.push([t,mi,ti,a,d,rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d))]); }
+  for(const [t,mi,ti,a,d,win] of all){
     if(win){ E(ev,G,{t:"duel",cell:t,from:cell,mi,ti,a,d,lv,rev,tag,src}); if(flipOne(G,t,side,cell,ev,lv,ti)) out.push(t); }
     else E(ev,G,{t:"miss",cell:t,from:cell,mi,ti,a,d,lv,tag,src});   // 取れなかった組（演出で ✗ を見せるだけ）
   }
@@ -72,13 +77,19 @@ function attack(G,cell,side,ev,lv,tie,tag,src){
 // 置いたときも、号令・仇討ちでもう一度勝負するときも、同じ。置いた瞬間のくせ（角取り・威圧・号令など）は、ここでは働かない
 function fight(G,cell,side,ev,lv,tag){
   const me=G.b[cell]; if(!me||me.o!==side) return [];
+  const outer=PEND; PEND=[];
+  const got=fight1(G,cell,side,ev,lv,tag,me);
+  const jobs=PEND; PEND=outer;
+  for(const j of jobs) settle(G,j,ev,lv+0.9);   // この札の勝負（斜め撃・追い討ち・吸収まで）が全部終わってから、祟り・道連れ
+  return got;
+}
+function fight1(G,cell,side,ev,lv,tag,me){
   const tie=has(me,"tie")||has(me,"king");
   let got=attack(G,cell,side,ev,lv,tie,tag,cell);
   if(has(me,"diag")&&G.b[cell].o===side){ for(const t of diag(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
     const av=[0,1,2,3].map(k=>val(G,cell,k)), dv=[0,1,2,3].map(k=>val(G,t,k)), a=Math.max(...av), d=Math.min(...dv);
     if(a>d||(tie&&a===d)){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi:av.indexOf(a),ti:dv.indexOf(d),tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv)) got.push(t); } } }
   // 連鎖・王威（追い討ち）：取った札が、その札自身の比べ方のくせ（逆さ・同点勝・王威の同点）で、上下左右のとなりと勝負する（1回だけ。斜め撃・連鎖・吸収は使わない）
-  // 修正版：攻めた札が途中で道連れで取られたら、その札の勝負はそこで終わり（残りの辺・斜め撃・吸収と同じく、追い討ちも起きない）
   if((has(me,"chain")||has(me,"king"))&&G.b[cell]&&G.b[cell].o===side) got.slice().forEach(fc=>{ if(G.b[fc].o===side) got=got.concat(attack(G,fc,side,ev,lv+0.5,has(G.b[fc],"tie")||has(G.b[fc],"king"),tag,cell)); });
   // 吸収：この札の勝負で取った分だけ（号令・仇討ちでこの札が勝負したときも、この札が取った分は入る）
   if(has(me,"drain")&&got.length&&G.b[cell]&&G.b[cell].o===side){ setc(G,cell,{...G.b[cell],n:G.b[cell].n.map(v=>cl(v+got.length))}); E(ev,G,{t:"drain",cell,v:got.length,lv:lv+0.75,tag}); }
