@@ -108,9 +108,11 @@ function fight1(G,cell,side,ev,lv,tag,me){
   const sides=cmpSides(G,cell,side,tie), dg=[];
   if(has(me,"diag")) for(const t of diag(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
     const av=[0,1,2,3].map(k=>val(G,cell,k)), dv=[0,1,2,3].map(k=>val(G,t,k)), a=Math.max(...av), d=Math.min(...dv);
-    if(a>d||(tie&&a===d)) dg.push([t,av.indexOf(a),dv.indexOf(d),a,d]); }
+    dg.push([t,av.indexOf(a),dv.indexOf(d),a,d,a>d||(tie&&a===d)]); }
   let got=hitSides(G,cell,side,ev,lv,sides,tag,cell);
-  for(const [t,mi,ti,a,d] of dg){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv)) got.push(t); }
+  for(const [t,mi,ti,a,d,win] of dg){
+    if(win){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv)) got.push(t); }
+    else E(ev,G,{t:"miss",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); }   // 斜めで取れなかった組も、上下左右と同じく画面に出す
   // 連鎖・王威（追い討ち）：取った札が1枚ずつ、取った順（上→右→下→左→斜め）に、その時の盤で勝負する（1回だけ。追い討ちで取った札からは広がらない）
   if(has(me,"chain")||has(me,"king")) for(const fc of got.slice()) got=got.concat(followUp(G,fc,side,ev,lv+0.5,tag,cell));
   // 吸収：この札の勝負で取った分だけ（追い討ちの分も入る。号令・仇討ちでこの札が勝負したときも入る）

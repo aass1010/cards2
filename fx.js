@@ -116,7 +116,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
     beats.push({snap:s0,wait:duels.length?760:560,go(bd){
       // 取れなかった組：こちらの数字を灰色にするだけ（札は浮かせない）
       if(!duels.length) SE("miss");
-      miss.forEach(d=>{ hit(bd,d.from,d.mi,"miss"); });
+      miss.forEach(d=>{ hit(bd,d.from,d.mi,"miss"); if(d.how==="diag") hit(bd,d.cell,d.ti,"miss"); });   // 斜めは、相手の数字（一番小さい数字）も灰色にして、どの札と比べたか分かるように
       duels.forEach(d=>{ const a=card(bd,d.from), t=card(bd,d.cell); if(a) a.classList.add("lift"); if(t) t.classList.add("lift");
         hit(bd,d.from,d.mi,"hit","up"); hit(bd,d.cell,d.ti,"lose","dn"); });
       const dg=[...new Set(duels.filter(d=>d.how==="diag").map(d=>d.from))]; dg.forEach(f=>lab(bd,f,QN("diag"))); if(dg.length&&!labs.length) QS();
