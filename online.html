@@ -96,6 +96,18 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-130% 0}}
 .card.sealed .qk{text-decoration:line-through;opacity:.6}
 .card .qk .qd{color:#8d8577}   /* もう働かないくせ */
+/* 札をタップしたときの、くせの説明：名前・時機の札 → 起きること → 細かい決まり */
+.qx{padding:9px 0;border-top:1px solid #ffffff1a;text-align:left}.qx:first-of-type{border-top:0;padding-top:2px}
+.qxh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qxn{font-size:16px;font-weight:700;color:var(--gold)}
+.qxt{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1.5px solid;line-height:1.5;white-space:nowrap}
+.qxd{font-size:15px;line-height:1.5;margin-top:4px;text-align:left}
+.qxs{font-size:12px;color:var(--sub);line-height:1.5;margin-top:2px;text-align:left}
+.qxw{font-size:12px;line-height:1.5;margin-top:4px;color:#e9dcc0;text-align:left}
+.qx.off .qxt{color:#8d8577!important;border-color:#8d857788!important;background:none!important}
+.qx.off .qxn{color:#8d8577}.qx.off .qxd,.qx.off .qxs{opacity:.55}.qx.cut .qxn{text-decoration:line-through}
+.qx.wait .qxn{color:#fff;text-shadow:0 0 4px #ffd36b,0 0 8px #ffb02e}
+.qxf{font-size:11px;color:var(--sub);text-align:left;border-top:1px solid #ffffff1a;padding-top:6px;margin-top:4px}
 .card .qk .qw{color:#fff;text-shadow:0 0 4px #ffd36b,0 0 8px #ffb02e}   /* 修正版：執念で戻る途中（これから働く） */
 .card .n .wl.dead{opacity:.35}   /* 修正版：盾の辺が全部盤の外を向いていて、働かない鉄壁 */
 .opp{display:flex;align-items:center;gap:10px;padding:8px}
@@ -178,10 +190,10 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 </head>
 <body>
 <div id="app"></div>
-<script src="cards-data.js?v=24k1"></script>
+<script src="cards-data.js?v=24k2"></script>
 <script src="rules.js?v=18k1"></script>
 <script src="sound.js?v=8"></script>
 <script src="fx.js?v=21k1"></script>
-<script src="online.js?v=35k1"></script>
+<script src="online.js?v=35k2"></script>
 </body>
 </html>

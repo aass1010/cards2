@@ -77,21 +77,29 @@ function whyDim(k,st){
   if(k==="revive") return "戻ってきた。この先は働かない";
   if(FULLFIGHT.includes(k)) return "上下左右が埋まり、号令が届かない。この先は働かない";
   if(k==="wall") return "盾の辺が盤の外を向いている。この先は働かない";
-  if(ONPUT.includes(k)) return "置いたときに働いた。この先は働かない（上がった数字はそのまま）";
+  if(k==="cheer") return "この手で働いた。この先は働かない";
+  if(k==="awe"||k==="seal") return "置いたときに働いた。この先は働かない";
+  if(k==="turn") return "置いたときに向きが決まった。この先は働かない";
+  if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
+// 札をタップ（長押し）したときの説明：くせごとに「名前・いつ働くか（色の札）」→ 起きること（1行）→ 細かい決まり（小さく）
+// 文はすべて cards-data.js の QK・QTM から（ルール説明のくせの一覧も同じところから作る）
 function detail(cid,st){
   SND.se("tap"); st=st||{dim:[],sealed:false,wait:[]};
   const c=CARDS[cid], v=el("div","veil"); v.style.zIndex=40;
   const k=cardEl(cid,LASTOWN,150,196,{dim:st.dim,sealed:st.sealed,wait:st.wait}); k.classList.add("pop"); v.appendChild(k);
   v.appendChild(el("div","",`<div style="font-size:20px;font-weight:700;text-align:center">${c.nm}</div><div style="text-align:center;color:${c.r>=6?"#ffe08a":RARE[c.r]};letter-spacing:2px">${"★".repeat(c.r)}</div>`));
-  const q=el("div","frame",""); q.style.cssText+="padding:10px 14px;max-width:320px;text-align:center;line-height:1.6";
-  const note=t=>`<div style="font-size:12px;color:var(--sub);margin:-2px 0 6px">${t}</div>`;
-  const one=k=>{ const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(k), wait=!sealed&&(st.wait||[]).includes(k);
-    const nmSt=sealed?"color:#8d8577;text-decoration:line-through":dim?"color:#8d8577":"color:var(--gold)";
-    return `<div style="${nmSt};font-size:16px;font-weight:700">${QK[k].nm}</div><div style="font-size:14px;margin-bottom:4px${sealed||dim?";opacity:.65":""}">${QK[k].ds}</div>`
-      +(sealed?note("封印で消された"):dim?note(whyDim(k,st)):wait?note("取られている。次の自分の番に戻ってくる"):""); };
-  q.innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:4px">${KIND_NM[c.k]||""}</div>`+(c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub)">くせなし</div>`);
+  const q=el("div","frame",""); q.style.cssText+="padding:10px 14px;width:min(330px,88vw);line-height:1.6";
+  let all=false;
+  const one=key=>{ const x=QK[key], t=QTM[x.tm]; if(x.ds.includes("全部")) all=true;
+    const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
+    const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
+    return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxn">${x.nm}</span><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span></div>`
+      +`<div class="qxd">${x.ds}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
+  const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">くせなし</div>`;
+  q.innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:4px;text-align:center">${KIND_NM[c.k]||""}</div>`+body
+    +(all?`<div class="qxf">「全部」＝この札の4つの数字すべて（ほかの札のときは、だれのかを書く）</div>`:"");
   v.appendChild(q); v.onclick=()=>v.remove(); (document.querySelector(".screen")||document.body).appendChild(v);
 }
 // 札をさわる：押したまま動かすと、つまんで運べる（空いたマスで離すと置く）。動かさずに離すと、くわしく見る
