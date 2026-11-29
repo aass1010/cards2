@@ -83,7 +83,7 @@ function whyDim(k,st){
   if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
-// 札をタップ（長押し）したときの説明：くせごとに「名前・いつ働くか（色の札）」→ 起きること（1行）→ 細かい決まり（小さく）
+// 札をタップ（長押し）したときの説明：くせごとに「いつ働くか（色の札）・名前」→ 起きること（1行）→ 細かい決まり（小さく）
 // 文はすべて cards-data.js の QK・QTM から（ルール説明のくせの一覧も同じところから作る）
 function detail(cid,st){
   SND.se("tap"); st=st||{dim:[],sealed:false,wait:[]};
@@ -95,7 +95,7 @@ function detail(cid,st){
   const one=key=>{ const x=QK[key], t=QTM[x.tm]; if(x.ds.includes("全部")) all=true;
     const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
     const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
-    return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxn">${x.nm}</span><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span></div>`
+    return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span><span class="qxn">${x.nm}</span></div>`
       +`<div class="qxd">${x.ds}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
   const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">くせなし</div>`;
   q.innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:4px;text-align:center">${KIND_NM[c.k]||""}</div>`+body
