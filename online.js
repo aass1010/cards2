@@ -260,12 +260,34 @@ window.FX_SND=SND.se;   // 勝負の演出（fx.js）からも鳴らす
 function sndBtn(){ const b=el("button","btn back sndb"); const draw=()=>{ const on=!window.FUDA_SND||FUDA_SND.isOn(); b.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`; b.style.opacity=on?"1":".6"; };
   b.onclick=()=>{ if(window.FUDA_SND) FUDA_SND.toggle(); draw(); }; draw(); return b; }
 
+// ---------- はじめての方へ（かんたんな遊び方） ----------
+// 入口と手札の画面に「はじめての方」のボタン。一度開くまでは、ゆっくり光って目を引く
+const TUT_KEY="fuda2-tut";
+function tutBtn(){ let seen=false; try{ seen=localStorage.getItem(TUT_KEY)==="1"; }catch(_){}
+  const b=el("button","btn tutbtn"+(seen?"":" blink"),"はじめての方"); b.onclick=e=>{ e.stopPropagation(); showTut(); }; return b; }
+function showTut(){
+  try{ localStorage.setItem(TUT_KEY,"1"); }catch(_){} document.querySelectorAll(".tutbtn").forEach(b=>b.classList.remove("blink"));
+  SND.se("tap");
+  const v=el("div","veil tut"); v.style.zIndex=45;
+  v.innerHTML=`<div class="tutbox"><div class="tutt">あそびかた</div>
+    <div class="tutdemo"><div class="cmp">くっついた数字　7 ＞ 3</div>
+      <div class="mc me"><i class="t">5</i><i class="r hl">7</i><i class="b">4</i><i class="l">2</i></div>
+      <div class="mc op"><div class="bl"></div><i class="t">6</i><i class="r">5</i><i class="b">2</i><i class="l hl">3</i></div></div>
+    <p><b>相手より大きい数字</b>をくっつけて、<br>相手の札をひっくり返そう！</p>
+    <p>最後に、<b>自分の色の札が多ければ勝ち！</b></p>
+    <p>でも、札の<b>「くせ」</b>で<br>思わぬ動きがあるかも…!?</p>
+    <ul class="tutx"><li>札は、指で盤へ引っぱって置く</li><li>札をタップすると、くせの説明が見られる</li></ul>
+    <div class="tutgo">遊んで覚えよう！</div><button class="btn gold">わかった！</button></div>`;
+  v.querySelector("button").onclick=()=>v.remove(); v.addEventListener("pointerdown",e=>{ if(e.target===v) v.remove(); });
+  (document.querySelector(".screen")||document.body).appendChild(v);
+}
 function lobby(){
   stClear();
   if(NET){ try{ post("bye"); }catch(_){} NET.close(); NET=null; } if(R) clearInterval(R.ping); R=null; M=null; keep();
   history.replaceState(null,"",location.pathname+(LOCAL?"?local=1":""));
   SND.bgm("lobby");
-  const s=screen(); const sb=sndBtn(); sb.style.cssText+="position:absolute;right:12px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(sb); const box=el("div","lobby");
+  const s=screen(); const sb=sndBtn(); sb.style.cssText+="position:absolute;right:12px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(sb);
+  const tb=tutBtn(); tb.style.cssText+="position:absolute;left:12px;top:calc(var(--padt,0px) + 14px)"; s.appendChild(tb); const box=el("div","lobby");
   box.appendChild(el("div","logo","札の卓<small>友だち対戦・修正版</small>"));
   const row=el("div","row"); row.style.cssText+="gap:10px;margin-top:6px";
   for(let i=0;i<5;i++){ const b=backEl(46,60); b.style.transform=`rotate(${(i-2)*7}deg) translateY(${Math.abs(i-2)*4}px)`; row.appendChild(b); }
@@ -333,7 +355,7 @@ function beginDeal(seed,first,game){
 }
 function drawDeal(){
   const s=screen();
-  const bar=el("div","bar"); bar.appendChild(el("div","title","手札")); const x=el("button","btn back","✕"); x.onclick=()=>{ if(confirm("卓を離れる？")) lobby(); }; const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(sndBtn()); rt.appendChild(x); bar.appendChild(rt); s.appendChild(bar);
+  const bar=el("div","bar"), lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(el("div","title","手札")); lt.appendChild(tutBtn()); bar.appendChild(lt); const x=el("button","btn back","✕"); x.onclick=()=>{ if(confirm("卓を離れる？")) lobby(); }; const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(sndBtn()); rt.appendChild(x); bar.appendChild(rt); s.appendChild(bar);
   const op=el("div","panel op"); const oh=el("div","phead"); oh.appendChild(el("div","","相手の手札")); oh.appendChild(el("div","",M.opReady?"支度できた":"考えている")); op.appendChild(oh);
   const orow=el("div","row"); for(let i=0;i<5;i++) orow.appendChild(backEl(54,70)); op.appendChild(orow); s.appendChild(op);
   const mid=el("div","vsmid"); mid.style.cssText+="flex:0 0 auto;padding:2px 0"; mid.innerHTML=`<div class="vs">VS</div>`; s.appendChild(mid);
