@@ -427,7 +427,8 @@ function goMatch(){
 // 0=グー 1=チョキ 2=パー。a が b に勝つ ⇔ (b-a+3)%3===1。あいこは「あいこでしょ」で、決まるまで続ける
 // 両方の手がそろってから同時に見せる（どちらの画面でも、同じ結果になる）。10秒たっても選ばなければ、でたらめに選ぶ
 // 知らせ：{t:"jk", game, rd:何回目, h:手, sd:出した側}（読み直すと自分の古い知らせも届くので、出した側で見分ける。r は部屋の名前に使っているので rd）
-const JK=[{e:"✊",nm:"グー"},{e:"✌️",nm:"チョキ"},{e:"✋",nm:"パー"}], JK_SEC=10, jkBeats=(a,b)=>(b-a+3)%3===1;
+const JK=[{im:"img/jk/goo.png",nm:"グー"},{im:"img/jk/choki.png",nm:"チョキ"},{im:"img/jk/paa.png",nm:"パー"}], JK_SEC=10, jkBeats=(a,b)=>(b-a+3)%3===1;
+JK.forEach(x=>{ const im=new Image(); im.src=x.im; });   // 手の絵：先に読んでおく
 let JKT=null;
 const jkNew=()=>({r:0,me:[],op:[],done:false});
 function jkStart(){
@@ -455,7 +456,7 @@ function jkDraw(){   // 手を選ぶところ（見せている途中は描き�
   const r=J.r, mine=J.me[r], opd=J.op[r]!==undefined, opn=R.cpu?"CPU":"相手";
   ov.className="jk"+(r?" again":"");
   ov.innerHTML=`<div class="jkt">${r?"あいこでしょ！":"じゃんけん"}</div>`
-    +`<div class="jkrow">${JK.map((x,i)=>`<button class="jkc${mine===i?" on":mine!==undefined?" off":""}" data-h="${i}" style="animation-delay:${i*.12}s"><span class="e">${x.e}</span><span class="n">${x.nm}</span></button>`).join("")}</div>`
+    +`<div class="jkrow">${JK.map((x,i)=>`<button class="jkc${mine===i?" on":mine!==undefined?" off":""}" data-h="${i}" style="animation-delay:${i*.12}s"><img class="e" src="${x.im}" alt=""><span class="n">${x.nm}</span></button>`).join("")}</div>`
     +`<div class="jks">${mine===undefined?'<div class="jkbar"><i></i></div>':""}<span class="${opd?"ok":""}">${opn}：${opd?"決めた！":"選んでいる…"}</span></div>`;
   ov.querySelectorAll(".jkc").forEach(b=>b.onclick=()=>jkPick(+b.dataset.h));
 }
@@ -464,8 +465,8 @@ function jkCheck(){   // 両方の手がそろったら、同時に見せる
   J.show=true; clearInterval(JKT);
   const ov=jkBox(); if(!ov) return; const tie=a===b, win=!tie&&jkBeats(a,b), opn=R.cpu?"CPU":"相手";
   ov.className="jk show";
-  ov.innerHTML=`<div class="jkh op${tie?"":win?" lose":" win"}"><span class="e">${JK[b].e}</span><span class="n">${opn}</span></div>`
-    +`<div class="jkpon">${r?"しょ！":"ぽん！"}</div><div class="jkh me${tie?"":win?" win":" lose"}"><span class="e">${JK[a].e}</span><span class="n">あなた</span></div><div class="jkres"></div>`;
+  ov.innerHTML=`<div class="jkh op${tie?"":win?" lose":" win"}"><img class="e" src="${JK[b].im}" alt=""><span class="n">${opn}</span></div>`
+    +`<div class="jkpon">${r?"しょ！":"ぽん！"}</div><div class="jkh me${tie?"":win?" win":" lose"}"><img class="e" src="${JK[a].im}" alt=""><span class="n">あなた</span></div><div class="jkres"></div>`;
   SND.se(r?"vsho":"vpon");   // 両方の手が出た瞬間に「ぽん」（あいこのあとは「しょ」）
   setTimeout(()=>{ ov.classList.add("decided"); if(tie){ ov.querySelector(".jkres").textContent="あいこで…"; SND.se("miss"); } else SND.se("starhit"); },600);
   setTimeout(()=>{ if(!M||M.jk!==J) return;
