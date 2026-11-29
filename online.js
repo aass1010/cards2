@@ -26,8 +26,8 @@ function cardEl(cid,owner,w,h,o={}){
   const c=CARDS[cid], d=document.createElement("div");
   d.className="card "+owner; d.style.width=w+"px"; d.style.height=h+"px";
   const nums=o.n||c.n, q=o.q||c.q||[], fs=Math.max(11,Math.round(w*0.19));
-  // 鉄壁が守っている辺は、数字の下に小さな盾の印（下で付ける）。修正版：盤の札は、置いたときに決まった辺（o.w）に出す。手札は、いちばん大きい数字の辺
-  const wl=!(o.q||c.q||[]).includes("wall")?[]:o.w?[0,1,2,3].map(i=>o.w.includes(i)):nums.map(v=>v===Math.max(...nums)), WL=()=>"";
+  // 鉄壁が守っている辺は、数字の下に小さな盾の印（下で付ける）。修正版：盤の札は、置いたときに決まった辺（o.w）に出す。手札は、いちばん小さい数字の辺
+  const wl=!(o.q||c.q||[]).includes("wall")?[]:o.w?[0,1,2,3].map(i=>o.w.includes(i)):nums.map(v=>v===Math.min(...nums)), WL=()=>"";
   const [iw,ih]=IMG[c.im], bw=w*0.96, bh=h*0.76;   // 絵の入る場所（.art と同じ）
   const fr=(typeof SIZE!=="undefined"&&SIZE[c.im])||0, DPR=window.devicePixelRatio||1;   // 魔物：大きさの区分に合わせて枠のこの割合まで大きく（小さい生き物は小さめのまま）。人物：今までどおり
   const fit=iw<=bw&&ih<=bh, sc=!fit?(iw>bw*1.7&&ih>bh*1.3?0.5:1):fr?Math.max(1,Math.round(Math.min(bw/iw,bh*fr/ih)*DPR)/DPR):Math.max(1,Math.floor(Math.min(w*0.88/iw,h*0.66/ih)));   // 人物は今までの大きさのまま
@@ -173,7 +173,7 @@ function showPv(ghost,cid,cell){
     tag=info.filter(([k,v])=>v&&k!=="rage").map(([k])=>QK[k].nm).join("　"); }
   ghost.querySelectorAll(".n").forEach((e,i)=>{ const up=n[i]>hand[i]; e.innerHTML=N(n[i])+(up?`<i class="fxar pva up k${i}">↑</i>`:""); e.classList.toggle("pv",up); });
   // 修正版：数字を書きかえると盾の印が消えるので、置いたときの数字で付け直す（そのマスだと盾の辺が全部盤の外を向くなら薄く）
-  if((CARDS[cid].q||[]).includes("wall")){ const mx=Math.max(...n), on=n.map(v=>v===mx); addShields(ghost,on,cell!==null&&on.every((v,i)=>!v||outward(cell,i))); }
+  if((CARDS[cid].q||[]).includes("wall")){ const mn=Math.min(...n), on=n.map(v=>v===mn); addShields(ghost,on,cell!==null&&on.every((v,i)=>!v||outward(cell,i))); }
   // 指で隠れて見えないので、となりのマスの、こちら寄りのふちにも、その辺の数字を薄く点滅させて見せる（盤の外を向く辺は出さない）
   clearPvn();
   if(cell!==null){ const cells=document.querySelectorAll(".board .cell"), y=Math.floor(cell/3), x=cell%3;

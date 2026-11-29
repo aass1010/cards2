@@ -43,7 +43,7 @@ function E(ev,G,o){ if(ev){ o.snap=G.b.slice(); ev.push(o); } }
 // 1枚を裏返す（鉄壁・踏ん張り・祟り・道連れ・執念）
 function flipOne(G,t,side,from,ev,lv,dir){
   const tc=G.b[t];
-  if(dir!==undefined&&(Array.isArray(tc.w)?tc.w.includes(dir):tc.w===dir)){ E(ev,G,{t:"guard",cell:t,from,lv,wall:1}); return false; }   // 鉄壁：いちばん大きい数字の辺（同じ数字が並べば、その全部）から攻められても取られない
+  if(dir!==undefined&&(Array.isArray(tc.w)?tc.w.includes(dir):tc.w===dir)){ E(ev,G,{t:"guard",cell:t,from,lv,wall:1}); return false; }   // 鉄壁：いちばん小さい数字の辺（置いたときに決まる。同じ数字が並べば、その全部）から攻められても取られない
   if(tc.g){ setc(G,t,{...tc,g:false}); E(ev,G,{t:"guard",cell:t,from,lv}); return false; }
   const prev=tc.o;
   const nt={...tc,o:side};
@@ -101,7 +101,7 @@ function play(G,side,hi,cell,ev,real){
   const q=qs(cid), info=[]; let n=eff(cid,cell,G,side,real,info);
   const tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev");
   if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",0]); n=best; }   // 回ったときだけ「回転」
-  const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.max(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
+  const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.min(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
   setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
   // 置いた瞬間のくせ：札に書いてある順（左から）に1つずつ働く（威圧・封印）
   let flipped=[];
