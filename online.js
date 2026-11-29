@@ -269,15 +269,15 @@ function showTut(){
   try{ localStorage.setItem(TUT_KEY,"1"); }catch(_){} document.querySelectorAll(".tutbtn").forEach(b=>b.classList.remove("blink"));
   SND.se("tap");
   const v=el("div","veil tut"); v.style.zIndex=45;
-  v.innerHTML=`<div class="tutbox"><div class="tutt">あそびかた</div>
-    <div class="tutdemo"><div class="cmp">くっついた数字　7 ＞ 3</div>
-      <div class="mc me"><i class="t">5</i><i class="r hl">7</i><i class="b">4</i><i class="l">2</i></div>
+  // 言葉は2つだけ。あとは動きと絵で見せる（トランプのように、見ればわかる）
+  const tiles="BRBBBRRBR".split("").map(c=>`<i class="${c}"></i>`).join("");
+  v.innerHTML=`<div class="tutbox">
+    <div class="tstep"><div class="tutdemo"><div class="mc me in"><i class="t">5</i><i class="r hl">7</i><i class="b">4</i><i class="l">2</i></div>
       <div class="mc op"><div class="bl"></div><i class="t">6</i><i class="r">5</i><i class="b">2</i><i class="l hl">3</i></div></div>
-    <p><b>相手より大きい数字</b>をくっつけて、<br>相手の札をひっくり返そう！</p>
-    <p>最後に、<b>自分の色の札が多ければ勝ち！</b></p>
-    <p>でも、札の<b>「くせ」</b>で<br>思わぬ動きがあるかも…!?</p>
-    <ul class="tutx"><li>札は、指で盤へ引っぱって置く</li><li>札をタップすると、くせの説明が見られる</li></ul>
-    <div class="tutgo">遊んで覚えよう！</div><button class="btn gold">わかった！</button></div>`;
+      <div class="tline"><span class="no">1</span>大きい数字で、ひっくり返す</div></div>
+    <div class="tstep"><div class="tgrid">${tiles}</div><div class="tcnt"><b class="B">5</b> 対 <b class="R">4</b></div>
+      <div class="tline"><span class="no">2</span>色が多いほうが、勝ち</div></div>
+    <button class="btn gold">やってみる！</button></div>`;
   v.querySelector("button").onclick=()=>v.remove(); v.addEventListener("pointerdown",e=>{ if(e.target===v) v.remove(); });
   (document.querySelector(".screen")||document.body).appendChild(v);
 }

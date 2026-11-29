@@ -297,27 +297,32 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .jkl{font-size:17px;line-height:1.6;text-align:center;color:var(--text);animation:fin .3s .3s both}
 </style>
 <style>
-/* ---- はじめての方へ ---- */
+/* ---- はじめての方へ（言葉は2つだけ。動きと絵で見せる） ---- */
 .tutbtn{font-size:13px;padding:6px 13px;border-radius:999px;border-color:#e8c27a;color:#ffe9b8;background:linear-gradient(#4a3520,#2e2014);box-shadow:0 2px 0 #0008}
 .tutbtn.blink{animation:tblink 1.5s ease-in-out infinite}
 @keyframes tblink{50%{box-shadow:0 0 0 2px #ffe08a,0 0 18px #ffcf5a,0 2px 0 #0008;color:#fff;background:linear-gradient(#7a5528,#4a3018)}}
 .veil.tut{background:#0b090fe0}
-.tutbox{width:min(340px,90vw);max-height:92%;overflow:auto;padding:16px 18px 18px;border-radius:12px;background:linear-gradient(#2c2331,#1a151f);box-shadow:0 0 0 1.5px #c79a52 inset,0 12px 32px #000;text-align:center;font-size:15px;line-height:1.6;animation:fin .25s ease-out both}
-.tutt{font-size:21px;font-weight:800;color:var(--gold);letter-spacing:.2em;margin-left:.2em;margin-bottom:6px}
-.tutbox p{margin:10px 0}.tutbox b{color:#ffe9a8}
-.tutx{text-align:left;font-size:13px;color:var(--sub);margin:10px auto 0;padding-left:1.3em;width:fit-content;line-height:1.7}
-.tutgo{font-size:18px;font-weight:800;color:var(--gold);margin:12px 0 12px}
-.tutdemo{position:relative;display:flex;justify-content:center;gap:3px;padding-top:22px;margin:2px 0 4px}
-.tutdemo .cmp{position:absolute;top:0;left:0;right:0;font-size:12px;color:#ffe08a;font-weight:700}
-.mc{position:relative;width:62px;height:80px;border-radius:6px;border:2px solid #d8d8d8;overflow:hidden}
-.mc.me{background:linear-gradient(160deg,#5b8fd6,#2c4f86)}.mc.op{background:linear-gradient(160deg,#d86a66,#7c2c33);animation:tflip 3.6s ease-in-out infinite}
-.mc .bl{position:absolute;inset:0;background:linear-gradient(160deg,#5b8fd6,#2c4f86);opacity:0;animation:tblue 3.6s step-end infinite}
-.mc i{position:absolute;font-style:normal;font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;color:#fff;font-size:18px;line-height:1;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
-.mc .t{top:5px;left:0;right:0;text-align:center}.mc .b{bottom:5px;left:0;right:0;text-align:center}.mc .l{left:6px;top:50%;margin-top:-9px}.mc .r{right:6px;top:50%;margin-top:-9px}
-.mc .hl{color:#ffe08a;animation:thl 3.6s ease-in-out infinite}
-@keyframes thl{10%,35%{transform:scale(1.45)}0%,45%,100%{transform:none}}
-@keyframes tflip{0%,42%{transform:none}50%{transform:rotateY(90deg)}58%,100%{transform:none}}
-@keyframes tblue{0%{opacity:0}50%{opacity:1}96%{opacity:0}}
+.tutbox{width:min(320px,88vw);padding:20px 18px 18px;border-radius:12px;background:linear-gradient(#2c2331,#1a151f);box-shadow:0 0 0 1.5px #c79a52 inset,0 12px 32px #000;display:flex;flex-direction:column;align-items:center;gap:22px;animation:fin .25s ease-out both}
+.tstep{display:flex;flex-direction:column;align-items:center;gap:10px}
+.tline{font-size:18px;font-weight:800;color:#fff3d6;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.tline .no{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#2a1a08;font-size:14px;display:grid;place-items:center;flex:none;font-family:"Avenir Next",system-ui,sans-serif}
+.tutdemo{display:flex;justify-content:center;gap:3px;height:96px;align-items:flex-end}
+.mc{position:relative;width:70px;height:92px;border-radius:7px;border:2px solid #d8d8d8;overflow:hidden}
+.mc.me{background:linear-gradient(160deg,#5b8fd6,#2c4f86)}
+.mc.me.in{animation:tin 4s ease-in-out infinite}
+.mc.op{background:linear-gradient(160deg,#d86a66,#7c2c33);animation:tflip 4s ease-in-out infinite}
+.mc .bl{position:absolute;inset:0;background:linear-gradient(160deg,#5b8fd6,#2c4f86);opacity:0;animation:tblue 4s step-end infinite}
+.mc i{position:absolute;font-style:normal;font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;color:#fff;font-size:20px;line-height:1;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+.mc .t{top:6px;left:0;right:0;text-align:center}.mc .b{bottom:6px;left:0;right:0;text-align:center}.mc .l{left:7px;top:50%;margin-top:-10px}.mc .r{right:7px;top:50%;margin-top:-10px}
+.mc .hl{animation:thl 4s ease-in-out infinite}
+@keyframes tin{0%{transform:translate(-44px,30px) rotate(-8deg);opacity:0}8%{opacity:1}22%,92%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes thl{0%,24%{transform:none;color:#fff}32%,44%{transform:scale(1.5);color:#ffe08a}52%,100%{transform:none;color:#ffe08a}}
+@keyframes tflip{0%,46%{transform:none}53%{transform:rotateY(90deg)}60%,100%{transform:none}}
+@keyframes tblue{0%{opacity:0}53%{opacity:1}100%{opacity:0}}
+.tgrid{display:grid;grid-template-columns:repeat(3,26px);gap:3px}
+.tgrid i{width:26px;height:32px;border-radius:4px;border:1.5px solid #d8d8d8}
+.tgrid i.B{background:linear-gradient(160deg,#5b8fd6,#2c4f86)}.tgrid i.R{background:linear-gradient(160deg,#d86a66,#7c2c33)}
+.tcnt{font-size:14px;color:var(--sub)}.tcnt b{font-family:"Avenir Next",system-ui,sans-serif;font-size:22px;margin:0 4px}.tcnt .B{color:var(--meL)}.tcnt .R{color:var(--opL)}
 </style>
 </head>
 <body>
@@ -326,6 +331,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k6"></script>
 <script src="sound.js?v=12"></script>
 <script src="fx.js?v=21k4"></script>
-<script src="online.js?v=41k5"></script>
+<script src="online.js?v=42k5"></script>
 </body>
 </html>
