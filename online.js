@@ -76,7 +76,6 @@ function whyDim(k,st){
   if(k==="spite") return "使った。この先は働かない";
   if(k==="revive") return "戻ってきた。この先は働かない";
   if(FULLFIGHT.includes(k)) return "上下左右が埋まり、号令が届かない。この先は働かない";
-  if(k==="wall") return "盾の辺が盤の外を向いている。この先は働かない";
   if(k==="cheer") return "この手で働いた。この先は働かない";
   if(k==="awe"||k==="seal") return "置いたときに働いた。この先は働かない";
   if(k==="turn") return "置いたときに向きが決まった。この先は働かない";
@@ -172,8 +171,8 @@ function showPv(ghost,cid,cell){
     if((CARDS[cid].q||[]).includes("turn")){ const q=CARDS[cid].q, tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev"); let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(M.G,cell,me,m.map(v=>v-w),tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br){ n=best; info.push(["turn",1]); } }   // 回転：置いたときの向きで見せる
     tag=info.filter(([k,v])=>v&&k!=="rage").map(([k])=>QK[k].nm).join("　"); }
   ghost.querySelectorAll(".n").forEach((e,i)=>{ const up=n[i]>hand[i]; e.innerHTML=N(n[i])+(up?`<i class="fxar pva up k${i}">↑</i>`:""); e.classList.toggle("pv",up); });
-  // 修正版：数字を書きかえると盾の印が消えるので、置いたときの数字で付け直す（そのマスだと盾の辺が全部盤の外を向くなら薄く）
-  if((CARDS[cid].q||[]).includes("wall")){ const mn=Math.min(...n), on=n.map(v=>v===mn); addShields(ghost,on,cell!==null&&on.every((v,i)=>!v||outward(cell,i))); }
+  // 修正版：数字を書きかえると盾の印が消えるので、置いたときの数字で付け直す
+  if((CARDS[cid].q||[]).includes("wall")){ const mn=Math.min(...n), on=n.map(v=>v===mn); addShields(ghost,on,false); }
   // 指で隠れて見えないので、となりのマスの、こちら寄りのふちにも、その辺の数字を薄く点滅させて見せる（盤の外を向く辺は出さない）
   clearPvn();
   if(cell!==null){ const cells=document.querySelectorAll(".board .cell"), y=Math.floor(cell/3), x=cell%3;
@@ -233,7 +232,7 @@ function spent(c,cell,G){
   const B=ANIM?ANIM.pre:G.b, shut=adj(cell).every(([t])=>B[t]);   // 上下左右が全部埋まった＝号令を出す札を、となりに置けない（演出の途中は、置く前の盤で見る）
   return q.filter(k=>ONPUT.includes(k)
     ||(FULLFIGHT.includes(k)&&shut&&!has(c,"avenge"))
-    ||(k==="wall"&&c.w&&c.w.length&&c.w.every(i=>outward(cell,i)))
+    // 鉄壁は暗くしない：盾の辺が盤の外を向いていても、斜め撃（相手の一番小さい数字の辺と比べる）は防ぐので、まだ出番がある
     ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined));
 }
 // 執念で戻る途中（取られて、次の番に戻る）

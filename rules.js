@@ -111,7 +111,7 @@ function fight1(G,cell,side,ev,lv,tag,me){
     dg.push([t,av.indexOf(a),dv.indexOf(d),a,d,a>d||(tie&&a===d)]); }
   let got=hitSides(G,cell,side,ev,lv,sides,tag,cell);
   for(const [t,mi,ti,a,d,win] of dg){
-    if(win){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv)) got.push(t); }
+    if(win){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv,ti)) got.push(t); }   // 斜め撃が比べた相手の一番小さい数字の辺が鉄壁なら、取れない
     else E(ev,G,{t:"miss",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); }   // 斜めで取れなかった組も、上下左右と同じく画面に出す
   // 連鎖・王威（追い討ち）：取った札が1枚ずつ、取った順（上→右→下→左→斜め）に、その時の盤で勝負する（1回だけ。追い討ちで取った札からは広がらない）
   if(has(me,"chain")||has(me,"king")) for(const fc of got.slice()) got=got.concat(followUp(G,fc,side,ev,lv+0.5,tag,cell));
