@@ -209,6 +209,7 @@ function onMsg(m){
   if(m.t==="ready"&&M&&m.game===M.game){ if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
   if(m.t==="mv"&&M&&m.game===M.game){ if(m.k<M.k) return; M.inbox[m.k]=m; pump(); return; }
   if(m.t==="again"&&M&&m.game===M.game){ if(R.again[1-R.side]) return; R.again[1-R.side]=true; keep(); if(R.again[R.side]&&R.host) startGame(); else if(M.over) drawResult(); return; }
+  if(m.t==="stamp"){ if(M&&M.G&&m.game===M.game&&STAMPS[m.s]&&Math.abs(Date.now()-(m.at||0))<20000) showStamp("op",m.s); return; }   // 読み直しで届く古いスタンプは出さない
   if(m.t==="bye"){ R.peer=false; toast("相手が卓を離れた"); setTimeout(()=>lobby(),1400); }
 }
 function startGame(){ // 部屋を作った人が、そろえた乱数の種と先攻を決めて知らせる
@@ -256,6 +257,7 @@ function sndBtn(){ const b=el("button","btn back sndb"); const draw=()=>{ const 
   b.onclick=()=>{ if(window.FUDA_SND) FUDA_SND.toggle(); draw(); }; draw(); return b; }
 
 function lobby(){
+  stClear();
   if(NET){ try{ post("bye"); }catch(_){} NET.close(); NET=null; } if(R) clearInterval(R.ping); R=null; M=null; keep();
   history.replaceState(null,"",location.pathname+(LOCAL?"?local=1":""));
   SND.bgm("lobby");
@@ -323,7 +325,7 @@ function beginDeal(seed,first,game){
   R.seed=seed; R.first=first; R.game=game; R.again=[false,false];
   M={game,mine:deal5(),redrawn:false,meReady:false,opReady:false,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(R.cpu){ M.cpu=cpuDeal(); M.opReady=true; }
-  M.fresh=true; SND.bgm("lobby"); SND.se("deal"); keep(); drawDeal();
+  M.fresh=true; stClear(); SND.bgm("lobby"); SND.se("deal"); keep(); drawDeal();
 }
 function drawDeal(){
   const s=screen();
@@ -350,6 +352,64 @@ function drawDeal(){
   s.appendChild(btns);
 }
 
+// ---------- スタンプ（対戦中に、気持ちを送る。自分と相手の、両方の画面に出る） ----------
+// 絵：img/stamp/ の stamp_番号_名前.png（札の精。Codexで描いた絵を、5枚同じ切り方で余白をつめたもの）
+const STAMPS=[{id:"yoroshiku",nm:"よろしく！"},{id:"nice",nm:"ナイス！"},{id:"yatta",nm:"やったー！"},{id:"e",nm:"えっ！？"},{id:"kuyashii",nm:"くやしい〜！"}];
+const STAMP_EXT="png", STAMP_SRC=i=>`img/stamp/stamp_${i+1}_${STAMPS[i].id}.${STAMP_EXT}`;
+STAMPS.forEach((_,i)=>{ const im=new Image(); im.src=STAMP_SRC(i); });   // 相手から届いたとき、すぐ出せるように先に読んでおく
+// 送れる回数：送ったあと3秒は次を送れない。1試合に8回まで（知らせの通り道 ntfy.sh の回数の決まりをこえて、札の知らせが遅れないように）
+const ST_GAP=3000, ST_MAX=8; const ST={last:0,sent:0,game:-1,cpu:0};
+function stLayer(){ let l=document.getElementById("stl"); if(!l){ l=el("div",""); l.id="stl"; document.body.appendChild(l); } return l; }
+function stClear(){ const l=document.getElementById("stl"); if(l) l.innerHTML=""; }
+function stLeft(){ if(!M||ST.game!==M.game){ ST.game=M?M.game:-1; ST.sent=0; } return ST_MAX-ST.sent; }
+// 吹き出し：相手のは上の名前（CPU／相手）の下に（赤）、自分のは下のスタンプのボタンの上に（青）。出た側を、吹き出しのとがりで指す
+function showStamp(side,i){
+  const L=stLayer(), old=L.querySelector(".stb."+side); if(old) old.remove();
+  const a=document.querySelector(side==="me"?".screen .mebar .stbtn":".screen .opbar .opn"), r=a&&a.getBoundingClientRect();
+  const b=el("div","stb "+side,`<img src="${STAMP_SRC(i)}" alt=""><div class="stn">${STAMPS[i].nm}</div>`);
+  b.style.left=Math.max(6,(r?r.left:10)-4)+"px";
+  if(side==="op") b.style.top=((r?r.bottom:44)+9)+"px"; else b.style.bottom=(innerHeight-(r?r.top:innerHeight-44)+9)+"px";
+  L.appendChild(b); SND.se("stamp");
+  setTimeout(()=>b.classList.add("out"),2400); setTimeout(()=>b.remove(),2800);
+}
+function stampBtn(){
+  const b=el("button","btn stbtn",'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3c5 0 9 3.4 9 7.6S17 18.2 12 18.2c-.9 0-1.8-.1-2.6-.3L5 20.5l1.1-3.6C4.2 15.6 3 13.2 3 10.6 3 6.4 7 3 12 3z" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="#2a1e25"/><circle cx="15" cy="10" r="1.3" fill="#2a1e25"/><path d="M8.6 12.6q3.4 3 6.8 0" fill="none" stroke="#2a1e25" stroke-width="1.5" stroke-linecap="round"/></svg>');
+  b.setAttribute("aria-label","スタンプ");
+  const wait=ST_GAP-(Date.now()-ST.last); if(wait>0){ b.classList.add("cool"); setTimeout(()=>b.classList.remove("cool"),wait); }
+  if(M&&stLeft()<=0) b.classList.add("cool");
+  b.onclick=e=>{ e.stopPropagation(); openPal(b); }; return b;
+}
+function closePal(){ const l=document.getElementById("stl"); if(l) l.querySelectorAll(".stpal,.stcatch").forEach(e=>e.remove()); }
+function openPal(btn){
+  const L=stLayer(); if(L.querySelector(".stpal")){ closePal(); return; }
+  if(stLeft()<=0){ toast(`スタンプは1試合に${ST_MAX}回まで`); return; }
+  if(Date.now()-ST.last<ST_GAP) return;
+  SND.se("tap");
+  const c=el("div","stcatch"); c.addEventListener("pointerdown",e=>{ e.preventDefault(); closePal(); }); L.appendChild(c);
+  const p=el("div","stpal"), r=btn.getBoundingClientRect();
+  STAMPS.forEach((s,i)=>{ const k=el("button","",`<img src="${STAMP_SRC(i)}" alt=""><span>${s.nm}</span>`); k.onclick=()=>sendStamp(i); p.appendChild(k); });
+  p.style.bottom=(innerHeight-r.top+8)+"px"; L.appendChild(p);
+}
+function sendStamp(i){
+  closePal(); if(!M||!R||stLeft()<=0||Date.now()-ST.last<ST_GAP) return;
+  ST.last=Date.now(); ST.sent++;
+  showStamp("me",i);
+  if(R.cpu) cpuFeel("reply",i); else post("stamp",{game:M.game,s:i,at:ST.last});
+  document.querySelectorAll(".stbtn").forEach(b=>{ b.classList.add("cool"); setTimeout(()=>{ if(stLeft()>0) b.classList.remove("cool"); },ST_GAP); });
+}
+// CPUと勝負のとき：CPUも、ときどきスタンプで返す（一人でも、どう見えるか試せるように）
+function cpuFeel(why,x){
+  if(!R||!R.cpu||!M) return; const g=M.game, now=Date.now(); if(now-ST.cpu<3500) return;
+  let i=-1, p=0;
+  if(why==="reply"){ i=[0,2,4,2,2][x]; p=.7; }
+  else if(why==="start"){ i=0; p=.5; }
+  else if(why==="you"&&x>=2){ i=Math.random()<.5?3:4; p=.5; }      // こちらが2枚以上取った：CPUが驚く／くやしがる
+  else if(why==="cpu"&&x>=2){ i=2; p=.5; }                           // CPUが2枚以上取った：よろこぶ
+  else if(why==="end"){ const a=score(M.G,1),b=score(M.G,0); i=a>b?2:a<b?4:1; p=.8; }
+  if(i<0||Math.random()>=p) return; ST.cpu=now;
+  setTimeout(()=>{ if(M&&M.game===g&&R&&R.cpu) showStamp("op",i); },why==="reply"?1300:why==="end"?1200:500);
+}
+
 // ---------- 画面：勝負 ----------
 function goMatch(){
   SND.bgm("lobby");   // 対戦中も、入口と同じ曲のまま
@@ -362,17 +422,17 @@ function goMatch(){
   ov.innerHTML=`<div class="coinwrap"><div class="coin3d ${meFirst?'blue':'red'}"><div class="cf blue">先</div><div class="cf red">後</div></div></div><div class="tosstx"></div>`;
   bd.appendChild(ov); SND.se("coin");   // コインが飛び上がるのと同時に鳴らす（風を切る音 → 1.17秒で机に落ちる → 1.5秒で止まる。止まると同時に「先攻／後攻」の文字）
   setTimeout(()=>{ ov.querySelector(".tosstx").textContent=meFirst?"こちらの先攻":"相手の先攻"; },1500);
-  setTimeout(()=>{ ov.remove(); M.turn=R.first; M.busy=false; drawMatch(); pump(); },2600);
+  setTimeout(()=>{ ov.remove(); M.turn=R.first; M.busy=false; drawMatch(); pump(); cpuFeel("start"); },2600);
 }
 function dims(){
   const H=$app.clientHeight, W=Math.min(440,$app.clientWidth);
-  let ch=Math.min(150,(H-330)/3), cw=Math.round(ch/1.27);
+  let ch=Math.min(150,(H-335)/3), cw=Math.round(ch/1.27);
   if(cw*3+24>W-20){ cw=Math.floor((W-44)/3); ch=Math.round(cw*1.27); }
   return {cw:Math.floor(cw),ch:Math.floor(ch)};
 }
 function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤）
   const s=screen(), G=bo?{b:bo,h:M.G.h,lost:M.G.lost}:M.G, D=dims(), me=R.side, op=1-me;
-  const top=el("div","score"); top.appendChild(el("div","",`<span style="font-size:14px">${R.cpu?"CPU":"相手"}</span>`)); top.appendChild(el("div","",`<b style="color:var(--opL)">${score(G,op)}</b>`)); s.appendChild(top);
+  const top=el("div","score opbar"); top.appendChild(el("div","opn",`<span style="font-size:14px">${R.cpu?"CPU":"相手"}</span>`)); top.appendChild(el("div","",`<b style="color:var(--opL)">${score(G,op)}</b>`)); s.appendChild(top);
   const or=el("div","row"); or.style.minHeight="70px";
   G.h[op].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:50px;height:65px"; or.appendChild(e); return; } or.appendChild(backEl(50,65)); });
   s.appendChild(or);
@@ -395,7 +455,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
       setTimeout(()=>{ t.remove(); c.classList.remove("rgup"); },1100); } } if(canGo()) c.classList.add("ready");
     dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&M.G.h[me][i]===cid) myPlay(i,cell); }); mr.appendChild(c); });
   s.appendChild(mr);   // 怒り：手札にあるうちから、上がった数字を見せる
-  const bt=el("div","score"); bt.appendChild(el("div","lbl",R.cpu?"CPU・"+CPU_LV[R.lv]:"友だち対戦")); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
+  const bt=el("div","score mebar"), bl=el("div","lft"); bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",R.cpu?"CPU・"+CPU_LV[R.lv]:"友だち対戦")); bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
 }
 const EVNM={chainx:"連鎖！",combo:"合計！",seal:"封印",curse:"祟り！",spite:"道連れ！",back:"執念で戻った！",grow:"成長",turn:"回転",debuff:"威圧"};
 function animate(ev,done,pre){
@@ -419,10 +479,10 @@ function pump(){
 function apply(side,hi,cid,cell,quiet){
   M.G.h[side]=M.G.h[side].slice(); M.G.h[side][hi]=cid; M.k++; M.log.push([side,hi,cid,cell]); keep();
   if(quiet){ play(M.G,side,hi,cid?cell:cell,null,true); return; }
-  const ev=[], pre=M.G.b; play(M.G,side,hi,cell,ev,true);
+  const ev=[], pre=M.G.b, s0=score(M.G,side); play(M.G,side,hi,cell,ev,true); const got=score(M.G,side)-s0;
   animate(ev,()=>{ M.busy=false; const nx=1-side;
-    if(M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ setTimeout(()=>{ M.over=true; keep(); drawResult(); },500); return; }
-    M.turn=nx; drawMatch(); pump(); },pre);
+    if(M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ setTimeout(()=>{ M.over=true; keep(); drawResult(); cpuFeel("end"); },500); return; }
+    M.turn=nx; drawMatch(); cpuFeel(side===R.side?"you":"cpu",got); pump(); },pre);
 }
 function drawResult(){
   drawMatch(); const me=R.side, a=score(M.G,me), b=score(M.G,1-me), win=a>b, draw=a===b;
@@ -437,7 +497,7 @@ function drawResult(){
     a2.onclick=()=>{ R.again[me]=true; post("again",{game:M.game}); keep(); if(R.again[1-me]&&R.host) startGame(); else drawResult(); };
     r.appendChild(a2); }
   const b2=el("button","btn","やめる"); b2.onclick=lobby; r.appendChild(b2);
-  v.appendChild(r);
+  v.appendChild(r); const sr=el("div","row"); sr.style.cssText+="gap:8px;align-items:center"; sr.appendChild(el("div","lbl","スタンプ")); sr.appendChild(stampBtn()); v.appendChild(sr);
   document.querySelector(".screen").appendChild(v);
 }
 

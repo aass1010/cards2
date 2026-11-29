@@ -513,6 +513,12 @@
       effectPaper(bus, time + 0.122, 0.09, 0.26);
       effectWood(bus, time + 0.157, 242, 0.065);
     },
+    // スタンプが出た：ポンッ（上がる音と、小さな鈴）
+    stamp(bus, time) {
+      effectTone(bus, time, 0.085, 360, 0.15, 900, 0.003);
+      effectNoise(bus, time, 0.03, 2400, 1600, 0.8, 0.05, 0.002);
+      effectBell(bus, time + 0.065, 1318.51, 0.07, 0.22);
+    },
     // 金（★5）の札が配られた：ピ・コ・リン
     rare5(bus, time) {
       effectBell(bus, time, 1567.98, 0.095, 0.16);

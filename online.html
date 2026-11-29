@@ -187,13 +187,37 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .card.drag{touch-action:none}
 .card.ready{animation:lure 1.6s ease-in-out infinite}
 </style>
+<style>
+/* ---- スタンプ ---- */
+.score .lft{display:flex;align-items:center;gap:10px}
+.stbtn{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;color:#f3d48a;border-color:#c79a52;transition:opacity .25s}
+.stbtn.cool{opacity:.35}
+#stl{position:fixed;inset:0;pointer-events:none;z-index:60}
+.stcatch{position:absolute;inset:0;pointer-events:auto}
+.stpal{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:14px;background:linear-gradient(#2e2533,#1b1620);box-shadow:0 0 0 1.5px #c79a52 inset,0 10px 30px #000d;pointer-events:auto;animation:palin .16s ease-out}
+.stpal button{appearance:none;border:0;background:linear-gradient(#fbf3e2,#efe0c2);border-radius:10px;padding:4px 0 5px;width:min(68px,calc((100vw - 46px)/5));display:flex;flex-direction:column;align-items:center;gap:1px;color:#3a2a20;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:-.02em}
+.stpal button:active{filter:brightness(.88);transform:scale(.93)}
+.stpal img{width:54px;height:54px;display:block}
+@keyframes palin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.stb{--c:#7fb0ef;position:absolute;display:flex;flex-direction:column;align-items:center;padding:5px 8px 7px;border-radius:16px;background:linear-gradient(#fbf3e2,#efe0c2);box-shadow:0 0 0 3px var(--c) inset,0 8px 22px #000d;animation:stin .34s cubic-bezier(.2,1.6,.4,1) both}
+.stb.op{--c:#f08a7e;transform-origin:22px 0}.stb.me{transform-origin:22px 100%}
+.stb::before{content:"";position:absolute;left:16px;border-left:8px solid transparent;border-right:8px solid transparent}
+.stb.op::before{top:-9px;border-bottom:10px solid var(--c)}
+.stb.me::before{bottom:-9px;border-top:10px solid var(--c)}
+.stb img{width:92px;height:92px;display:block;animation:stbob .5s ease-in-out .35s 4 alternate}
+.stb .stn{margin-top:1px;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;color:#1a1014;background:var(--c);padding:1px 11px 2px;border-radius:999px;letter-spacing:.04em;white-space:nowrap}
+.stb.out{animation:stout .35s ease-in forwards}
+@keyframes stin{from{transform:scale(.25);opacity:0}to{transform:none;opacity:1}}
+@keyframes stout{from{opacity:1}to{transform:scale(.85);opacity:0}}
+@keyframes stbob{to{transform:translateY(-3px) rotate(-3deg)}}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script src="cards-data.js?v=24k5"></script>
 <script src="rules.js?v=18k6"></script>
-<script src="sound.js?v=8"></script>
+<script src="sound.js?v=9"></script>
 <script src="fx.js?v=21k4"></script>
-<script src="online.js?v=35k5"></script>
+<script src="online.js?v=36k5"></script>
 </body>
 </html>
