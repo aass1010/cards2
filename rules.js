@@ -1,0 +1,145 @@
+// ---------- 勝負の決まり（29のくせ） ----------
+// 盤の札： {cid,o:持ち主,n:[上,右,下,左],q:[癖],g:踏ん張り,w:鉄壁の辺,gr:成長した数,sp:道連れ,rv:執念,rb:戻る先,home}
+// G = {b:[9], h:[[自分の手札],[相手の手札]], lost:[取られた数,取られた数]}
+const NB=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]]; // [dy,dx,自分の辺,相手の辺]  上・右・下・左
+const DG=[[-1,-1],[-1,1],[1,-1],[1,1]];
+const CORNER=[0,2,6,8];
+const cl=v=>Math.max(1,v);   // 数字は1より下がらない（上は10を超えてもよい）
+function qs(cid){ const q=CARDS[cid].q; return q?q:[]; }
+function has(x,q){ return (x.q||[]).includes(q); }
+function adj(cell){ const y=Math.floor(cell/3),x=cell%3,o=[]; for(const [dy,dx,mi,ti] of NB){ const ny=y+dy,nx=x+dx; if(ny<0||ny>2||nx<0||nx>2) continue; o.push([ny*3+nx,mi,ti]); } return o; }
+function diag(cell){ const y=Math.floor(cell/3),x=cell%3,o=[]; for(const [dy,dx] of DG){ const ny=y+dy,nx=x+dx; if(ny<0||ny>2||nx<0||nx>2) continue; o.push(ny*3+nx); } return o; }
+function cnt(G,side){ return G.b.filter(c=>c&&c.o===side).length; }
+// 点数：盤の自分の色の札＋手札に残った札（後攻は1枚残るので、5対5になる）
+function score(G,side){ return cnt(G,side)+G.h[side].filter(x=>x).length; }
+function fam(cid){ return CARDS[cid].fam||null; }
+
+// 置くときの数字（場所・流れの癖）
+function eff(cid,cell,G,side,real,info){
+  const c=CARDS[cid], q=qs(cid); let n=c.n.slice(), add=0;
+  const A=(k,v)=>{ add+=v; if(info&&v) info.push([k,v]); };
+  const empty=G.b.filter(x=>!x).length;
+  if(q.includes("corner")&&CORNER.includes(cell)) A("corner",1);
+  if(q.includes("center")&&cell===4) A("center",2);
+  if(q.includes("edge")&&!CORNER.includes(cell)&&cell!==4) A("edge",1);
+  if(q.includes("lone")&&!adj(cell).some(([t])=>G.b[t]&&G.b[t].o===side)) A("lone",2);
+  if(q.includes("pack")) A("pack",cnt(G,side));
+  if(q.includes("early")&&empty>=7) A("early",2);
+  if(q.includes("late")&&empty<=3) A("late",2);
+  if(q.includes("under")&&cnt(G,side)<=cnt(G,1-side)-2) A("under",3);
+  if(q.includes("rage")) A("rage",(G.lost||[0,0])[side]);
+  if(q.includes("kin")&&G.b.some(x=>x&&x.o===side&&CARDS[x.cid]&&CARDS[x.cid].r===CARDS[cid].r)) A("kin",2);   // 絆：盤に同じ★の味方がいる
+  n=n.map(v=>cl(v+add));
+  if(q.includes("gamble")){ n=n.map(v=>cl(v+(real?Math.floor((typeof RULE_RNG==="function"?RULE_RNG:Math.random)()*6):2))); if(info) info.push(["gamble",0]); } // 友だち対戦では、両方の端末で同じ目が出るよう、そろえた乱数を使う
+  return n;
+}
+// 守護：となりにいる「守護」の味方1枚ごとに＋1（盤にいる間ずっと。盤の数字の表示もこの数で出す）
+function wb(G,cell,o){ let v=0; for(const [t] of adj(cell)){ const w=G.b[t]; if(w&&w.o===o&&has(w,"ward")) v++; } return v; }
+function val(G,cell,i){ const c=G.b[cell]; return c.n[i]+wb(G,cell,c.o); }
+function setc(G,t,o){ G.b[t]=o; }
+// 起きたことの記録。演出のために、その時の盤の写しを添える（ev が無いとき＝先読みでは、何もしない）
+function E(ev,G,o){ if(ev){ o.snap=G.b.slice(); ev.push(o); } }
+
+// 1枚を裏返す（鉄壁・踏ん張り・祟り・道連れ・執念）
+function flipOne(G,t,side,from,ev,lv,dir){
+  const tc=G.b[t];
+  if(dir!==undefined&&(Array.isArray(tc.w)?tc.w.includes(dir):tc.w===dir)){ E(ev,G,{t:"guard",cell:t,from,lv,wall:1}); return false; }   // 鉄壁：いちばん大きい数字の辺（同じ数字が並べば、その全部）から攻められても取られない
+  if(tc.g){ setc(G,t,{...tc,g:false}); E(ev,G,{t:"guard",cell:t,from,lv}); return false; }
+  const prev=tc.o;
+  const nt={...tc,o:side};
+  if(tc.rv&&tc.rb===undefined){ nt.rb=prev; } else if(tc.rb===side){ nt.rb=undefined; }   // 持ち主が自分で取り返したら、戻る予定は消える
+  setc(G,t,nt); G.lost[prev]++;
+  E(ev,G,{t:"flip",cell:t,from,side,lv});
+  const me=G.b[from];
+  if(me&&has(tc,"curse")){ setc(G,from,{...G.b[from],n:G.b[from].n.map(v=>cl(v-2))}); E(ev,G,{t:"curse",cell:from,src:t,lv}); }
+  if(me&&tc.sp&&G.b[from].o===side){ setc(G,from,{...G.b[from],o:prev}); setc(G,t,{...G.b[t],sp:false}); G.lost[side]++; E(ev,G,{t:"spite",cell:from,src:t,side:prev,lv}); }
+  return true;
+}
+// となりと比べる
+function attack(G,cell,side,ev,lv,tie,tag,src){
+  const out=[];
+  for(const [t,mi,ti] of adj(cell)){
+    const me=G.b[cell]; if(!me||me.o!==side) break;
+    const tc=G.b[t]; if(!tc||tc.o===side) continue;
+    const a=val(G,cell,mi), d=val(G,t,ti), rev=has(me,"rev");
+    const win=rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d));
+    if(win){ E(ev,G,{t:"duel",cell:t,from:cell,mi,ti,a,d,lv,rev,tag,src}); if(flipOne(G,t,side,cell,ev,lv,ti)) out.push(t); }
+    else E(ev,G,{t:"miss",cell:t,from:cell,mi,ti,a,d,lv,tag,src});   // 取れなかった組（演出で ✗ を見せるだけ）
+  }
+  return out;
+}
+// その札の「勝負」：勝負が始まるときのくせ（上下左右・逆さ・同点勝・王威 → 斜め撃 → 連鎖）、勝負のあとのくせ（吸収）
+// 置いたときも、号令・仇討ちでもう一度勝負するときも、同じ。置いた瞬間のくせ（角取り・威圧・号令など）は、ここでは働かない
+function fight(G,cell,side,ev,lv,tag){
+  const me=G.b[cell]; if(!me||me.o!==side) return [];
+  const tie=has(me,"tie")||has(me,"king");
+  let got=attack(G,cell,side,ev,lv,tie,tag,cell);
+  if(has(me,"diag")&&G.b[cell].o===side){ for(const t of diag(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
+    const av=[0,1,2,3].map(k=>val(G,cell,k)), dv=[0,1,2,3].map(k=>val(G,t,k)), a=Math.max(...av), d=Math.min(...dv);
+    if(a>d||(tie&&a===d)){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi:av.indexOf(a),ti:dv.indexOf(d),tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv)) got.push(t); } } }
+  // 連鎖・王威（追い討ち）：取った札が、その札自身の比べ方のくせ（逆さ・同点勝・王威の同点）で、上下左右のとなりと勝負する（1回だけ。斜め撃・連鎖・吸収は使わない）
+  // 修正版：攻めた札が途中で道連れで取られたら、その札の勝負はそこで終わり（残りの辺・斜め撃・吸収と同じく、追い討ちも起きない）
+  if((has(me,"chain")||has(me,"king"))&&G.b[cell]&&G.b[cell].o===side) got.slice().forEach(fc=>{ if(G.b[fc].o===side) got=got.concat(attack(G,fc,side,ev,lv+0.5,has(G.b[fc],"tie")||has(G.b[fc],"king"),tag,cell)); });
+  // 吸収：この札の勝負で取った分だけ（号令・仇討ちでこの札が勝負したときも、この札が取った分は入る）
+  if(has(me,"drain")&&got.length&&G.b[cell]&&G.b[cell].o===side){ setc(G,cell,{...G.b[cell],n:G.b[cell].n.map(v=>cl(v+got.length))}); E(ev,G,{t:"drain",cell,v:got.length,lv:lv+0.75,tag}); }
+  return got;
+}
+// 置いて裏返せる数（回転の向きを決めるため）
+// 修正版：鉄壁の辺に当たるもの・不屈でこらえるものは「取れない」と数える（威圧・封印より前に、上下左右だけで数える）
+function countFlips(G,cell,side,n,tie,rev){
+  let k=0;
+  for(const [t,mi,ti] of adj(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
+    const d=val(G,t,ti), a=n[mi]+wb(G,cell,side); if(!(rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d)))) continue;
+    if(Array.isArray(tc.w)?tc.w.includes(ti):tc.w===ti) continue;   // 鉄壁
+    if(tc.g) continue;                                             // 不屈
+    k++; }
+  return k;
+}
+function play(G,side,hi,cell,ev,real){
+  G.b=G.b.slice(); G.h=[G.h[0],G.h[1]]; G.lost=(G.lost||[0,0]).slice();
+  const cid=G.h[side][hi]; G.h[side]=G.h[side].slice(); G.h[side][hi]=null;
+  const q=qs(cid), info=[]; let n=eff(cid,cell,G,side,real,info);
+  const tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev");
+  if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",0]); n=best; }   // 回ったときだけ「回転」
+  const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.max(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
+  setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
+  // 置いた瞬間のくせ：札に書いてある順（左から）に1つずつ働く（威圧・封印）
+  let flipped=[];
+  for(const k of q){
+    if(k==="awe"||k==="seal") for(const [t] of adj(cell)){ const tc=G.b[t]; if(!tc) continue;
+      if(k==="awe"&&tc.o!==side){ setc(G,t,{...G.b[t],n:G.b[t].n.map(v=>cl(v-1))}); E(ev,G,{t:"debuff",q:"awe",cell:t,from:cell,lv:1}); }
+      if(k==="seal"&&tc.o!==side&&(G.b[t].q||[]).length){ setc(G,t,{...G.b[t],q:[],g:false,w:[],sp:false,rv:false,rb:undefined}); E(ev,G,{t:"seal",q:"seal",cell:t,from:cell,lv:1}); } }
+  }
+  // 置いた札の勝負
+  flipped=flipped.concat(fight(G,cell,side,ev,1,null));
+  // 号令：置いた札の勝負のあと、となりの味方が、もう一度勝負する（その味方自身の、勝負のくせで。この手で取ったばかりの札は動かない）
+  if(q.includes("cheer")&&G.b[cell].o===side) adj(cell).forEach(([t])=>{ const tc=G.b[t]; if(tc&&tc.o===side&&!flipped.includes(t)) flipped=flipped.concat(fight(G,t,side,ev,3,"cheer")); });
+  // 仇討ち：味方の札が取られたら、取られた側の「仇討ち」の札が、もう一度勝負する（1手に1回。仕返しへの仕返しは起きない）
+  if(flipped.length) G.b.forEach((c,t)=>{ if(c&&c.o!==side&&has(c,"avenge")) fight(G,t,c.o,ev,4,"avenge"); });
+  // 成長：相手（こちら）が札を置いたので、相手の成長の札が育つ（勝負が全部終わってから）
+  // 修正版：盤が埋まって終わる最後の1手では育たない（執念と同じ。もう勝負が無いので意味がない）
+  if(G.b.some(x=>!x)) G.b.forEach((c,t)=>{ if(c&&c.o!==side&&has(c,"grow")){ setc(G,t,{...c,n:c.n.map(v=>cl(v+1)),gr:(c.gr||0)+1}); E(ev,G,{t:"grow",cell:t,lv:5}); } });
+  // 執念（戻ってきたら、数字が全部＋1）：次は相手の番。相手の札で、こちらに取られていたものが戻る（盤が埋まって終わるときは、もう番が来ないので戻らない）
+  if(G.b.some(x=>!x)) G.b.forEach((c,t)=>{ if(c&&c.rb===1-side&&c.o===side){ setc(G,t,{...c,o:1-side,rb:undefined,rv:false,n:c.n.map(v=>v+1)}); E(ev,G,{t:"back",cell:t,side:1-side,lv:5}); } });
+  return flipped.length;
+}
+
+// ---------- 相手の考え ----------
+function evalG(G){ // 相手(1)から見た良さ
+  let v=(cnt(G,1)-cnt(G,0))*10;
+  G.b.forEach((c,i)=>{ if(!c) return; const y=Math.floor(i/3),x=i%3;
+    for(const [dy,dx,mi] of NB){ const ny=y+dy,nx=x+dx; if(ny<0||ny>2||nx<0||nx>2) continue; if(G.b[ny*3+nx]) continue;
+      const w=(c.n[mi]-5)*0.4; v+= c.o===1? w : -w; }
+    if(c.g) v+= c.o===1?1.5:-1.5; });
+  return v;
+}
+function moves(G,side){ const m=[]; const seen={}; G.h[side].forEach((cid,i)=>{ if(!cid||seen[cid]) return; seen[cid]=1; for(let c=0;c<9;c++) if(!G.b[c]) m.push([i,c]); }); return m; }
+function search(G,side,d,a,b){
+  const full=G.b.every(x=>x);
+  if(full) return (score(G,1)-score(G,0))*100;
+  if(d===0) return evalG(G);
+  const ms=moves(G,side); if(!ms.length) return evalG(G);
+  if(side===1){ let v=-1e9; for(const [i,c] of ms){ const g={b:G.b,h:[G.h[0],G.h[1]],lost:G.lost}; play(g,1,i,c,null); v=Math.max(v,search(g,0,d-1,a,b)); a=Math.max(a,v); if(a>=b) break; } return v; }
+  let v=1e9; for(const [i,c] of ms){ const g={b:G.b,h:[G.h[0],G.h[1]],lost:G.lost}; play(g,0,i,c,null); v=Math.min(v,search(g,1,d-1,a,b)); b=Math.min(b,v); if(a>=b) break; } return v;
+}
+if(typeof module!=="undefined") module.exports={play,search,evalG,moves,cnt,score,eff,adj};
