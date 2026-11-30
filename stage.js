@@ -1,6 +1,6 @@
 // ホームの小さな勝負の場面：左（青）と右（赤）の人が、9マスの盤に札を置いていく
 // ・本物の勝負を見せるのではなく、「こうやって遊ぶ」が分かるように、決めておいた型（4つ）を順に見せる
-// ・札には数字を出さず、シンプルなモンスターの絵だけ。勝負は「2枚が浮く → 負けた札がひっくり返る」、取れないときは置いた札が小さく揺れる
+// ・札は無地（数字も絵もなし。うすいひし形の模様だけ）。勝負は「2枚が浮く → 負けた札がひっくり返る」、取れないときは置いた札が小さく揺れる
 // ・文字は出さない。3枚以上取ったときは取った札がその色で光り、大逆転では盤のふちが光って、勝った人が3回跳ぶ
 // ・決着したら、勝った人は万歳でジャンプ、負けた人はしゃがんで落ちこむ。盤が横にすべって、次の型（でたらめ）へ
 // ・人の絵：img/home/home_blue.png・home_red.png（1コマ48×60、6コマ横ならび）があればそれを使い、なければ仮の絵
@@ -27,7 +27,7 @@ const PAT=[
   { nm:"大逆転", pre:[[0,"b"],[2,"b"],[3,"r"],[5,"r"],[6,"r"],[7,"r"],[8,"b"]],
     s:[ {p:"b",c:4,f:[[3,6,2],[5,7,3],[7,8,4]]}, {p:"r",c:1,big:true,f:[[0,9,2],[2,8,3],[4,9,5]]} ] },
 ];
-const MON=['m001','m003','m007','m009','m011','m025','m026','m028','m053','m082','m086','m093'];   // 札の絵（シンプルなモンスター）
+const MON=[];   // 札の絵（入れるときは、モンスターの番号を並べる。今は無地）
 const CSS=`
 .hmstage{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .hst{display:flex;align-items:flex-end;justify-content:center;position:relative}
@@ -40,6 +40,7 @@ const CSS=`
 /* やさしい札：角を丸く、色はやわらかく、うすい模様（札の裏と同じひし形） */
 .hc{position:absolute;inset:1px;border-radius:8px;border:2px solid #ffffff55;transition:transform .16s ease-out,box-shadow .16s;box-shadow:0 2px 0 #0005}
 .hc .fc{position:absolute;inset:0;border-radius:6px;overflow:hidden}
+.hc .fc::before{content:"";position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #ffffff2e;border-radius:3px}
 .hc .fc img{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0004)}
 .hc .fc::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(#ffffff2a,#fff0)}
 .hc.b .fc{background:linear-gradient(165deg,#86b0e6,#4d78b8)}.hc.r .fc{background:linear-gradient(165deg,#ec9a92,#b9605f)}
@@ -124,7 +125,7 @@ function mount(host){
   // 数字の出し方：duel＝勝負する辺だけ／all＝全部の辺／faint＝全部の辺をうすく出し、勝負する辺だけ明るく
   const MODE=window.STAGE_NUM||"none"; let NV=[];
   let ART=[];
-  function sceneArt(){ const pool=MON.slice(); ART=[]; for(let c=0;c<9;c++){ if(!pool.length) pool.push(...MON); ART.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); } }
+  function sceneArt(){ const pool=MON.slice(); ART=[]; if(!MON.length) return; for(let c=0;c<9;c++){ if(!pool.length) pool.push(...MON); ART.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); } }
   function art(fc,c){ const id=ART[c], C=typeof CARDS!=="undefined"&&CARDS[id], wh=C&&typeof IMG!=="undefined"&&IMG[C.im]; if(!wh) return;   // CARDS・IMG は cards-data.js の const（window には付かない）
     const DPR=window.devicePixelRatio||1, k=Math.max(1,Math.floor(Math.min(cw*0.78/wh[0],ch*0.62/wh[1])*DPR))/DPR;   // 画面の点に合う倍率で
     const im=new Image(); im.src=`img/c/${C.im}.png`; im.style.width=wh[0]*k+"px"; im.style.height=wh[1]*k+"px"; im.alt=""; fc.appendChild(im); }
