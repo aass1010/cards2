@@ -233,5 +233,6 @@ function mount(host){
     }
   })();
 }
-window.STAGE={mount};
+function preload(){ ['b','r'].forEach(sd=>Object.keys(FACE).forEach(f=>{ const p=new Image(); p.src=faceUrl(sd,f); })); }   // タイトルを見ている間に、ホームの札の精の絵を先に読んでおく（初めて開いたとき、精が遅れて出ないように）
+window.STAGE={mount,preload};
 })();

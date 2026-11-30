@@ -543,7 +543,6 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 /* とても細い画面（幅320ほど）：ホームの見出しが、ボタン2つと並んでも1行に収まるように */
 @media (max-width:340px){.bar .title{font-size:17px;letter-spacing:.04em;white-space:nowrap}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
@@ -551,7 +550,10 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=14"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="stage.js?v=10"></script>
-<script src="online.js?v=50u7"></script>
+<script src="stage.js?v=11"></script>
+<script src="online.js?v=50u8"></script>
+<script>/* 丸文字（Zen Maru Gothic）：iPhone・iPad・Mac は最初から丸ゴ（ヒラギノ丸ゴ）を持っているので読まない。ほかの機種は、画面を出してから読む（読み終わるまで画面を待たせない） */
+(function(){ if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"")) return;
+  requestAnimationFrame(function(){ setTimeout(function(){ var l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"; document.head.appendChild(l); },0); }); })();</script>
 </body>
 </html>

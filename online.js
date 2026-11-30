@@ -342,6 +342,7 @@ function lobby(){
   const tb=tutBtn(); tb.style.cssText+="font-size:15px;padding:9px 24px;margin-top:4px"; box.appendChild(tb);
   s.appendChild(box);
   lbOpen();
+  setTimeout(()=>{ if(window.STAGE&&STAGE.preload) STAGE.preload(); },400);   // ホームの札の精の絵を、タイトルの間に読んでおく
 }
 // ホーム：だれと勝負するかを選ぶ（友だちを誘う／オンラインの友だち／CPU）
 function home(){
