@@ -535,8 +535,9 @@ html[data-theme=day] .stpal button{background:linear-gradient(#f9efdd,#ecdcbf)}
 html[data-theme=day] .stb{box-shadow:0 0 0 3px var(--c) inset,0 8px 22px #4a332544}
 html[data-theme=day] .cheer{color:var(--text)}
 html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c49b6c;box-shadow:0 4px 12px #4a332522}
-/* 画面の色を切りかえるボタン */
-.thmb svg{display:block}
+/* 四角い小さなボタン（もどる・音・画面の色・✕）：中の絵や字を、ボタンのまん中に */
+.btn.back{display:grid;place-items:center}
+.btn.back svg{display:block}
 /* とても細い画面（幅320ほど）：ホームの見出しが、ボタン2つと並んでも1行に収まるように */
 @media (max-width:340px){.bar .title{font-size:17px;letter-spacing:.04em;white-space:nowrap}}
 </style>
@@ -546,9 +547,9 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <div id="app"></div>
 <script src="cards-data.js?v=26p2"></script>
 <script src="rules.js?v=18k8"></script>
-<script src="sound.js?v=13"></script>
+<script src="sound.js?v=14"></script>
 <script src="fx.js?v=21k6"></script>
 <script src="stage.js?v=10"></script>
-<script src="online.js?v=50u3"></script>
+<script src="online.js?v=50u4"></script>
 </body>
 </html>

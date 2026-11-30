@@ -334,7 +334,7 @@ function lobby(){
 function home(){
   leave();
   const s=screen("home");
-  const bar=el("div","bar"); const bk=el("button","btn back","‹"); bk.setAttribute("aria-label","もどる"); bk.onclick=()=>{ SND.se("tap"); lobby(); };
+  const bar=el("div","bar"); const bk=el("button","btn back",'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');   // もどる：音・画面の色と同じ線の絵（字の「‹」は下にずれて見えるため） bk.setAttribute("aria-label","もどる"); bk.onclick=()=>{ SND.se("tap"); lobby(); };
   const lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(bk); lt.appendChild(el("div","title","だれと勝負する？")); bar.appendChild(lt);
   const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(themeBtn()); rt.appendChild(sndBtn()); bar.appendChild(rt); s.appendChild(bar);
   // 自分の名前：押せる見た目にして、押すと自分の戦績カードが開く（名前を変えるのは右の「変える」）
