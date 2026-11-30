@@ -460,7 +460,26 @@
     for (let k = 0; k < n; k++) effectBell(bus, time + k * 0.07, 1760 * 2 ** ((k % 6) / 6 + Math.floor(k / 6) * 0.25), 0.035, 0.35);
   }
 
+  // 大量取り：取った札の数だけ、上がっていく音で「ポン、ポン、ポン」→ どん！とファンファーレ（4枚以上はもっと派手に）
+  function brvPops(bus, time, n) {
+    [783.99, 987.77, 1174.66, 1567.98, 1975.53].slice(0, n).forEach((f, k) => {
+      effectBell(bus, time + k * 0.11, f, 0.06, 0.32);
+      effectWood(bus, time + k * 0.11, 420 + k * 60, 0.07);
+    });
+  }
+  function brvHit(bus, time, tier) {
+    effectTone(bus, time, 0.6, 118, tier > 1 ? 0.42 : 0.32, 46, 0.002);
+    effectNoise(bus, time, 0.16, 420, 150, 0.9, tier > 1 ? 0.3 : 0.22, 0.002);
+    if (tier > 1) effectNoise(bus, time + 0.02, 1.3, 7200, 3200, 0.5, 0.08, 0.01);   // じゃーん
+    gekoFanfare(bus, time + 0.06, tier > 1 ? [659.25, 830.61, 987.77, 1318.51] : [587.33, 739.99, 880], 0.07);
+    if (tier > 2) gekoFanfare(bus, time + 0.42, [783.99, 987.77, 1174.66, 1567.98], 0.08);
+    gekoSparkle(bus, time + 0.14, tier > 2 ? 16 : tier > 1 ? 10 : 6);
+  }
+
   const EFFECTS = {
+    brv3(bus, time) { brvPops(bus, time, 3); brvHit(bus, time + 0.45, 1); },
+    brv4(bus, time) { brvPops(bus, time, 4); brvHit(bus, time + 0.56, 2); },
+    brv5(bus, time) { brvPops(bus, time, 5); brvHit(bus, time + 0.67, 3); },
     put(bus, time) {
       if (playSample('put', bus, time)) return;
       effectWood(bus, time, 251, 0.132);
@@ -721,6 +740,7 @@
       nextFlip = time + 0.024;
     }
     if (name === 'gekokujo' || name === 'gekokujo2') duckMusic(0.2, time, time + 2.4);
+    if (name.startsWith('brv')) duckMusic(0.3, time, time + 2);
     EFFECTS[name](effectsBus, time);
   }
 

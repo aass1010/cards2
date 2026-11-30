@@ -523,7 +523,7 @@ function specBuild(){
 function specPump(){ if(!M||M.busy||!M.q.length) return; const [sd,hi,cid,cell]=M.q.shift();
   if(M.G.h[sd][hi]!==cid){ M=null; S.log=[]; specWait("追いついています"); wPost("watch"); return; }
   M.busy=true; M.log.push([sd,hi,cid,cell]); const ev=[], pre=M.G.b; play(M.G,sd,hi,cell,ev,true);
-  animate(ev,()=>{ if(!M) return; M.busy=false; M.turn=1-sd; M.over=M.G.b.every(x=>x); drawMatch(); specPump(); },pre); }
+  animate(ev,()=>bravo(ev,sd,()=>{ if(!M) return; M.busy=false; M.turn=1-sd; M.over=M.G.b.every(x=>x); drawMatch(); specPump(); }),pre); }
 function specTurn(G){ if(M.over){ const a=score(G,0), b=score(G,1); return a===b?`引き分け ${a} 対 ${b}`:`${M.nm[a>b?0:1]}の勝ち ${Math.max(a,b)} 対 ${Math.min(a,b)}`; }
   return `${M.nm[M.turn]}の番`; }
 // 観る人だけの「見てるよ」「すごい！」：対戦のじゃまにならないよう、盤の横に小さく浮かんで消える（2秒に1回、1勝負に20回まで）
@@ -862,9 +862,34 @@ function apply(side,hi,cid,cell,quiet){
   if(!quiet&&wCount()&&(R.cpu||side===R.side)) wPost("wmv",{g:M.game,k:M.log.length-1,e:[side,hi,cid,cell]});   // 観ている人がいれば、置いた手を知らせる
   if(quiet){ play(M.G,side,hi,cid?cell:cell,null,true); return; }
   const ev=[], pre=M.G.b, s0=score(M.G,side); play(M.G,side,hi,cell,ev,true); const got=score(M.G,side)-s0;
-  animate(ev,()=>{ M.busy=false; const nx=1-side;
+  animate(ev,()=>bravo(ev,side,()=>{ M.busy=false; const nx=1-side;
     if(M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ setTimeout(()=>{ M.over=true; keep(); drawResult(); cpuFeel("end"); },500); return; }
-    M.turn=nx; drawMatch(); cpuFeel(side===R.side?"you":"cpu",got); pump(); },pre);
+    M.turn=nx; drawMatch(); cpuFeel(side===R.side?"you":"cpu",got); pump(); }),pre);
+}
+// ---------- 大量取り：1手で3枚以上ひっくり返したら、その手の勝負がすべて（スキルも）終わってから、大きく見せる ----------
+// 3枚：取った札が1枚ずつ光る → 大きな字「3枚取り！」。4枚：画面が光って、紙吹雪・大きく揺れる。5枚以上：さらに派手に
+// 色は、取った側の色（自分は青、相手は赤）。金はスキルの色なので使わない。両方の画面と、観ている人の画面に、同じように出る
+// 数えるのは「この1手でひっくり返して、手の終わりにもその色のまま残った札」。道連れで移る札は、ひっくり返したのではないので数えない
+//   （例：3枚取ってその中に道連れ → 攻めた札が相手に移っても、取った3枚は残るので3枚取り。追い討ちの札が道連れで移ったら、その札は外す）
+const BRV=3;
+function bravo(ev,mover,done){
+  const c=[new Set(),new Set()]; ev.forEach(e=>{ if(e.t==="flip"&&(e.side===0||e.side===1)) c[e.side].add(e.cell); });
+  c.forEach((s,sd)=>s.forEach(i=>{ if(!M||!M.G.b[i]||M.G.b[i].o!==sd) s.delete(i); }));
+  const sd=c[mover].size>=c[1-mover].size?mover:1-mover, cells=[...c[sd]], n=cells.length, m0=M;
+  if(n<BRV||!M){ done(); return; }
+  const who=sd===R.side?"me":"op", tier=n>=5?3:n>=4?2:1, nm=R.spec?((M.nm||[])[sd]||""):sd===R.side?"あなた":opName();
+  const bd=document.querySelector(".board"), r=bd?bd.getBoundingClientRect():null, cy=r?r.top+r.height/2:innerHeight/2;
+  const ov=el("div",`brv ${who} t${tier}`); ov.style.setProperty("--cy",cy+"px"); document.body.appendChild(ov);
+  SND.se("brv"+Math.min(n,5));
+  cells.forEach((i,k)=>setTimeout(()=>{ const x=document.querySelector(`.board .cell[data-i="${i}"] .card`); if(x) x.classList.add("brvc",who); },k*110));
+  const t1=Math.min(n,5)*110+120, end=t1+(tier===1?1250:tier===2?1650:2000);
+  setTimeout(()=>{ if(!ov.isConnected) return;
+    ov.innerHTML=`<div class="ray"></div>${tier>1?'<div class="fl"></div>':""}<div class="in"><div class="tx">${n}枚取り<span class="ex">${"！".repeat(tier)}</span></div>${nm?`<div class="sub">${nm}</div>`:""}</div><div class="bp"></div>`;
+    const col=who==="me"?["#7fb0ef","#bfe0ff","#fff"]:["#f08a7e","#ffc8bf","#fff"];
+    burst(ov.querySelector(".bp"),tier===1?16:tier===2?30:44,tier===1?col:col.concat(["#ff5f5f","#5fe08a","#5fd0ff","#d07bff","#ffd35a"]));
+    const sc=document.querySelector(".screen"); if(sc){ sc.classList.remove("shake","shake1"); void sc.offsetWidth; sc.classList.add(tier>1?"shake":"shake1"); setTimeout(()=>sc.classList.remove("shake","shake1"),600); } },t1);
+  setTimeout(()=>ov.classList.add("out"),end);
+  setTimeout(()=>{ ov.remove(); document.querySelectorAll(".brvc").forEach(x=>x.classList.remove("brvc","me","op")); if(M===m0&&M) done(); },end+300);
 }
 // ---------- 勝ち負けの演出：手札の星くらべ → 勝ち負け →（星が少ないほうが勝ったら）下克上 ----------
 // 下克上：勝った人の手札の星が、負けた人より4つ以上少ない。8つ以上なら大下克上。両方の画面に、同じように出る

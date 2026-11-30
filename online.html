@@ -266,6 +266,27 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .pt{position:absolute;left:50%;top:46%;width:8px;height:12px;margin:-6px 0 0 -4px;background:var(--c);border-radius:2px;box-shadow:0 0 0 1px #0005;animation:pt 1.5s cubic-bezier(.12,.75,.3,1) both;pointer-events:none}
 @keyframes pt{from{transform:none;opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 .screen.shake{animation:shk .55s ease-out}
+/* 大量取り（1手で3枚以上）：取った側の色で。金はスキルの色なので使わない */
+.brv{position:fixed;inset:0;z-index:58;pointer-events:none;overflow:hidden;--lt:#7fb0ef;--dk:#16325e;--ray:#7fb0ef2a}
+.brv.op{--lt:#f08a7e;--dk:#5e1618;--ray:#f08a7e2a}
+.brv::before{content:"";position:absolute;inset:0;background:#0004;animation:fin .2s both}.brv.t2::before,.brv.t3::before{background:#0006}
+.brv .ray{position:absolute;left:50%;top:var(--cy);width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(from 0deg,var(--ray) 0 7deg,#0000 7deg 20deg);animation:gkspin 7s linear infinite,rayin .5s ease-out}
+.brv.t3 .ray{background:repeating-conic-gradient(from 0deg,#ff5f5f40 0 6deg,#0000 6deg 15deg,var(--ray) 15deg 21deg,#0000 21deg 30deg,#5fd0ff40 30deg 36deg,#0000 36deg 45deg)}
+.brv .fl{position:absolute;inset:0;background:radial-gradient(circle at 50% var(--cy),#fff 0,var(--lt) 22%,#0000 65%);animation:flash .7s ease-out forwards}
+.brv .in{position:absolute;left:50%;top:var(--cy);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+.brv .tx{font-weight:900;font-size:min(15vw,64px);line-height:1.1;white-space:nowrap;color:#fff;-webkit-text-stroke:2px var(--dk);text-shadow:0 4px 0 var(--dk),0 0 22px var(--lt),0 0 46px var(--lt);animation:gkin .55s cubic-bezier(.2,1.5,.35,1) both}
+.brv.t2 .tx{font-size:min(16vw,72px)}.brv.t3 .tx{font-size:min(15.5vw,72px);animation:gkin .55s cubic-bezier(.2,1.5,.35,1) both,brvhue 1s linear .55s infinite}
+.brv .ex{letter-spacing:-.38em;margin-left:-.12em}
+@keyframes brvhue{50%{text-shadow:0 4px 0 var(--dk),0 0 30px #ff5fd0,0 0 60px #5fd0ffaa}}
+.brv .sub{margin-top:6px;font-size:15px;font-weight:700;color:#fff;padding:3px 14px 4px;border-radius:999px;background:#000b;box-shadow:0 0 0 2px var(--lt) inset;animation:fin .3s .3s both}
+.brv .bp{position:absolute;left:50%;top:var(--cy);width:0;height:0}
+.brv .bp .pt{top:0}
+.brv.out{animation:fout .3s ease-in forwards}
+.card.brvc{position:relative;z-index:59;animation:brvc .35s cubic-bezier(.2,1.6,.4,1) both}
+.card.brvc.me{box-shadow:0 0 0 3px #bfe0ff,0 0 22px 6px #7fb0ef}.card.brvc.op{box-shadow:0 0 0 3px #ffc8bf,0 0 22px 6px #f08a7e}
+@keyframes brvc{0%{transform:scale(1)}50%{transform:scale(1.16)}100%{transform:scale(1.06)}}
+.screen.shake1{animation:shk1 .45s ease-out}
+@keyframes shk1{15%{transform:translate(-3px,2px)}35%{transform:translate(3px,-2px)}60%{transform:translate(-2px,1px)}}
 @keyframes shk{10%{transform:translate(-7px,4px)}25%{transform:translate(6px,-5px)}40%{transform:translate(-5px,3px)}55%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
 </style>
 <style>
@@ -383,8 +404,8 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <div id="app"></div>
 <script src="cards-data.js?v=26p1"></script>
 <script src="rules.js?v=18k8"></script>
-<script src="sound.js?v=12"></script>
+<script src="sound.js?v=13"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=47p5"></script>
+<script src="online.js?v=48b2"></script>
 </body>
 </html>
