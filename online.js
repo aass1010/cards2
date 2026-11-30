@@ -440,12 +440,16 @@ function recGet(id){ if(!REC_URL||!okId(id)) return Promise.resolve(null);
 const RECQ="fuda2-recq";
 function recQ(){ try{ return JSON.parse(localStorage.getItem(RECQ)||"[]"); }catch(_){ return []; } }
 function recQset(q){ try{ localStorage.setItem(RECQ,JSON.stringify(q.slice(-20))); }catch(_){} }
-function recSend(o){ return fetch(REC_URL,{method:"POST",body:JSON.stringify(o)}).then(x=>x.json()).then(j=>{ if(!j||!j.ok) throw 0; recQset(recQ().filter(x=>x.key!==o.key)); return j; }); }
+function recSend(o){ return fetch(REC_URL,{method:"POST",body:JSON.stringify(o)}).then(x=>x.json()).then(j=>{ if(!j) throw 0;
+  recQset(recQ().filter(x=>x.key!==o.key)); if(!j.ok) throw 0; return j; }); }   // 届いたら（受け付けられなくても）送り直しの列から外す。届かなかったときだけ、次に送り直す
 function recFlush(){ if(!REC_URL) return; recQ().forEach(o=>recSend(o).catch(()=>{})); }
+// 送れるか：友だち戦で、相手の番号・名前・手札の星が分かっているとき（相手が古い版のときは送らない）
+const recOpNm=()=>R&&ANIMALS.includes(R.opNm)?R.opNm:R&&ANIMALS.includes(R.inv)?R.inv:null;
+function recCan(){ return !!(REC_URL&&R&&!R.cpu&&!R.spec&&M&&okId(R.opId)&&recOpNm()&&M.opStars); }
 function recPost(){
-  if(!REC_URL||!R||R.cpu||R.spec||!M||M.rate||M.ratePost||!okId(R.opId)||!R.opNm) return;
-  const I=resultInfo(); if(!I.os) return;   // 相手の星が分からない（古い版）ときは送らない
-  const me={id:MY_ID,nm:MY_NM,st:I.ms,sc:I.a}, op={id:R.opId,nm:R.opNm,st:I.os,sc:I.b};
+  if(!recCan()||M.rate||M.ratePost) return;
+  const I=resultInfo();
+  const me={id:MY_ID,nm:MY_NM,st:I.ms,sc:I.a}, op={id:R.opId,nm:recOpNm(),st:I.os,sc:I.b};
   const o={key:`${R.room}-${M.game}-${R.seed}`,a:R.side===0?me:op,b:R.side===0?op:me};
   M.ratePost=true; recQset(recQ().filter(x=>x.key!==o.key).concat([o]));
   const m0=M;
@@ -455,7 +459,7 @@ function recPost(){
   .catch(()=>{ m0.ratePost=false; if(M===m0) recRateDraw(true); });
 }
 // 結果画面の「腕前 +26」の行（届くまでは「…」）
-function recRateHtml(q,fail){ return q?`<div class="rsrate">腕前 <b class="${rateCls(q.d)}">${fmtRate(q.d)}</b><span class="now">いま ${fmtRate(q.now)}</span></div>`+(q.kin?`<div class="rskin">大金星を更新！ ★${q.kin[0]} で ★${q.kin[1]} に勝った</div>`:"")
+function recRateHtml(q,fail){ return q?`<div class="rsrate">腕前 <b class="${rateCls(q.d)}">${fmtRate(q.d)}</b><span class="now">いま ${fmtRate(q.now)}</span></div>`+(q.kin?`<div class="rskin">大金星を更新！ <i>★</i>${q.kin[0]} で <i>★</i>${q.kin[1]} に勝った</div>`:"")
   :`<div class="rsrate">腕前 <b>${fail?"—":"…"}</b>${fail?'<span class="now">あとで送り直します</span>':""}</div>`; }
 function recRateDraw(fail){ const e=document.querySelector(".veil.res .rsrt"); if(e) e.innerHTML=recRateHtml(M&&M.rate,fail); }
 function recBody(r){
@@ -846,7 +850,7 @@ function jkCheck(){   // 両方の手がそろったら、同時に見せる
 }
 function jkEnd(win){   // 先攻が決まった：ひとこと出して、そのまま勝負へ（さわると飛ばす）
   const ov=jkBox(), opn=opName(); let fin=false;
-  const go=()=>{ if(fin) return; fin=true; if(ov) ov.remove(); if(!M||!M.G) return; M.turn=R.first; M.busy=false; drawMatch(); cpuFeel("start"); if(wCount()) wSnap(); if(pkWill()){ setTimeout(pkReveal,250); setTimeout(pump,250+pkDur()+380); } else pump(); };   // 覗き見の演出が終わってから、CPUが動く
+  const go=()=>{ if(fin) return; fin=true; if(ov) ov.remove(); if(!M||!M.G) return; M.turn=R.first; M.busy=false; drawMatch(); if(wCount()) wSnap(); if(pkWill()){ setTimeout(pkReveal,250); setTimeout(()=>{ cpuFeel("start"); pump(); },250+pkDur()+380); } else { cpuFeel("start"); pump(); } };   // CPUのあいさつも、覗き見の演出が終わってから（ひっくり返る札に重ならないように）   // 覗き見の演出が終わってから、CPUが動く
   if(!ov){ go(); return; }
   ov.className="jk end";
   ov.innerHTML=`<div class="jkf ${win?"me":"op"}">${win?"あなた":opn}の先攻！</div><div class="jkl">大きい数字で、<br>相手の札をひっくり返せ！</div>`;
@@ -972,7 +976,7 @@ function drawResult(){
   const big=el("div","big"+(I.win?" win":I.draw?"":" lose"),I.win?"勝ち":I.draw?"引き分け":"負け"); v.appendChild(big);
   const sc=el("div","rsc",`<span style="color:var(--meL)">${I.a}</span>　対　<span style="color:var(--opL)">${I.b}</span>`); v.appendChild(sc);
   // 友だち戦：腕前がいくつ動いたか（大金星が変わったら、ひとこと）
-  let rt=null; if(REC_URL&&!R.cpu&&!R.spec&&(M.rate||okId(R.opId))){ rt=el("div","rsrt",recRateHtml(M.rate)); v.appendChild(rt); recPost(); }
+  let rt=null; if(REC_URL&&!R.cpu&&!R.spec&&(M.rate||recCan())){ rt=el("div","rsrt",recRateHtml(M.rate)); v.appendChild(rt); recPost(); }
   const bx=el("div","rsbtn"), r=el("div","row"); r.style.gap="10px";
   if(R.cpu){ const a2=el("button","btn gold","もう一勝負"); a2.style.cssText+="width:auto"; a2.onclick=()=>startGame(); r.appendChild(a2); }
   else if(R.again[me]) r.appendChild(el("div","st dots3",R.again[1-me]?"配っている":"相手を待っている"));
