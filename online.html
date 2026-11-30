@@ -420,7 +420,41 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .cheerfx{position:fixed;bottom:36%;z-index:58;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border-radius:12px;background:#2a2230e6;border:1px solid #c79a52;color:#ffe9b8;animation:cheerup 2.6s ease-out forwards}
 .cheerfx b{font-size:14px}.cheerfx small{font-size:10px;color:var(--sub)}.cheerfx.wow{border-color:#ffcf5a;box-shadow:0 0 10px #ffcf5a66}
 @keyframes cheerup{0%{opacity:0;transform:translateY(20px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.05)}70%{opacity:1}100%{opacity:0;transform:translateY(-120px) scale(.95)}}.lbgo2{margin-left:auto;font-size:13px;color:var(--gold)}   /* 背の低いスマホ：「オンライン」が増えた分、すき間をつめて、上の「はじめての方」と重ならないように */
+
+/* ---------- 画面の手ざわり（2026-11 見直し） ---------- */
+/* 字体：見出し・ボタン・札は明朝のまま。小さい字（名前・説明・番の表示など）は丸ゴシック（iPhoneは最初から入っているヒラギノ丸ゴ） */
+:root{--ui:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Hiragino Sans","Noto Sans JP",sans-serif}
+.lbl,.meter,.msg,.toast,.info2,.phead,.wmeter span,.logo small,.st,.turnbar,.rsx .nm,.rsx .mid,.gkban .sub2,.brv .sub,.jks,.jkh .n,.jkc .n,.tutbtn,.tline .no,.tcnt,.lbpill,.lbcpu,.lbnote,.lbtag,.lbch,.lbnone,.hmme .go,.hmch,.hmnote,.lbcv,.rcld,.rcl,.rck.none,.rsrate,.rskin,.wcnt,.wquit,.cheer,.cheerfx,.lbgo2,.qxt,.qxd,.qxs,.qxw,.qxf,.opp .sub,.opp .rec,.opp2 .sub,.stpal button,.lbgo{font-family:var(--ui)}
+.hmnote{font-size:13px}.hmname .lbl{font-size:13px}.phead{font-size:14px}
+/* ① 知らせ：まん中の説明に重ならないよう、画面の下のほうに */
+.toast{top:auto;bottom:16%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center}
+/* ③ だれの番か：自分は青、相手は赤の札。名前も読める大きさに */
+.turnbar{align-self:center;font-size:14px;font-weight:700;line-height:1.5;min-height:25px;padding:2px 18px;border-radius:999px}
+.turnbar.me{color:#dbeaff;background:#3d6fb33a;box-shadow:0 0 0 1.5px #7fb0efaa inset,0 0 12px #7fb0ef44}
+.turnbar.op{color:#ffd0c8;background:#b2484a22;box-shadow:0 0 0 1.5px #f08a7e77 inset}
+.turnbar.none{background:none;box-shadow:none;color:var(--sub)}
+.score .lbl{font-size:14px;color:var(--text)}
+/* ④ 押せる範囲：見た目はそのまま、指で押せる広さ（44×44）まで広げる */
+.stbtn,.hmch,.lbgo,.cheer,.back,.tutbtn,.lbpill,.lbnm.tap{position:relative}
+.hmme,.lbrow{min-height:44px}
+.stbtn::before,.hmch::before,.lbgo::before,.wquit::before,.cheer::before,.back::before,.tutbtn::before,.lbpill::before,.lbnm.tap::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* ⑤ 点滅は控えめに：「はじめての方」は数回で止める。オンラインの点は光るだけで点滅しない */
+.tutbtn.blink{animation-iteration-count:4}
+.lbpill.on .lbdot{animation:none}
+/* ⑥ ホーム：押すものは親指の届く下のほうへ（上のあいた所は、あとで盤のアニメーションを入れる） */
+.hmfr{margin-top:auto}
+.hmbig{width:100%;height:56px;border-radius:8px;box-sizing:border-box;margin:0}
+.btn.gold.hmbig{font-size:18px;padding:0}
+.lbpill.wide.hmbig{padding:0 16px;font-size:15px}.lbpill.wide.hmbig b{font-size:20px}
+/* ⑦ 手ざわり：押すと少し縮む／画面はふわっと出る／札がゆっくりゆれる */
+.btn,.hmme{transition:scale .08s ease-out}.btn:active,.hmme:active{scale:.97}
+.screen.enter{animation:scrIn .24s ease-out backwards}
+@keyframes scrIn{from{opacity:0;transform:translateY(8px)}}
+.flt{animation:flt 3.6s ease-in-out infinite alternate}
+@keyframes flt{from{translate:0 2px}to{translate:0 -3px}}
+@media (prefers-reduced-motion:reduce){.flt,.screen.enter{animation:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
@@ -428,6 +462,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=13"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=49r6"></script>
+<script src="online.js?v=50u1"></script>
 </body>
 </html>
