@@ -364,7 +364,14 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .hmsec{display:flex;flex-direction:column;gap:10px;padding:12px 14px 14px;margin:0 4px 14px;background:#ffffff08;border:1px solid #ffffff1a}
 .hmnote{font-size:12px;color:var(--sub);text-align:center;line-height:1.6}
 .lbpill.wide{width:100%;justify-content:flex-start;padding:10px 14px;font-size:14px;border-radius:8px;margin:0}
-.lbpill.wide b{font-size:18px}.lbgo2{margin-left:auto;font-size:13px;color:var(--gold)}   /* 背の低いスマホ：「オンライン」が増えた分、すき間をつめて、上の「はじめての方」と重ならないように */
+.lbpill.wide b{font-size:18px}
+/* 観戦 */
+.wcnt{margin-left:8px;font-size:11px;color:#d8f0dc;border:1px solid #5fbf7a;border-radius:999px;padding:1px 8px;vertical-align:2px}
+.wquit{position:absolute;top:calc(var(--padt,0px) + 6px);left:50%;transform:translateX(-50%);font-size:12px;padding:4px 12px;border-radius:999px;z-index:5}
+.cheers{display:flex;gap:6px}.cheer{font-size:13px;padding:6px 10px;border-radius:999px;border-color:#c79a52;color:#fff1cf}
+.cheerfx{position:fixed;bottom:36%;z-index:58;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border-radius:12px;background:#2a2230e6;border:1px solid #c79a52;color:#ffe9b8;animation:cheerup 2.6s ease-out forwards}
+.cheerfx b{font-size:14px}.cheerfx small{font-size:10px;color:var(--sub)}.cheerfx.wow{border-color:#ffcf5a;box-shadow:0 0 10px #ffcf5a66}
+@keyframes cheerup{0%{opacity:0;transform:translateY(20px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.05)}70%{opacity:1}100%{opacity:0;transform:translateY(-120px) scale(.95)}}.lbgo2{margin-left:auto;font-size:13px;color:var(--gold)}   /* 背の低いスマホ：「オンライン」が増えた分、すき間をつめて、上の「はじめての方」と重ならないように */
 </style>
 </head>
 <body>
@@ -373,6 +380,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=12"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=45h4"></script>
+<script src="online.js?v=46w1"></script>
 </body>
 </html>
