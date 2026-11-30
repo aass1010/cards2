@@ -328,7 +328,8 @@ function home(){
     const me=el(REC_URL?"button":"div","hmme"+(REC_URL?"":" off"),`<b>${MY_NM}</b>`+(REC_URL?`<span class="go">戦績<i>›</i></span>`:""));
     if(REC_URL) me.onclick=()=>recShow(null,MY_ID,MY_NM,false); nm.appendChild(me);
     const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ lbRename(); nmDraw(); }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm);
-  // まん中は、あけておく（あとで、9マスの盤と勝負する人の小さなアニメーションを入れる場所）。押すものは、親指の届く下のほうへ
+  // まん中：9マスの盤で、2人が札の勝負をする小さな場面（stage.js）。押すものは、親指の届く下のほうへ
+  const stg=el("div","hmstage"); s.appendChild(stg);
   const fr=el("div","panel hmsec hmfr");   // 友だち：「友だちを誘う」と「オンライン」の2つを、同じ大きさで
   const inv=el("button","btn gold hmbig","友だちを誘う"); inv.onclick=()=>{ SND.se("tap"); inviteLink(); }; fr.appendChild(inv);
   const pl=lbPill(); pl.classList.add("wide","hmbig"); lbPillDraw(pl); fr.appendChild(pl);
@@ -337,6 +338,7 @@ function home(){
   const cr=el("div","row"); cr.style.cssText+="gap:8px";
   CPU_LV.forEach((n,lv)=>{ const b=el("button","btn",n); b.style.cssText+="flex:1;padding-left:0;padding-right:0;min-height:50px"; b.onclick=()=>cpuStart(lv); cr.appendChild(b); });
   cp.appendChild(cr); s.appendChild(cp);
+  requestAnimationFrame(()=>{ if(window.STAGE) STAGE.mount(stg); });
   lbOpen();
 }
 // リンクで誘う：部屋を作って、すぐにLINEなどの送り先を開く（押した手のまま開かないと、スマホが止めるため）
