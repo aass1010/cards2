@@ -71,6 +71,7 @@ addEventListener("pointerdown",e=>{ const c=e.target.closest&&e.target.closest("
 // 修正版：くわしく見るときも、札の表と同じ様子（暗い・取り消し線・戻る途中）で見せ、わけを一言そえる
 function whyDim(k,st){
   if(st.hand) return "この先、条件がそろうことはない";
+  if(k==="peek") return "盤に出た。見えた2枚は、そのまま見える";
   if(k==="guard") return "こらえた。この先は働かない";
   if(k==="spite") return "使った。この先は働かない";
   if(k==="revive") return "戻ってきた。この先は働かない";
@@ -161,7 +162,7 @@ const SAVE="fudaOnline2", skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
 function keep(){ try{ if(R&&(R.cpu||R.spec)) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
   localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,
-    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
+    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,pkSeen:M.pkSeen,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
 function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
 
 // 札を持ってマスの上に重ねたら、そこに置いたときの数字を、持っている札の上に見せる（角取り・群れ・逆境などで変わる数字）
@@ -212,6 +213,7 @@ function onMsg(m){
   if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi",{nm:MY_NM}); lbHere(); if(R.host) setTimeout(()=>startGame(),300); } return; }
   if(m.t==="start"&&!R.host){ if(!R.peer){ R.peer=true; lbHere(); } if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
   if(m.t==="redraw"&&M&&m.game===M.game){ opRedraw(); return; }
+  if(m.t==="pk"&&M&&m.game===M.game&&Array.isArray(m.c)){ const c=m.c.filter(x=>Array.isArray(x)&&x[0]>=0&&x[0]<5&&CARDS[x[1]]).slice(0,2); if(c.length&&!M.pkIn){ M.pkIn=c; keep(); pkReveal(); } return; }
   if(m.t==="ready"&&M&&m.game===M.game){ if(m.st&&!M.opStars){ M.opStars=m.st; keep(); } if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
   if(m.t==="mv"&&M&&m.game===M.game){ if(m.k<M.k) return; M.inbox[m.k]=m; pump(); return; }
   if(m.t==="again"&&M&&m.game===M.game){ if(R.again[1-R.side]) return; R.again[1-R.side]=true; keep(); if(R.again[R.side]&&R.host) startGame(); else if(M.over) drawResult(); return; }
@@ -244,7 +246,7 @@ function spent(c,cell,G){
   return q.filter(k=>ONPUT.includes(k)
     ||(FULLFIGHT.includes(k)&&shut&&!has(c,"avenge"))
     // 鉄壁は暗くしない：盾の辺が盤の外を向いていても、斜め撃（相手の一番小さい数字の辺と比べる）は防ぐので、まだ出番がある
-    ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined));
+    ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined)||k==="peek");   // 覗き見：盤に出たら役目は終わり（見えた札は、そのまま見える）
 }
 // 執念で戻る途中（取られて、次の番に戻る）
 function waiting(c){ return c.rv&&c.rb!==undefined?["revive"]:[]; }
@@ -542,12 +544,14 @@ function cpuStart(lv){
 function cpuDeal(){ const sum=h=>h.reduce((a,c)=>a+CARDS[c].r,0); let h=deal5(), rd=false;
   if(R.lv===0?Math.random()<0.3:sum(h)<14){ h=deal5(); rd=true; } return {h,rd}; }
 // あなたの手札は見えないので、残りの枚数だけ分かったつもりで、でたらめな手札を何通りか考えて読む（つよいは cpuMoveStrong）
+// あなたの手札を想像する（覗き見で見えた札が、まだ手札にあれば、それは必ず入れる）
+function cpuHands(pool,m,n){ const kn=(M.cpuPeek||[]).filter(([i,c])=>M.G.h[0][i]===c).map(([,c])=>c).slice(0,m), out=[];
+  for(let k=0;k<n;k++){ const p=pool.filter(x=>!kn.includes(x)), h=kn.slice(); while(h.length<m) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); out.push(h); } return out; }
 function cpuMove(){
   if(R.lv===2) return cpuMoveStrong();
   const depth=R.lv+1, mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost};
   const ms=moves(G,1); if(R.lv===0&&Math.random()<0.35) return ms[Math.floor(Math.random()*ms.length)];
-  const m=M.G.h[0].filter(x=>x).length, hands=[];
-  for(let k=0;k<(depth>1?3:1);k++){ const p=ALL.slice(), h=[]; for(let j=0;j<m;j++) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); hands.push(h); }
+  const m=M.G.h[0].filter(x=>x).length, hands=cpuHands(ALL,m,depth>1?3:1);
   let best=ms[0],bv=-1e9;
   for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=search(g,0,depth-1,-1e9,1e9); } v=v/hands.length+Math.random()*(R.lv===0?3:0.6); if(v>bv){ bv=v; best=[i,c]; } }
   return best;
@@ -574,7 +578,7 @@ function cpuMoveStrong(){
   const mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost}, ms=moves(G,1);
   const m=M.G.h[0].filter(x=>x).length, empt=G.b.filter(x=>!x).length, depth=empt<=5?empt:3;
   const ex=new Set([...mine.filter(x=>x),...G.b.filter(x=>x).map(c=>c.cid)]), pool=ALL.filter(k=>!ex.has(k)), hands=[];
-  for(let k=0;k<8;k++){ const p=pool.slice(), h=[]; for(let j=0;j<m;j++) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); hands.push(h); }
+  hands.push(...cpuHands(pool,m,8));
   let best=ms[0],bv=-1e9;
   for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=cpuMM(g,0,depth-1,-1e9,1e9); }
     v=v/hands.length+Math.random()*0.3; if(v>bv){ bv=v; best=[i,c]; } }
@@ -703,12 +707,24 @@ function cpuFeel(why,x){
 }
 
 // ---------- 画面：勝負 ----------
+// ---------- 覗き見：勝負が始まるとき、だれでも自分の手札から2枚をこっそり送る。覗き見を持っている側だけ、表にして見る ----------
+// （持っていてもいなくても送るので、通信を見ても、だれが覗き見を持っているか分からない。博打の目がずれないよう、そろえた乱数は使わない）
+const hasPeek=h=>(h||[]).some(c=>c&&CARDS[c]&&(CARDS[c].q||[]).includes("peek"));
+function pkPick(hand){ const ix=[0,1,2,3,4]; for(let i=4;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ix[i],ix[j]]=[ix[j],ix[i]]; } return ix.slice(0,2).sort().map(i=>[i,hand[i]]); }
+function pkSend(){ M.pkOut=pkPick(M.mine);
+  if(R.cpu){ M.pkIn=pkPick(M.cpu); if(hasPeek(M.cpuAll)) M.cpuPeek=M.pkOut; } else post("pk",{game:M.game,c:M.pkOut}); keep(); }
+// 自分が覗き見を持っていれば、勝負が始まったところで相手の2枚を表にする（相手の画面には何も出ない）
+function pkReveal(){ if(!M||!M.G||!M.jk||!M.jk.done||M.peekOn||!M.pkIn||!hasPeek(M.mine)) return;
+  M.peekOn=true; M.peekNew=true; keep(); if(!M.busy) drawMatch(); SND.se("starhit"); pkBanner("覗き見！","相手の札が2枚見える"); }
+// 相手が覗き見の札を盤に出した：見られていた2枚に印を付けて、知らせる
+function pkBanner(t,sub){ const e=el("div","pkban",`<b>${t}</b>${sub?`<small>${sub}</small>`:""}`); document.body.appendChild(e); setTimeout(()=>e.remove(),2000); }
 function goMatch(){
   SND.bgm("lobby");   // 対戦中も、入口と同じ曲のまま
   const me=R.side, op=1-me;
   const h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];   // 相手の札は、置かれるまで分からない
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; M.turn=-1; M.busy=true; M.k=0;
   window.RULE_RNG=mulberry(R.seed);
+  pkSend();
   drawMatch(); jkStart();   // 先攻・後攻は、じゃんけんで決める
 }
 // ---------- じゃんけん（勝った人が先攻） ----------
@@ -763,7 +779,7 @@ function jkCheck(){   // 両方の手がそろったら、同時に見せる
 }
 function jkEnd(win){   // 先攻が決まった：ひとこと出して、そのまま勝負へ（さわると飛ばす）
   const ov=jkBox(), opn=opName(); let fin=false;
-  const go=()=>{ if(fin) return; fin=true; if(ov) ov.remove(); if(!M||!M.G) return; M.turn=R.first; M.busy=false; drawMatch(); pump(); cpuFeel("start"); if(wCount()) wSnap(); };
+  const go=()=>{ if(fin) return; fin=true; if(ov) ov.remove(); if(!M||!M.G) return; M.turn=R.first; M.busy=false; drawMatch(); pump(); cpuFeel("start"); if(wCount()) wSnap(); setTimeout(pkReveal,300); };
   if(!ov){ go(); return; }
   ov.className="jk end";
   ov.innerHTML=`<div class="jkf ${win?"me":"op"}">${win?"あなた":opn}の先攻！</div><div class="jkl">大きい数字で、<br>相手の札をひっくり返せ！</div>`;
@@ -779,7 +795,11 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
   const s=screen(); s.classList.add("match"); const G=bo?{b:bo,h:M.G.h,lost:M.G.lost}:M.G, D=dims(), me=R.side, op=1-me;
   const top=el("div","score opbar"); top.appendChild(el("div","opn",`<span style="font-size:14px">${R.spec?M.nm[1]:R.cpu?"CPU（"+CPU_LV[R.lv]+"）":opName()}</span>`+(!R.spec&&wCount()?`<span class="wcnt">観戦 ${wCount()}人</span>`:""))); top.appendChild(el("div","",`<b style="color:var(--opL)">${score(G,op)}</b>`)); s.appendChild(top);
   const or=el("div","row"); or.style.minHeight="88px";   // 相手の手札も、自分の手札と同じ大きさ（観戦する人から見て、つり合うように）
-  G.h[op].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; or.appendChild(e); return; } or.appendChild(R.spec?cardEl(cid,"op",64,84):backEl(64,84)); });   // 観戦：相手の手札も表で
+  G.h[op].forEach((cid,i)=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; or.appendChild(e); return; }
+    const pk=!R.spec&&M.peekOn&&(M.pkIn||[]).find(([j])=>j===i);   // 覗き見で見えている札
+    if(pk){ const c=cardEl(pk[1],"op",64,84); c.appendChild(el("div","pkb","覗")); if(M.peekNew&&!bo) c.classList.add("flip"); c.onclick=()=>{ if(!EAT) detail(pk[1]); }; or.appendChild(c); return; }
+    or.appendChild(R.spec?cardEl(cid,"op",64,84):backEl(64,84)); });   // 観戦：相手の手札も表で
+  if(!bo) M.peekNew=false;
   s.appendChild(or);
   const bd=el("div","frame board"); bd.style.gridTemplateColumns=`repeat(3,${D.cw}px)`;
   for(let i=0;i<9;i++){
@@ -799,6 +819,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
       c.classList.add("rgup"); SND.se("chain"); if(window.FX&&FX.css) FX.css(); const t=el("div","fxlab",QK.rage.nm); c.appendChild(t);
       setTimeout(()=>{ ns.forEach((e,k)=>{ e.innerHTML=N(cl(CARDS[cid].n[k]+rg)); if(window.FX&&FX.bumpN) FX.bumpN(e,k,1); }); },260);
       setTimeout(()=>{ t.remove(); c.classList.remove("rgup"); },1100); } } if(canGo()) c.classList.add("ready");
+    if(M.pkSeen&&(M.pkOut||[]).some(([j,x])=>j===i&&x===cid)) c.appendChild(el("div","pkb seen","見"));   // 覗き見されていた札
     dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&M.G.h[me][i]===cid) myPlay(i,cell); }); mr.appendChild(c); });
   s.appendChild(mr);   // 怒り：手札にあるうちから、上がった数字を見せる
   const bt=el("div","score mebar"), bl=el("div","lft"); if(R.spec){ bl.appendChild(el("div","lbl",M.nm[0])); bl.appendChild(cheerBtns()); } else { bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",MY_NM+"（あなた）")); } if(R.cpu&&LB.net){ const pl=lbPill(); pl.classList.add("sm"); bl.appendChild(pl); } bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
@@ -827,6 +848,7 @@ function pump(){
 function apply(side,hi,cid,cell,quiet){
   M.G.h[side]=M.G.h[side].slice(); M.G.h[side][hi]=cid; M.k++; M.log.push([side,hi,cid,cell]); keep();
   if(!quiet&&wCount()&&(R.cpu||side===R.side)) wPost("wmv",{g:M.game,k:M.log.length-1,e:[side,hi,cid,cell]});   // 観ている人がいれば、置いた手を知らせる
+  if(side!==R.side&&!M.pkSeen&&(CARDS[cid].q||[]).includes("peek")){ M.pkSeen=true; keep(); if(!quiet) setTimeout(()=>{ SND.se("miss"); pkBanner("覗き見されていた！","印の2枚を見られていた"); },500); }
   if(quiet){ play(M.G,side,hi,cid?cell:cell,null,true); return; }
   const ev=[], pre=M.G.b, s0=score(M.G,side); play(M.G,side,hi,cell,ev,true); const got=score(M.G,side)-s0;
   animate(ev,()=>{ M.busy=false; const nx=1-side;
@@ -895,7 +917,7 @@ function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.
 
 // 読み直したときの続き：配った札・支度・置いた手を、記録から戻す（置いた手は、もう一度順に置き直して盤を作る）
 function resume(m){
-  M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
+  M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,pkOut:m.pkOut,pkIn:m.pkIn,peekOn:m.peekOn,pkSeen:m.pkSeen,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);

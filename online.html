@@ -366,6 +366,12 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .hmnote{font-size:12px;color:var(--sub);text-align:center;line-height:1.6}
 .lbpill.wide{width:100%;justify-content:flex-start;padding:10px 14px;font-size:14px;border-radius:8px;margin:0}
 .lbpill.wide b{font-size:18px}
+/* 覗き見 */
+.pkb{position:absolute;top:-6px;right:-6px;z-index:6;width:18px;height:18px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;background:#2a2230;border:1.5px solid #e8c27a;color:#ffe9b8;pointer-events:none}   /* 角に小さな丸：数字にかからない */
+.pkb.seen{border-color:#f08a7e;color:#ffd0c8}
+.pkban{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:57;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:12px;background:#1d1722ee;border:1.5px solid #e8c27a;color:#ffe9b8;animation:pkban 2s ease-out forwards}
+.pkban b{font-size:22px;letter-spacing:.1em;white-space:nowrap}.pkban small{font-size:12px;color:var(--sub)}
+@keyframes pkban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%)}}
 /* 観戦 */
 .wcnt{margin-left:8px;font-size:11px;color:#d8f0dc;border:1px solid #5fbf7a;border-radius:999px;padding:1px 8px;vertical-align:2px}
 .wquit{position:absolute;top:calc(var(--padt,0px) + 6px);left:50%;transform:translateX(-50%);font-size:12px;padding:4px 12px;border-radius:999px;z-index:5}
@@ -377,10 +383,10 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 </head>
 <body>
 <div id="app"></div>
-<script src="cards-data.js?v=26a1"></script>
+<script src="cards-data.js?v=26p1"></script>
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=12"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=46w4"></script>
+<script src="online.js?v=47p2"></script>
 </body>
 </html>
