@@ -316,14 +316,43 @@ function cpuStart(lv){
 // CPUの手札：星の合計が少ないときは、引き直す（よわいは気まぐれ）
 function cpuDeal(){ const sum=h=>h.reduce((a,c)=>a+CARDS[c].r,0); let h=deal5();
   if(R.lv===0?Math.random()<0.3:sum(h)<14){ h=deal5(); } return h; }
-// あなたの手札は見えないので、残りの枚数だけ分かったつもりで、でたらめな手札を何通りか考えて読む
+// あなたの手札は見えないので、残りの枚数だけ分かったつもりで、でたらめな手札を何通りか考えて読む（つよいは cpuMoveStrong）
 function cpuMove(){
+  if(R.lv===2) return cpuMoveStrong();
   const depth=R.lv+1, mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost};
   const ms=moves(G,1); if(R.lv===0&&Math.random()<0.35) return ms[Math.floor(Math.random()*ms.length)];
   const m=M.G.h[0].filter(x=>x).length, hands=[];
   for(let k=0;k<(depth>1?3:1);k++){ const p=ALL.slice(), h=[]; for(let j=0;j<m;j++) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); hands.push(h); }
   let best=ms[0],bv=-1e9;
   for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=search(g,0,depth-1,-1e9,1e9); } v=v/hands.length+Math.random()*(R.lv===0?3:0.6); if(v>bv){ bv=v; best=[i,c]; } }
+  return best;
+}
+// つよい：終盤（空きマスが5つ以下）は最後まで読み切る。あなたの手札は、見えている札（盤の札・CPUの手札）を除いて8通り想像する
+// 読み切れない先は「取った枚数」と「むき出しの辺が、ふつうの札に負ける見込み」で見る（鉄壁の盾の辺は取られない。不屈は半分）
+const CPU_NB=[[-1,0,0],[0,1,1],[1,0,2],[0,-1,3]];
+let CPU_BEAT=null;
+function cpuBeat(){ if(CPU_BEAT) return CPU_BEAT; const S=[]; for(const k of ALL) for(const v of CARDS[k].n) S.push(v); CPU_BEAT=[]; for(let n=0;n<=12;n++) CPU_BEAT[n]=S.filter(v=>v>n).length/S.length; return CPU_BEAT; }
+function cpuEval(G){ const B=cpuBeat(); let v=(cnt(G,1)-cnt(G,0))*10;
+  G.b.forEach((c,i)=>{ if(!c) return; const y=Math.floor(i/3),x=i%3; let safe=1;
+    for(const [dy,dx,mi] of CPU_NB){ const ny=y+dy,nx=x+dx; if(ny<0||ny>2||nx<0||nx>2||G.b[ny*3+nx]) continue; if(c.w&&c.w.includes(mi)) continue; safe*=1-B[Math.max(0,Math.min(12,c.n[mi]))]; }
+    const risk=(1-safe)*(c.g?0.5:1)*5; v+= c.o===1? -risk : risk; });
+  return v; }
+function cpuMM(G,turn,d,a,b){
+  if(G.b.every(x=>x)) return (score(G,1)-score(G,0))*100;
+  if(d===0) return cpuEval(G);
+  const ms=moves(G,turn); if(!ms.length) return cpuEval(G);
+  let v=turn===1?-1e9:1e9;
+  for(const [i,c] of ms){ const g={b:G.b,h:[G.h[0],G.h[1]],lost:G.lost}; play(g,turn,i,c,null); const x=cpuMM(g,1-turn,d-1,a,b);
+    if(turn===1){ v=Math.max(v,x); a=Math.max(a,v); } else { v=Math.min(v,x); b=Math.min(b,v); } if(a>=b) break; }
+  return v; }
+function cpuMoveStrong(){
+  const mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost}, ms=moves(G,1);
+  const m=M.G.h[0].filter(x=>x).length, empt=G.b.filter(x=>!x).length, depth=empt<=5?empt:3;
+  const ex=new Set([...mine.filter(x=>x),...G.b.filter(x=>x).map(c=>c.cid)]), pool=ALL.filter(k=>!ex.has(k)), hands=[];
+  for(let k=0;k<8;k++){ const p=pool.slice(), h=[]; for(let j=0;j<m;j++) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); hands.push(h); }
+  let best=ms[0],bv=-1e9;
+  for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=cpuMM(g,0,depth-1,-1e9,1e9); }
+    v=v/hands.length+Math.random()*0.3; if(v>bv){ bv=v; best=[i,c]; } }
   return best;
 }
 function waitRoom(){
