@@ -89,16 +89,14 @@ function detail(cid,st){
   const k=cardEl(cid,LASTOWN,150,196,{dim:st.dim,sealed:st.sealed,wait:st.wait}); k.classList.add("pop"); v.appendChild(k);
   v.appendChild(el("div","",`<div style="font-size:20px;font-weight:700;text-align:center">${c.nm}</div><div style="text-align:center;color:${c.r>=6?"#ffe08a":RARE[c.r]};letter-spacing:2px">${"★".repeat(c.r)}</div>`));
   const q=el("div","frame",""); q.style.cssText+="padding:10px 14px;width:min(330px,88vw);line-height:1.6";
-  let all=false;
-  const one=key=>{ const x=QK[key], t=QTM[x.tm]; if(x.ds.includes("全部")) all=true;
+  const one=key=>{ const x=QK[key], t=QTM[x.tm];
     const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
     const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
     return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span><span class="qxn">${x.nm}</span></div>`
-      +`<div class="qxd">${x.ds}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
+      +`<div class="qxd">${x.ds.replace(/(すべての数字[＋−]\d+)/,'<span style="white-space:nowrap">$1</span>')}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
   const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">スキルなし</div>`;
-  q.innerHTML=body
-    +(all?`<div class="qxf">「全部」＝この札の4つの数字すべて（ほかの札のときは、だれのかを書く）</div>`:"");
-  v.appendChild(q); v.onclick=()=>v.remove(); (document.querySelector(".screen")||document.body).appendChild(v);
+  q.innerHTML=body;
+  v.appendChild(q); v.onclick=()=>v.remove(); document.body.appendChild(v);   // 画面の外に置く：相手の支度などで画面が描き直されても、開いたままにする
 }
 // 札をさわる：押したまま動かすと、つまんで運べる（空いたマスで離すと置く）。動かさずに離すと、くわしく見る
 function dragOrTap(d,cid,canDrag,onDrop){
@@ -279,8 +277,8 @@ function showTut(){
     <div class="tstep"><div class="tgrid">${tiles}</div><div class="tcnt"><b class="B">5</b> 対 <b class="R">4</b></div>
       <div class="tline"><span class="no">2</span>色が多いほうが、勝ち</div></div>
     <button class="btn gold">やってみる！</button></div>`;
-  v.querySelector("button").onclick=()=>{ v.remove(); if(!R) cpuStart(0); };   // 入口・ホームからなら、そのままCPU（よわい）と勝負 v.addEventListener("pointerdown",e=>{ if(e.target===v) v.remove(); });
-  (document.querySelector(".screen")||document.body).appendChild(v);
+  v.querySelector("button").onclick=()=>v.remove(); v.addEventListener("click",e=>{ if(!e.target.closest(".tutbox")) v.remove(); });   // 説明の外（すき間）を押しても閉じる
+  document.body.appendChild(v);
 }
 // 部屋・CPUとの勝負から抜ける（タイトルとホームの両方で使う）
 function leave(){

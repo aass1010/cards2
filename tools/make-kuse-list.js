@@ -22,7 +22,7 @@ for(const [h,,ks] of GROUPS) for(const k of ks) if(QK[k].grp!==h) throw new Erro
 
 const START="<!-- スキルの一覧：ここから（tools/make-kuse-list.js で cards-data.js から作る。ここは手で直さない） -->";
 const END="<!-- スキルの一覧：ここまで -->";
-let out=[START,"","「全部」＝この札の4つの数字すべて（ほかの札のときは、だれのかを書く）。この一覧は、ゲームで札をタップしたときの説明と同じ文です。",""];
+let out=[START,"","この一覧は、ゲームで札をタップしたときの説明と同じ文です。",""];
 for(const [h,lead,ks] of GROUPS){
   out.push(`### ${h}`); if(lead) out.push(lead);
   out.push("| スキル | いつ | 起きること | 細かい決まり |","|---|---|---|---|");
