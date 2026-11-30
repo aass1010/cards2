@@ -7,6 +7,9 @@ const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // �
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
 const ME_ID=Math.random().toString(36).slice(2,10);
+// スマホごとの、見えない番号（戦績をこの番号で覚える。名前を変えても続く）
+const MY_ID=(()=>{ let v=null; try{ v=localStorage.getItem("fuda2-id"); }catch(_){} if(!/^u[a-z0-9]{6,16}$/.test(v||"")){ v="u"+(Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)).slice(0,11); try{ localStorage.setItem("fuda2-id",v); }catch(_){} } return v; })();
+const okId=x=>typeof x==="string"&&/^u[a-z0-9]{6,16}$/.test(x);
 
 // iPhoneのSafariで開いたとき（ホーム画面からでないとき）は、下に浮かぶ道具の帯に隠れないよう、下をあける
 if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone) document.documentElement.style.setProperty("--padb","78px");
@@ -161,8 +164,8 @@ function post(t,extra={}){ if(!NET) return; const m={r:R.room,u:ME_ID,n:++SEQ,t,
 const SAVE="fudaOnline2", skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
 function keep(){ try{ if(R&&(R.cpu||R.spec)) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
-  localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,
-    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over}:null,t:Date.now()})); }catch(_){} }
+  localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,opId:R.opId||null,
+    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over,rate:M.rate||null}:null,t:Date.now()})); }catch(_){} }
 function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
 
 // 札を持ってマスの上に重ねたら、そこに置いたときの数字を、持っている札の上に見せる（角取り・群れ・逆境などで変わる数字）
@@ -199,7 +202,7 @@ function newRoom(room,host,saved,inv){
   if(LB.inv){ lbPost("cancel",{to:LB.inv.to,room:LB.inv.room}); LB.inv=null; } if(LB.got){ lbPost("ans",{to:LB.got.u,ok:0,room:LB.got.room}); LB.got=null; } document.querySelectorAll(".lbv").forEach(v=>v.remove());
   wClose(); if(NET) NET.close();
   R={room,host,side:host?0:1,peer:false,game:0,again:[false,false],first:0,seed:0,inv:inv||null,opNm:null};   // inv：ロビーで誘い合った相手の名前（対戦中の上の名前に出す）
-  if(saved){ Object.assign(R,{peer:saved.peer,game:saved.game,seed:saved.seed,first:saved.first,again:saved.again||[false,false],opNm:saved.opNm||null}); }
+  if(saved){ Object.assign(R,{peer:saved.peer,game:saved.game,seed:saved.seed,first:saved.first,again:saved.again||[false,false],opNm:saved.opNm||null,opId:okId(saved.opId)?saved.opId:null}); }
   NET=connect(room,onMsg); wOpen(room); lbOpen();   // 観戦の通り道・ロビー（「友だちを待っている」「対戦中」と知らせる）
   post("hi",{nm:MY_NM});
   history.replaceState(null,"",location.pathname+"?"+(host?"h=":"r=")+room+(LOCAL?"&local=1":""));   // 読み直しても、同じ部屋の同じ側に戻れるように
@@ -214,7 +217,7 @@ function onMsg(m){
   if(m.t==="start"&&!R.host){ if(!R.peer){ R.peer=true; lbHere(); } if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
   if(m.t==="redraw"&&M&&m.game===M.game){ opRedraw(); return; }
   if(m.t==="pk"&&M&&m.game===M.game&&Array.isArray(m.c)){ const u=new Set(), c=m.c.filter(x=>Array.isArray(x)&&x[0]>=0&&x[0]<5&&CARDS[x[1]]&&!u.has(x[0])&&u.add(x[0])).slice(0,5); if(c.length&&!M.pkIn){ M.pkIn=c; keep(); pkReveal(); } return; }
-  if(m.t==="ready"&&M&&m.game===M.game){ if(m.st&&!M.opStars){ M.opStars=m.st; keep(); } if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
+  if(m.t==="ready"&&M&&m.game===M.game){ if(m.st&&!M.opStars){ M.opStars=m.st; keep(); } if(okId(m.id)&&m.id!==MY_ID&&R.opId!==m.id){ R.opId=m.id; keep(); } if(M.opReady) return; M.opReady=true; keep(); if(M.meReady&&!M.G) goMatch(); else if(!M.G) drawDeal(); return; }
   if(m.t==="mv"&&M&&m.game===M.game){ if(m.k<M.k) return; M.inbox[m.k]=m; pump(); return; }
   if(m.t==="again"&&M&&m.game===M.game){ if(R.again[1-R.side]) return; R.again[1-R.side]=true; keep(); if(R.again[R.side]&&R.host) startGame(); else if(M.over) drawResult(); return; }
   if(m.t==="jk"&&M&&m.game===M.game&&m.sd!==R.side){ if(!M.jk) M.jk=jkNew(); const J=M.jk, rd=m.rd;
@@ -320,6 +323,8 @@ function home(){
   const lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(bk); lt.appendChild(el("div","title","だれと勝負する？")); bar.appendChild(lt);
   bar.appendChild(sndBtn()); s.appendChild(bar);
   const nm=el("div","hmname"); const nmDraw=()=>{ nm.innerHTML=`<span class="lbl">あなたの名前</span><b>${MY_NM}</b>`; const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ lbRename(); nmDraw(); }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm);
+  if(REC_URL){ const hr=el("button","hmrec",`<span class="lbl">あなたの腕前</span><b class="rcv">…</b><span class="go">くわしく ›</span>`); hr.onclick=()=>recShow(null,MY_ID,MY_NM,false); s.appendChild(hr);
+    recGet(MY_ID).then(rc=>{ const b=hr.querySelector("b"); b.textContent=rc?fmtRate(rc.rate):"—"; b.className="rcv "+(rc?rateCls(rc.rate):""); }); }
   const fr=el("div","panel hmsec"); fr.appendChild(el("div","phead","<div>友だちと</div>"));
   const inv=el("button","btn gold","友だちを誘う"); inv.style.cssText+="width:100%;font-size:18px;padding:12px 0"; inv.onclick=()=>{ SND.se("tap"); inviteLink(); }; fr.appendChild(inv);
   fr.appendChild(el("div","hmnote","LINEなどでリンクを送ります。開くと、すぐ始まります"));
@@ -351,7 +356,7 @@ let MY_NM=(()=>{ let n=null; try{ n=localStorage.getItem(NM_KEY); }catch(_){} if
 const LB={net:null,tick:null,n:0,t0:0,people:{},inv:null,got:null};   // inv：自分が誘っている相手／got：届いたお誘い
 function lbPost(t,extra={}){ if(LB.net) return LB.net.send({r:LB_TOPIC,u:ME_ID,n:++SEQ,t,at:Date.now(),...extra}); }
 function lbSt(){ return !R?"":R.spec?"watch":R.cpu?"cpu":R.room?(R.peer?"match":"wait"):""; }   // 今していること
-function lbHere(hi){ const st=lbSt(); lbPost("here",{nm:MY_NM,cpu:st==="cpu"?1:0,st,w:st==="cpu"?R.wroom:st==="match"?R.room:null,hi:hi?1:0}); }   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
+function lbHere(hi){ const st=lbSt(); lbPost("here",{nm:MY_NM,id:MY_ID,cpu:st==="cpu"?1:0,st,w:st==="cpu"?R.wroom:st==="match"?R.room:null,hi:hi?1:0}); }   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
 function lbOpen(){
   if(LB.net){ lbHere(); lbDraw(); return; }   // もうつながっている（CPUとの勝負から入口に戻ったなど）：今の様子を知らせ直す
   LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m",true); lbHere(true);
@@ -372,7 +377,7 @@ function lbLive(){ const out=[]; for(const [u,p] of Object.entries(LB.people)) i
 function lbMsg(m){
   if((m.t==="here"||m.t==="inv")&&!ANIMALS.includes(m.nm)) return;   // 名前は動物の一覧にあるものだけ（だれでも書きこめる通り道なので、ほかの文字は画面に出さない）
   if(m.t==="here"){ if(lbAge(m)>=LB_LIVE) return; const fresh=!LB.people[m.u];
-    LB.people[m.u]={nm:m.nm,cpu:!!m.cpu,st:m.st||"",w:/^[A-Z0-9]{6}$/.test(m.w||"")?m.w:null,at:Math.min(m.at||0,Date.now())};
+    LB.people[m.u]={nm:m.nm,id:okId(m.id)?m.id:null,cpu:!!m.cpu,st:m.st||"",w:/^[A-Z0-9]{6}$/.test(m.w||"")?m.w:null,at:Math.min(m.at||0,Date.now())};
     if(fresh&&Date.now()-LB.t0>3000&&lbAge(m)<20000&&lbSt()!=="match") lbNote(`${m.nm}さんが来た`);   // 友だちと対戦中は、知らせでじゃましない   // 開いた直後に、前からいた人の分は知らせない
     if(m.hi&&lbAge(m)<20000&&!document.hidden) lbHere();   // 来た人に「いるよ」を返す（来た人の一覧に、すぐ出るように）
     lbDraw(); return; }
@@ -414,12 +419,62 @@ function lbListFill(v){
       const r=el("div","lbrow"); r.appendChild(el("span","lbnm",nms.join(" と ")+'<small class="lbcpu">対戦中</small>'));
       if(p.w!==myW){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); } box.appendChild(r); continue; }
     const r=el("div","lbrow"); const tag=p.st==="cpu"?"CPUと対戦中":p.st==="wait"?"友だちを待っている":p.st==="watch"?"観戦中":"";
-    r.appendChild(el("span","lbnm",p.nm+(tag?`<small class="lbcpu">${tag}</small>`:"")));
+    const nmE=el("span","lbnm"+(p.id&&REC_URL?" tap":""),p.nm+(p.id&&REC_URL?'<span class="lbcv">›</span>':"")+(tag?`<small class="lbcpu">${tag}</small>`:"")); if(p.id&&REC_URL) nmE.onclick=()=>recShow(u,p.id,p.nm,p.st!=="wait"); r.appendChild(nmE);
     if(p.st==="cpu"&&p.w){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); }
     if(p.st!=="wait"){ const go=el("button","btn gold lbgo","誘う"); go.onclick=()=>lbInvite(u,p.nm); r.appendChild(go); }
     box.appendChild(r); }
   const cl=el("button","btn","とじる"); cl.style.cssText+="width:160px;margin-top:6px"; cl.onclick=()=>v.remove(); box.appendChild(cl);
   v.appendChild(box);
+}
+// ---------- 戦績：腕前（レート。0から始めて＋と−で見せる）・大金星（星の差がいちばん大きかった勝ち）・対戦の回数・勝率。友だち戦だけ ----------
+const fmtRate=v=>{ v=Math.round(v||0); return v>0?"+"+v:v<0?"−"+(-v):"0"; };
+const rateCls=v=>Math.round(v||0)>0?"up":Math.round(v||0)<0?"dn":"";
+// 記録係：Googleシート（tools/rec-sheet.gs をウェブアプリとして公開したもの）。空のあいだは、戦績は出さない
+const REC_DEFAULT="https://script.google.com/macros/s/AKfycbwXV3JX-IifulAGhSSuk2i2Sv3RJ1RzgU5nXkZRHFf3P3Rq9OGEtMn3fdhM7mc_VZI4/exec";
+const REC_URL=(()=>{ try{ const v=localStorage.getItem("fuda2-recurl"); if(v) return v; }catch(_){} return REC_DEFAULT; })();
+const REC_CACHE={};   // 番号 → {at, r}（同じ人を続けてタップしたときは、20秒のあいだ読み直さない）
+function recGet(id){ if(!REC_URL||!okId(id)) return Promise.resolve(null);
+  const c=REC_CACHE[id]; if(c&&Date.now()-c.at<20000) return Promise.resolve(c.r);
+  return fetch(REC_URL+(REC_URL.includes("?")?"&":"?")+"ids="+id).then(x=>x.json()).then(j=>{ const r=j&&j.ok&&j.p&&j.p[id]; if(!r) return null; REC_CACHE[id]={at:Date.now(),r}; return r; }).catch(()=>null); }
+// 友だち戦の結果を送る（2人とも送る。シートの側で、同じ勝負は1行にまとめる）。送れなかったら、次に開いたときに送り直す
+const RECQ="fuda2-recq";
+function recQ(){ try{ return JSON.parse(localStorage.getItem(RECQ)||"[]"); }catch(_){ return []; } }
+function recQset(q){ try{ localStorage.setItem(RECQ,JSON.stringify(q.slice(-20))); }catch(_){} }
+function recSend(o){ return fetch(REC_URL,{method:"POST",body:JSON.stringify(o)}).then(x=>x.json()).then(j=>{ if(!j||!j.ok) throw 0; recQset(recQ().filter(x=>x.key!==o.key)); return j; }); }
+function recFlush(){ if(!REC_URL) return; recQ().forEach(o=>recSend(o).catch(()=>{})); }
+function recPost(){
+  if(!REC_URL||!R||R.cpu||R.spec||!M||M.rate||M.ratePost||!okId(R.opId)||!R.opNm) return;
+  const I=resultInfo(); if(!I.os) return;   // 相手の星が分からない（古い版）ときは送らない
+  const me={id:MY_ID,nm:MY_NM,st:I.ms,sc:I.a}, op={id:R.opId,nm:R.opNm,st:I.os,sc:I.b};
+  const o={key:`${R.room}-${M.game}-${R.seed}`,a:R.side===0?me:op,b:R.side===0?op:me};
+  M.ratePost=true; recQset(recQ().filter(x=>x.key!==o.key).concat([o]));
+  const m0=M;
+  recSend(o).then(j=>{ const mv=j.mv&&j.mv[MY_ID], p=j.p&&j.p[MY_ID]; if(!mv||!p) return;
+    REC_CACHE[MY_ID]={at:Date.now(),r:p}; if(j.p[R.opId]) REC_CACHE[R.opId]={at:Date.now(),r:j.p[R.opId]};
+    m0.rate={d:mv.d,now:p.rate,kin:mv.kin&&p.best?p.best:null}; if(M===m0){ keep(); recRateDraw(); } })
+  .catch(()=>{ m0.ratePost=false; if(M===m0) recRateDraw(true); });
+}
+// 結果画面の「腕前 +26」の行（届くまでは「…」）
+function recRateHtml(q,fail){ return q?`<div class="rsrate">腕前 <b class="${rateCls(q.d)}">${fmtRate(q.d)}</b><span class="now">いま ${fmtRate(q.now)}</span></div>`+(q.kin?`<div class="rskin">大金星を更新！ ★${q.kin[0]} で ★${q.kin[1]} に勝った</div>`:"")
+  :`<div class="rsrate">腕前 <b>${fail?"—":"…"}</b>${fail?'<span class="now">あとで送り直します</span>':""}</div>`; }
+function recRateDraw(fail){ const e=document.querySelector(".veil.res .rsrt"); if(e) e.innerHTML=recRateHtml(M&&M.rate,fail); }
+function recBody(r){
+  const wl=(r.win||0)+(r.lose||0);   // 勝率：勝ち ÷（勝ち＋負け）。引き分けは数えない
+  // どの欄も同じ形：上に小さく名前、下に大きく中身（まん中そろえ）
+  return `<div class="rct"><span class="rcl">腕前</span><b class="rcv ${rateCls(r.rate)}">${fmtRate(r.rate)}</b></div>`
+    +`<div class="rct"><span class="rcl">大金星</span><span class="rck${r.best?"":" none"}">${r.best?`<i>★</i>${r.best[0]} で <i>★</i>${r.best[1]} に勝った`:"まだなし"}</span></div>`
+    +`<div class="rc2"><div class="rct"><span class="rcl">対戦</span><b class="rcs">${r.games||0}<small>戦</small></b></div><div class="rct"><span class="rcl">勝率</span><b class="rcs">${wl?Math.round(100*r.win/wl):"—"}<small>${wl?"%":""}</small></b></div></div>`; }
+// 名前をタップ：小さな戦績カード（下に「誘う」）
+function recShow(u,id,nm,canInv){
+  document.querySelectorAll(".lbv.rec").forEach(v=>v.remove());
+  const v=el("div","veil lbv rec"); v.onclick=e=>{ if(e.target===v) v.remove(); };
+  const box=el("div","lbbox rc"); box.appendChild(el("div","rcnm",nm));
+  const body=el("div","rcbody",`<div class="rcld dots3">読み込んでいます</div>`); box.appendChild(body);
+  const r=el("div","row"); r.style.cssText+="gap:10px;margin-top:4px";
+  if(canInv){ const go=el("button","btn gold","誘う"); go.style.cssText+="width:110px"; go.onclick=()=>{ v.remove(); lbInvite(u,nm); }; r.appendChild(go); }
+  const cl=el("button","btn","とじる"); cl.style.cssText+="width:110px"; cl.onclick=()=>v.remove(); r.appendChild(cl); box.appendChild(r);
+  v.appendChild(box); document.body.appendChild(v); SND.se("tap");
+  recGet(id).then(rc=>{ if(v.isConnected) body.innerHTML=rc?recBody(rc):`<div class="rcld">戦績を読みこめませんでした</div>`; });
 }
 // 誘う：返事を30秒待つ
 function lbInvite(u,nm){
@@ -642,7 +697,7 @@ function drawDeal(){
     const rd=el("button","btn"+(M.redrawn?" dim":""),M.redrawn?"引き直した":"引き直す"); rd.style.cssText+="width:150px";
     rd.onclick=()=>{ if(M.redrawn) return; M.redrawn=true; M.mine=deal5(); M.fresh=true; SND.se("deal"); post("redraw",{game:M.game}); keep(); drawDeal(); };   // 相手の画面にも、引き直したことを見せる
     const ok=el("button","btn gold","これで勝負"); ok.style.cssText+="width:150px";
-    ok.onclick=()=>{ SND.se("ready"); M.meReady=true; post("ready",{game:M.game,st:handStars(M.mine)}); keep(); if(M.opReady) goMatch(); else drawDeal(); };
+    ok.onclick=()=>{ SND.se("ready"); M.meReady=true; post("ready",{game:M.game,st:handStars(M.mine),id:MY_ID}); keep(); if(M.opReady) goMatch(); else drawDeal(); };
     btns.appendChild(rd); btns.appendChild(ok);
   } else btns.appendChild(el("div","st dots3","相手の支度を待っている"));
   s.appendChild(btns);
@@ -916,6 +971,8 @@ function drawResult(){
   const badge=I.geko?el("div","gkb",I.geko===2?"大下克上":"下克上"):null; if(badge) v.appendChild(badge);
   const big=el("div","big"+(I.win?" win":I.draw?"":" lose"),I.win?"勝ち":I.draw?"引き分け":"負け"); v.appendChild(big);
   const sc=el("div","rsc",`<span style="color:var(--meL)">${I.a}</span>　対　<span style="color:var(--opL)">${I.b}</span>`); v.appendChild(sc);
+  // 友だち戦：腕前がいくつ動いたか（大金星が変わったら、ひとこと）
+  let rt=null; if(REC_URL&&!R.cpu&&!R.spec&&(M.rate||okId(R.opId))){ rt=el("div","rsrt",recRateHtml(M.rate)); v.appendChild(rt); recPost(); }
   const bx=el("div","rsbtn"), r=el("div","row"); r.style.gap="10px";
   if(R.cpu){ const a2=el("button","btn gold","もう一勝負"); a2.style.cssText+="width:auto"; a2.onclick=()=>startGame(); r.appendChild(a2); }
   else if(R.again[me]) r.appendChild(el("div","st dots3",R.again[1-me]?"配っている":"相手を待っている"));
@@ -928,14 +985,14 @@ function drawResult(){
   const tR=1550, tG=2500, tEnd=I.geko?4700:2350; M.resDur=first?tEnd:0;
   if(!first){ setTimeout(()=>SND.bgm("lobby"),0); return; }
   // ここから、はじめて結果を出すときの演出（画面をさわると、最後まで飛ばす）
-  M.resAnim=true; [big,sc].forEach(e=>e.classList.add("hide")); if(badge) badge.classList.add("hide"); bx.classList.add("hide");
+  M.resAnim=true; [big,sc,rt].forEach(e=>e&&e.classList.add("hide")); if(badge) badge.classList.add("hide"); bx.classList.add("hide");
   const done=()=>{ T.forEach(clearTimeout); M.resAnim=false; v.classList.remove("anim"); v.querySelectorAll(".hide").forEach(e=>e.classList.remove("hide")); const gb=v.querySelector(".gkban"); if(gb) gb.remove();
     if(sv){ sv[0].textContent=I.ms; sv[1].textContent=I.os; } SND.bgm("lobby"); if(M.resDirty){ M.resDirty=false; drawResult(); } };
   v.addEventListener("pointerdown",e=>{ if(M.resAnim&&!e.target.closest("button")){ e.preventDefault(); done(); } });
   if(sv){ sv[0].textContent="0"; sv[1].textContent="0"; const N=18;
     for(let k=1;k<=N;k++) at(250+k*50,()=>{ sv[0].textContent=Math.round(I.ms*k/N); sv[1].textContent=Math.round(I.os*k/N); if(k%3===0) SND.se("tick"); });
     at(250+N*50+60,()=>{ SND.se("starhit"); v.querySelector(".rsx").classList.add("set"); }); }
-  at(tR,()=>{ big.classList.remove("hide"); big.classList.add("slam"); sc.classList.remove("hide"); sc.classList.add("fin");
+  at(tR,()=>{ big.classList.remove("hide"); big.classList.add("slam"); sc.classList.remove("hide"); sc.classList.add("fin"); if(rt){ rt.classList.remove("hide"); rt.classList.add("fin"); }
     if(I.geko) SND.se("drum"); else SND.jingle(I.win?"win":I.draw?"draw":"lose");
     if(I.win&&!I.geko) burst(v,14,["#ffe08a","#f3d48a","#fff"]); });
   if(I.geko) at(tG,()=>{   // 下克上：光って、帯が回り、大きな字がどんと出る（勝った側・負けた側の、両方の画面で）
@@ -953,7 +1010,7 @@ function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.
 
 // 読み直したときの続き：配った札・支度・置いた手を、記録から戻す（置いた手は、もう一度順に置き直して盤を作る）
 function resume(m){
-  M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,pkOut:m.pkOut,pkIn:m.pkIn,peekOn:m.peekOn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
+  M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,pkOut:m.pkOut,pkIn:m.pkIn,peekOn:m.peekOn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,rate:m.rate||null,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);
@@ -970,4 +1027,5 @@ function resume(m){
   const w=ANIMALS.includes(Q.get("w"))?Q.get("w"):null;   // CPUと勝負中に誘い合って、読み直したとき：相手の名前
   if(sv) newRoom(sv.room,sv.host,sv);                 // 同じ部屋の続き
   else if(h.length===6) newRoom(h,true,null,w);       // 作った部屋（記録が古いときは、待ち直す）
-  else if(r.length===6) newRoom(r,false,null,w); else lobby(); })();
+  else if(r.length===6) newRoom(r,false,null,w); else lobby();
+  setTimeout(recFlush,3000); })();   // 送れていなかった友だち戦の結果を、送り直す
