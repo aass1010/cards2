@@ -2,9 +2,9 @@
 // ・本物の勝負を見せるのではなく、「こうやって遊ぶ」が分かるように、決めておいた型（4つ）を順に見せる
 // ・札は無地（数字も絵もなし。うすいひし形の模様だけ）。勝負は「2枚が浮く → 負けた札がひっくり返る」、取れないときは置いた札が小さく揺れる
 // ・文字は出さない。3枚以上取ったときは取った札がその色で光り、大逆転では盤のふちが光って、勝った人が3回跳ぶ
-// ・決着したら、勝った人は万歳でジャンプ、負けた人はしゃがんで落ちこむ。盤が横にすべって、次の型（でたらめ）へ
-// ・人の絵：img/home/home_blue.png・home_red.png（1コマ48×60、6コマ横ならび）があればそれを使い、なければ仮の絵
-//   コマ：0 正面で立つ／1 横向きで札を構える／2 横向きで札を置く／3 ひざを曲げてためる／4 空中で万歳／5 しゃがんでうつむく
+// ・左右にいるのは「札の精」（CPUのスタンプと同じ子）。左は青、右は赤（スタンプのまま）
+//   表情：よろしく（待つ・置く）／ナイス（取った）／えっ!?（取られた・取れなかった）／やったー（勝ち）／くやしい（負け）
+// ・決着したら、勝った精は「やったー」で跳ね、負けた精は「くやしい」。盤が横にすべって、次の型（でたらめ）へ
 // ・音は出さない。iPhoneの「視差効果を減らす」がオンなら、動かさずに1場面だけ見せる
 (()=>{
 const E=(cls,html)=>{ const d=document.createElement("div"); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; };
@@ -63,6 +63,12 @@ const CSS=`
 .hbrv.b{--lt:#7fb0ef;--dk:#16325e}.hbrv.r{--lt:#f08a7e;--dk:#5e1618}
 .hbrv.big{animation-duration:1.5s}
 @keyframes hbrv{0%{transform:translate(-50%,-50%) scale(2.4);opacity:0}25%{transform:translate(-50%,-50%) scale(.95);opacity:1}80%{opacity:1}100%{opacity:0}}
+.hsp{position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .26s cubic-bezier(.3,.7,.4,1)}
+.hsp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 0 #0006)}
+.hsp.r img{transform:scaleX(-1)}
+.hsp .sh{position:absolute;left:24%;right:24%;bottom:2%;height:8px;border-radius:50%;background:#0007;transition:transform .26s,opacity .26s}
+.hsp.up .sh{transform:scale(.6);opacity:.5}
+.hsp.shk img{animation:hcshk .4s}
 .hp{position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .26s cubic-bezier(.3,.7,.4,1)}
 .hp .im{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated}
 .hp.r .im{transform:scaleX(-1)}
@@ -90,7 +96,20 @@ function ghost(col,k){
   else g=`<path d="M36 112 L30 118 L44 118 M64 112 L70 118 L56 118" stroke="${pants}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="28" y="72" width="44" height="42" rx="16" fill="${col}"/><path d="M32 80 L38 104 M68 80 L62 104" stroke="${col}" stroke-width="9" stroke-linecap="round"/>${head(50,58)}<path d="M39 61 l7 2 M54 63 l7-2" stroke="${hair}" stroke-width="2.6" stroke-linecap="round"/><path d="M44 72 Q50 67 56 72" stroke="#5a2b1e" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   return `<svg viewBox="0 -2 100 122" width="100%" height="100%" preserveAspectRatio="xMidYMax meet">${g}</svg>`;
 }
-const SPR={};   // 人の絵（あれば）：b・r → 画像のURL（読めなければ null）
+// 札の精：左（青）は img/home/spirit_blue_*.png、右（赤）は img/stamp/stamp_*.png
+const FACE={idle:"1_yoroshiku",nice:"2_nice",joy:"3_yatta",oops:"4_e",sad:"5_kuyashii"};
+const faceUrl=(side,f)=>side==="b"?`img/home/spirit_blue_${FACE[f]}.png`:`img/stamp/stamp_${FACE[f]}.png`;
+function spirit(side,S){
+  const d=E("hsp "+side); d.style.width=d.style.height=S+"px";
+  const sh=E("sh"), im=new Image(); im.alt=""; d.appendChild(sh); d.appendChild(im);
+  Object.keys(FACE).forEach(f=>{ const p=new Image(); p.src=faceUrl(side,f); });   // 先に読んでおく（切りかえで点滅しないように）
+  d.face=f=>{ d.f=f; im.src=faceUrl(side,f); };
+  d.face("idle");
+  d.hop=async(h,ms=260)=>{ d.style.transform=`translateY(${-h}px)`; d.classList.add("up"); await wait(ms); d.style.transform=""; d.classList.remove("up"); await wait(ms); };
+  d.lean=on=>{ d.style.transform=on?`translateX(${side==="b"?6:-6}px) rotate(${side==="b"?4:-4}deg)`:""; };
+  return d;
+}
+const SPR={};   // （前の人の絵。今は使っていない）
 function sprite(side){ if(SPR[side]!==undefined) return Promise.resolve(SPR[side]);
   return new Promise(ok=>{ const u=`img/home/home_${side==="b"?"blue":"red"}.png`, im=new Image(); im.onload=()=>{ SPR[side]=u; ok(u); }; im.onerror=()=>{ SPR[side]=null; ok(null); }; im.src=u; }); }
 function person(side,sc){   // sc＝ドット絵の倍率（画面の画素にきっちり合うように、外で決める）
@@ -109,15 +128,15 @@ function mount(host){
   const H=host.clientHeight, W=host.clientWidth;
   if(H<140||W<280) return;   // あいた所がせまいときは、出さない
   // 大きさ：人（ドット絵の倍率）を先に決め、残りの幅と高さに、縦長の盤（札の形）を入れる
-  // 人の大きさは、画面の画素にきっちり合う倍率の中から、盤との釣り合い（人の背たけ≒盤の高さの半分）がいちばんよいものを選ぶ
-  const DPR=window.devicePixelRatio||1, gap=Math.round(W*0.025), pad=6, cg=5, RT=0.78;
-  const fit=sc=>{ const pw=48*sc, cwW=(W-2*pw-2*gap-8-2*pad-2*cg)/3, chH=(H*0.86-2*pad-2*cg)/3, cw=Math.floor(Math.min(cwW,chH*RT,66)); return {sc,cw,Bh:Math.round(cw/RT)*3+2*cg+2*pad}; };
-  let best=null; for(let k=Math.ceil(66*DPR/60);k*60/DPR<=130;k++){ const f=fit(k/DPR); if(f.cw<34||60*f.sc>H*0.62) continue; const sco=Math.abs(60*f.sc/f.Bh-0.5); if(!best||sco<best.sco) best={...f,sco}; }
-  if(!best) best=fit(Math.max(1,Math.round(70*DPR/60))/DPR);
-  const sc=best.sc, pw=48*sc, ph=60*sc, cw=best.cw, ch=Math.round(cw/RT);
+  // 精の大きさ（正方形）と盤：精はスタンプの絵なので、ドット絵の倍率はいらない。精の高さ≒盤の高さの半分になるように決める
+  const gap=Math.round(W*0.02), pad=6, cg=5, RT=0.78;
+  const fit=S=>{ const pw=S*0.86, cwW=(W-2*pw-2*gap-8-2*pad-2*cg)/3, chH=(H*0.86-2*pad-2*cg)/3, cw=Math.floor(Math.min(cwW,chH*RT,66)); return {S,cw,Bh:Math.round(cw/RT)*3+2*cg+2*pad}; };
+  let best=null; for(let S=72;S<=136;S+=4){ const f=fit(S); if(f.cw<34||S>H*0.6) continue; const sco=Math.abs(S/f.Bh-0.52); if(!best||sco<best.sco) best={...f,sco}; }
+  if(!best) best=fit(72);
+  const S=best.S, pw=S*0.86, ph=S, cw=best.cw, ch=Math.round(cw/RT);
   const Bw=cw*3+2*cg+2*pad, Bh=ch*3+2*cg+2*pad, fs=Math.max(11,Math.round(cw*0.3));
   const st=E("hst"); st.style.gap=gap+"px"; host.appendChild(st);
-  const L=person("b",sc), R=person("r",sc);
+  const L=spirit("b",S), R=spirit("r",S); L.style.margin=R.style.margin=`0 ${-(S-pw)/2}px`;   // 絵のまわりの余白の分、少し寄せる
   let board=null, cells=[];
   function newBoard(){ const b=E("hsb"); b.style.width=Bw+"px"; b.style.height=Bh+"px"; const g=E("g"); cells=[]; for(let i=0;i<9;i++){ const c=E("cl"); g.appendChild(c); cells.push(c); } b.appendChild(g); return b; }
   board=newBoard(); st.appendChild(L); st.appendChild(board); st.appendChild(R);
@@ -151,10 +170,10 @@ function mount(host){
     for(const s of pt.s){
       if(!alive()) return false;
       const me=P2[s.p];
-      me.pose(1); await wait(380); if(!alive()) return false;
-      me.pose(2); const k=put(s.c,s.p,true);
+      me.lean(true); await wait(380); if(!alive()) return false;
+      me.hop(Math.round(ph*0.08),160); const k=put(s.c,s.p,true);
       if(MODE!=="none") (s.f||[]).forEach(([t,a])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a); });   // 置いた札の、勝負する辺の数字
-      await wait(320); me.pose(0); k.classList.remove("drop");
+      await wait(320); me.lean(false); k.classList.remove("drop");
       if(s.f){
         await wait(240); if(!alive()) return false;
         const wins=s.f.filter(([,a,d])=>a>d), miss=s.f.filter(([,a,d])=>a<=d);
@@ -163,10 +182,11 @@ function mount(host){
         await wait(260);
         if(MODE!=="none"){ wins.forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(s.c,ea,a).classList.add("hit"); num(t,ed,d).classList.add("lose"); });
           miss.forEach(([t,a,d])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a).classList.add("miss"); }); }
-        if(miss.length&&!wins.length) k.classList.add("shk");
+        if(miss.length&&!wins.length){ k.classList.add("shk"); me.face("oops"); }
+        const other=P2[s.p==="b"?"r":"b"]; if(wins.length){ me.face("nice"); other.face("oops"); }   // 取った精は「ナイス」、取られた精は「えっ!?」
         await wait(560); if(!alive()) return false;
         await Promise.all(wins.map(([t])=>flip(t,s.p)));
-        k.classList.remove("lift","shk");
+        k.classList.remove("lift","shk"); setTimeout(()=>{ if(me.f!=="joy"&&me.f!=="sad") me.face("idle"); if(other.f!=="joy"&&other.f!=="sad") other.face("idle"); },500);
         cells.forEach(c=>c.querySelectorAll(".hn").forEach(n=>{ n.classList.remove("hit","lose","miss","pop"); if(MODE==="faint") n.classList.add("dim"); }));   // うすく出す形では、勝負が終わったら、またうすく
         if(wins.length>=3){ const ks=[k,...wins.map(([t])=>cells[t].querySelector(".hc"))]; ks.forEach(x=>x.classList.add("glw")); await wait(800); ks.forEach(x=>x.classList.remove("glw")); }   // 3枚以上：取った札が、その色で光る
         if(s.big){ board.classList.add("glw",s.p); await wait(900); }   // 大逆転：盤のふちが光る（決着の終わりまで）
@@ -176,16 +196,17 @@ function mount(host){
     // 決着：多く持っている人の勝ち
     const nb=own.filter(x=>x==="b").length, nr=own.filter(x=>x==="r").length;
     const win=nb>nr?L:R, lose=nb>nr?R:L;
-    lose.pose(5); lose.classList.add("sad");
+    lose.face("sad"); lose.classList.add("shk");
     const sp=E("spk","<i></i><i></i><i></i>"); win.appendChild(sp); setTimeout(()=>sp.remove(),1800);   // 勝った人のまわりに、小さな金の星
     const hops=pt.s.some(x=>x.big)?3:2;   // 大逆転は、3回跳ぶ
-    for(let j=0;j<hops;j++){ win.pose(3); await wait(150); win.pose(4); await win.hop(Math.round(ph*0.2)); }
-    win.pose(4); await wait(700); if(!alive()) return false;
-    win.pose(0); lose.pose(0); lose.classList.remove("sad"); board.classList.remove("glw","b","r");
+    win.face("joy");
+    for(let j=0;j<hops;j++){ await wait(120); await win.hop(Math.round(ph*0.22)); }
+    await wait(700); if(!alive()) return false;
+    win.face("idle"); lose.face("idle"); lose.classList.remove("shk"); board.classList.remove("glw","b","r");
     return true;
   }
   // 人をさわると、ぴょんと跳ねる（勝負の決着中はのぞく）
-  [L,R].forEach(p=>p.addEventListener("pointerdown",async()=>{ if(p.classList.contains("sad")||p.k===4||p.k===5||p.hopping) return; p.hopping=true; const k0=p.k; p.pose(3); await wait(90); p.pose(4); await p.hop(Math.round(ph*0.14)); p.pose(k0===1||k0===2?0:k0); p.hopping=false; }));
+  [L,R].forEach(p=>p.addEventListener("pointerdown",async()=>{ if(p.f==="joy"||p.f==="sad"||p.hopping) return; p.hopping=true; const f0=p.f; p.face("nice"); await p.hop(Math.round(ph*0.14)); if(p.f==="nice") p.face(f0==="nice"?"idle":f0); p.hopping=false; }));   // さわると、ウインクして跳ねる
   const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(still){ // 動かさない：3枚取りの型の終わりの形だけ
     const pt=PAT[3]; setPre(pt); pt.s.forEach(s=>{ put(s.c,s.p,false); (s.f||[]).forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); if(MODE!=="none"){ num(s.c,ea,a); num(t,ed,d); } if(a>d){ const kk=cells[t].querySelector(".hc"); kk.classList.remove("r","b"); kk.classList.add(s.p); } }); });
