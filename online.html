@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14111a">
+<script>try{if(localStorage.getItem("fuda2-theme")==="day"){document.documentElement.dataset.theme="day";document.querySelector('meta[name="theme-color"]').content="#f3e8d6";}}catch(e){}</script>
 <title>札の卓</title>
 <meta name="description" content="合言葉で同じ部屋に入って、札を置いてひっくり返し合う対戦ゲーム">
 <meta property="og:type" content="website">
@@ -14,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#14111a;--panel:#211b26;--line:#7a5a3e;--gold:#e8c27a;--text:#f2e4cb;--sub:#b9a58c;--me:#3d6fb3;--meL:#7fb0ef;--op:#b2484a;--opL:#f08a7e}
+:root{--bg:#14111a;--panel:#211b26;--line:#7a5a3e;--gold:#e8c27a;--text:#f2e4cb;--sub:#b9a58c;--me:#3d6fb3;--meL:#7fb0ef;--op:#b2484a;--opL:#f08a7e;--btn:linear-gradient(#3a2d33,#271e25);--btnsh:#0008;--gb:linear-gradient(#6a4b2b,#3e2b1b);--gbB:#c79a52;--gbT:#fff1cf}
 img,svg{-webkit-user-drag:none;user-drag:none;pointer-events:none}   /* 札の絵を長押ししても、画像の保存やドラッグが出ないように */
 *{-webkit-touch-callout:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:"Hiragino Mincho ProN","Yu Mincho",serif;overscroll-behavior:none;touch-action:manipulation}
@@ -23,9 +24,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .bar{display:flex;align-items:center;justify-content:space-between;min-height:40px}
 .title{font-size:20px;font-weight:700;color:var(--gold);letter-spacing:.1em}
 .frame{background:linear-gradient(#2a2230,#1d1722);border:2px solid var(--line);border-radius:6px;box-shadow:0 0 0 2px #0008 inset,0 3px 0 #0006}
-.btn{appearance:none;border:2px solid var(--line);background:linear-gradient(#3a2d33,#271e25);color:var(--text);font:inherit;font-size:16px;border-radius:6px;padding:10px 14px;box-shadow:0 3px 0 #0008}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0008}
-.btn.gold{border-color:#c79a52;background:linear-gradient(#6a4b2b,#3e2b1b);color:#fff1cf}
+.btn{appearance:none;border:2px solid var(--line);background:var(--btn);color:var(--text);font:inherit;font-size:16px;border-radius:6px;padding:10px 14px;box-shadow:0 3px 0 var(--btnsh)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btnsh)}
+.btn.gold{border-color:var(--gbB);background:var(--gb);color:var(--gbT)}
 .btn.dim{opacity:.45}
 .back{width:40px;height:40px;padding:0;font-size:20px}
 img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
@@ -454,6 +455,91 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 @keyframes flt{from{translate:0 2px}to{translate:0 -3px}}
 @media (prefers-reduced-motion:reduce){.flt,.screen.enter{animation:none}}
 </style>
+<style>
+/* ---------- 明るい画面（あたたかいクリーム色）：設定で「明るい」を選んだときだけ。札の色・演出はそのまま ---------- */
+html[data-theme=day]{--bg:#f3e8d6;--panel:#fffaf1;--line:#c49b6c;--gold:#a8742e;--text:#4a3325;--sub:#7a5e48;--meL:#3d6fb3;--opL:#b2484a;--btn:linear-gradient(#fffaf1,#efe1c9);--btnsh:#c9b292;--gb:linear-gradient(#f0c675,#d9a24c);--gbB:#a8742e;--gbT:#3a2414}
+html[data-theme=day] .title{color:#7a4f22}
+html[data-theme=day] .phead{color:#6b4e3a}
+/* 盤：明るい木の色 */
+html[data-theme=day] .frame{background:linear-gradient(#fffaf1,#f7eddc);box-shadow:0 0 0 2px #ffffff99 inset,0 3px 0 #c9b29299}
+html[data-theme=day] .frame.board{background:linear-gradient(#e6d7bd,#d8c6a6);border-color:#b48a5a;box-shadow:0 0 0 2px #ffffff55 inset,0 3px 0 #b48a5a66}
+html[data-theme=day] .cell{background:#0000000f;box-shadow:0 0 0 1px #b48a5a80 inset}
+html[data-theme=day] .cell.can{box-shadow:0 0 0 2px #e0a92e inset;background:#ffd36b3a}
+html[data-theme=day] .cell.hov{box-shadow:0 0 0 3px #d99a1f inset!important;background:#ffd36b66!important}
+/* 上にかぶさる画面（札の説明・勝ち負け・一覧など）：うすいクリーム */
+html[data-theme=day] .veil,html[data-theme=day] .veil.tut{background:#f3e8d6f2}
+html[data-theme=day] .lbbox,html[data-theme=day] .tutbox{background:linear-gradient(#fffaf1,#f7eddc);box-shadow:0 0 0 1.5px #c49b6c inset,0 12px 32px #4a332533}
+html[data-theme=day] .toast{background:#4a3325ee;color:#fff6e6;border-color:#4a3325}
+/* 札の説明 */
+html[data-theme=day] .dst{text-shadow:0 0 1px #4a3325,0 0 1px #4a3325,0 1px 1px #4a332599}
+html[data-theme=day] .qx,html[data-theme=day] .qxf{border-top-color:#0000001a}
+html[data-theme=day] .qxt{filter:brightness(.72) saturate(1.25)}
+html[data-theme=day] .qxw{color:#7a5a3e}
+html[data-theme=day] .qx.wait .qxn{color:#b5650a;text-shadow:0 0 6px #ffd36b}
+/* ホーム */
+html[data-theme=day] .hmsec{background:#fffaf1;border-color:#e2cfae}
+html[data-theme=day] .hmname{background:#dfe9f6;border-color:#9bbbe3}
+html[data-theme=day] .hmname .lbl{color:#5a6f8c}
+html[data-theme=day] .hmme{background:#fff;border-color:#7fa3d6;color:#2f3f58;box-shadow:0 2px 0 #9bbbe3}
+html[data-theme=day] .hmme:active{box-shadow:none}
+html[data-theme=day] .hmme.off{background:none;border-color:transparent;box-shadow:none}
+html[data-theme=day] .hmme .go{color:#3d6fb3}
+/* オンライン・一覧 */
+html[data-theme=day] .lbpill{background:linear-gradient(#fffaf1,#f1e4cf);border-color:#c49b6c;color:#6b4e3a}
+html[data-theme=day] .lbpill.on{border-color:#5fbf7a;color:#2e7a46;background:linear-gradient(#f6fcf4,#e4f3e0)}
+html[data-theme=day] .lbpill b{color:#4a3325}
+html[data-theme=day] .lbdot{background:#c2b2a0}
+html[data-theme=day] .lbpill.on .lbdot,html[data-theme=day] .lbnote .lbdot{background:#3fbf6a;box-shadow:0 0 5px #3fbf6a}
+html[data-theme=day] .lbnote{color:#2e6a40;background:#f1faf0f2;border-color:#5fbf7a;box-shadow:0 4px 14px #4a332522}
+html[data-theme=day] .lbrow{background:#00000006;border-color:#0000001a}
+html[data-theme=day] .lbrow.me{background:#3d6fb31c;border-color:#3d6fb355}
+html[data-theme=day] .lbch{border-color:#00000026}
+html[data-theme=day] .wcnt{color:#2e7a46}
+/* 戦績カード・勝ち負け */
+html[data-theme=day] .rct{background:#fff;border-color:#ead9bd}
+html[data-theme=day] .rcv{color:var(--text)}
+html[data-theme=day] .rcv.up,html[data-theme=day] .rsrate b.up{color:#2f9a4a}
+html[data-theme=day] .rcv.dn,html[data-theme=day] .rsrate b.dn{color:#c84040}
+html[data-theme=day] .rck i,html[data-theme=day] .rskin i,html[data-theme=day] .rsx .sv i{color:#d08f1c}
+html[data-theme=day] .rskin{border-color:#00000026}
+html[data-theme=day] .rsx .sd{background:#ffffffb0}
+html[data-theme=day] .big.win{text-shadow:0 0 18px #e8c27a99,0 2px 0 #c9a26a66}
+html[data-theme=day] .big.lose{color:#9a8670}
+/* 手札の画面 */
+html[data-theme=day] .panel.op{background:linear-gradient(#f9e6e0,#f1d8d0);box-shadow:0 0 0 1px #d99a90 inset}
+html[data-theme=day] .panel.me{background:linear-gradient(#e6eef9,#d9e4f3);box-shadow:0 0 0 1px #9bbbe3 inset}
+html[data-theme=day] .vs{text-shadow:0 2px 0 #e2c79a}
+/* 番の札 */
+html[data-theme=day] .turnbar.me{color:#1f3f75;background:#3d6fb326;box-shadow:0 0 0 1.5px #3d6fb3aa inset}
+html[data-theme=day] .turnbar.op{color:#7a2020;background:#b2484a1f;box-shadow:0 0 0 1.5px #b2484a88 inset}
+html[data-theme=day] .turnbar.none{background:none;box-shadow:none;color:var(--sub)}
+/* じゃんけん */
+html[data-theme=day] .jk{background:#f3e8d6e8}
+html[data-theme=day] .jkt,html[data-theme=day] .jkf{text-shadow:0 2px 0 #ffffffaa}
+html[data-theme=day] .jk.again .jkt{color:#c0841f}
+html[data-theme=day] .jkc,html[data-theme=day] .jkh{box-shadow:0 4px 0 #0000002a}
+html[data-theme=day] .jkc.on{box-shadow:0 0 0 3px #7fb0ef,0 0 18px #7fb0ef,0 4px 0 #0000002a}
+html[data-theme=day] .jk.decided .jkh.win{box-shadow:0 0 0 3px #ffd35a,0 0 22px #ffcf5a,0 4px 0 #0000002a}
+html[data-theme=day] .jkbar{background:#0000001a}
+html[data-theme=day] .jkres,html[data-theme=day] .jks .ok{color:#a8742e}
+/* はじめての方 */
+html[data-theme=day] .tutbtn{color:#7a4f22;border-color:#c9963f;background:linear-gradient(#fff3d6,#f3ddb0);box-shadow:0 2px 0 #c9b292}
+html[data-theme=day] .tutbtn.blink{animation-name:tblinkD}
+@keyframes tblinkD{50%{box-shadow:0 0 0 2px #f0b840,0 0 16px #ffcf5a,0 2px 0 #c9b292;background:linear-gradient(#fffaf0,#ffe3a0)}}
+html[data-theme=day] .tline{color:var(--text)}
+html[data-theme=day] .tline .no{color:#fff}
+/* スタンプ・応援 */
+html[data-theme=day] .stbtn{color:#a8742e;border-color:#c9963f}
+html[data-theme=day] .stpal{background:#fffaf1;box-shadow:0 0 0 1.5px #c49b6c inset,0 10px 30px #4a332533}
+html[data-theme=day] .stpal button{background:linear-gradient(#f9efdd,#ecdcbf)}
+html[data-theme=day] .stb{box-shadow:0 0 0 3px var(--c) inset,0 8px 22px #4a332544}
+html[data-theme=day] .cheer{color:var(--text)}
+html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c49b6c;box-shadow:0 4px 12px #4a332522}
+/* 画面の色を切りかえるボタン */
+.thmb svg{display:block}
+/* とても細い画面（幅320ほど）：ホームの見出しが、ボタン2つと並んでも1行に収まるように */
+@media (max-width:340px){.bar .title{font-size:17px;letter-spacing:.04em;white-space:nowrap}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -462,7 +548,7 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=13"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="stage.js?v=9"></script>
-<script src="online.js?v=50u2"></script>
+<script src="stage.js?v=10"></script>
+<script src="online.js?v=50u3"></script>
 </body>
 </html>

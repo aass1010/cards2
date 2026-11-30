@@ -92,7 +92,7 @@ function detail(cid,st){
   SND.se("tap"); st=st||{dim:[],sealed:false,wait:[]};
   const c=CARDS[cid], v=el("div","veil"); v.style.zIndex=40;
   const k=cardEl(cid,LASTOWN,150,196,{dim:st.dim,sealed:st.sealed,wait:st.wait}); k.classList.add("pop"); v.appendChild(k);
-  v.appendChild(el("div","",`<div style="font-size:20px;font-weight:700;text-align:center">${c.nm}</div><div style="text-align:center;color:${c.r>=6?"#ffe08a":RARE[c.r]};letter-spacing:2px">${"★".repeat(c.r)}</div>`));
+  v.appendChild(el("div","",`<div style="font-size:20px;font-weight:700;text-align:center">${c.nm}</div><div class="dst" style="text-align:center;color:${c.r>=6?"#ffe08a":RARE[c.r]};letter-spacing:2px">${"★".repeat(c.r)}</div>`));
   const q=el("div","frame",""); q.style.cssText+="padding:10px 14px;width:min(330px,88vw);line-height:1.6";
   const one=key=>{ const x=QK[key], t=QTM[x.tm];
     const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
@@ -271,6 +271,19 @@ window.FX_SND=SND.se;   // 勝負の演出（fx.js）からも鳴らす
 // 音の入／切（押すたびに切りかわる。切のときは斜線）
 function sndBtn(){ const b=el("button","btn back sndb"); const draw=()=>{ const on=!window.FUDA_SND||FUDA_SND.isOn(); b.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`; b.style.opacity=on?"1":".6"; };
   b.onclick=()=>{ if(window.FUDA_SND) FUDA_SND.toggle(); draw(); }; draw(); return b; }
+// 画面の色：暗い（はじめからの色）／明るい（あたたかいクリーム色）。押すたびに切りかわり、この端末に覚えておく
+// 色を変えるのは online.html の html[data-theme=day] の決まりだけ（札の色・演出は変えない）。読みこみの最初に head の小さな script でも当てて、暗い画面が一瞬見えないように
+const THEME_KEY="fuda2-theme";
+const isDay=()=>document.documentElement.dataset.theme==="day";
+function themeSet(day){ const h=document.documentElement; if(day) h.dataset.theme="day"; else delete h.dataset.theme;
+  try{ localStorage.setItem(THEME_KEY,day?"day":"night"); }catch(_){}
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=day?"#f3e8d6":"#14111a";
+  document.querySelectorAll(".thmb").forEach(b=>b._draw&&b._draw()); }
+// ボタンの絵は「押すとこうなる」ほう：暗いときは太陽、明るいときは月
+function themeBtn(){ const b=el("button","btn back thmb"); b.setAttribute("aria-label","画面の色");
+  const draw=()=>{ b.innerHTML=isDay()?'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z" fill="currentColor"/></svg>'
+    :'<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.3" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>'; };
+  b._draw=draw; b.onclick=()=>{ SND.se("tap"); themeSet(!isDay()); toast(isDay()?"明るい画面にした":"暗い画面にした"); }; draw(); return b; }
 
 // ---------- はじめての方へ（かんたんな遊び方） ----------
 // 入口と手札の画面に「はじめての方」のボタン。一度開くまでは、ゆっくり光って目を引く
@@ -304,6 +317,7 @@ function leave(){
 function lobby(){
   leave();
   const s=screen("title"); const sb=sndBtn(); sb.style.cssText+="position:absolute;right:12px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(sb);
+  const tm=themeBtn(); tm.style.cssText+="position:absolute;right:60px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(tm);   // 音のとなりに、画面の色
   const box=el("div","lobby");
   box.appendChild(el("div","logo big","札の卓"));
   box.appendChild(lbPill());   // いまオンラインの人の数（自分も入れて）。押すと、名前の一覧から誘える
@@ -322,7 +336,7 @@ function home(){
   const s=screen("home");
   const bar=el("div","bar"); const bk=el("button","btn back","‹"); bk.setAttribute("aria-label","もどる"); bk.onclick=()=>{ SND.se("tap"); lobby(); };
   const lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(bk); lt.appendChild(el("div","title","だれと勝負する？")); bar.appendChild(lt);
-  bar.appendChild(sndBtn()); s.appendChild(bar);
+  const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(themeBtn()); rt.appendChild(sndBtn()); bar.appendChild(rt); s.appendChild(bar);
   // 自分の名前：押せる見た目にして、押すと自分の戦績カードが開く（名前を変えるのは右の「変える」）
   const nm=el("div","hmname"); const nmDraw=()=>{ nm.innerHTML=`<span class="lbl">あなたの名前</span>`;
     const me=el(REC_URL?"button":"div","hmme"+(REC_URL?"":" off"),`<b>${MY_NM}</b>`+(REC_URL?`<span class="go">戦績<i>›</i></span>`:""));

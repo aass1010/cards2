@@ -81,6 +81,13 @@ const CSS=`
 .spk i{position:absolute;width:10px;height:10px;background:#ffe08a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk 1.6s ease-out forwards}
 .spk i:nth-child(1){left:2%;top:30%}.spk i:nth-child(2){right:2%;top:12%;animation-delay:.25s;width:8px;height:8px}.spk i:nth-child(3){left:46%;top:-6%;animation-delay:.5s;width:7px;height:7px}
 @keyframes spk{0%{transform:scale(0) rotate(0);opacity:0}25%{transform:scale(1.2) rotate(30deg);opacity:1}70%{opacity:1}100%{transform:scale(.6) rotate(80deg);opacity:0}}
+/* 明るい画面：盤は明るい木の色、影はうすく */
+html[data-theme=day] .hsb{background:linear-gradient(#e6d7bd,#d8c6a6);box-shadow:0 0 0 1.5px #b48a5a inset,0 6px 14px #4a332533}
+html[data-theme=day] .hsb .cl{background:#00000012;box-shadow:0 0 0 1px #b48a5a66 inset}
+html[data-theme=day] .hsb.glw.b{box-shadow:0 0 0 2px #7fb0ef inset,0 0 26px 6px #7fb0ef88}html[data-theme=day] .hsb.glw.r{box-shadow:0 0 0 2px #f08a7e inset,0 0 26px 6px #f08a7e88}
+html[data-theme=day] .hsp img{filter:drop-shadow(0 3px 0 #4a332533)}
+html[data-theme=day] .hsp .sh{background:#4a332526}
+html[data-theme=day] .spk i{background:#f0b030;filter:drop-shadow(0 0 2px #fff)}
 `;
 let style=null;
 // 仮の人（ドット絵が届くまで）：6コマを、SVGで描いておく
