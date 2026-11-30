@@ -133,21 +133,27 @@ function deal5(){ const p=ALL.slice(), h=[]; for(let i=0;i<5;i++) h.push(p.splic
 // 知らせ：{r:部屋, u:送った人, n:通し番号, t:種類, ...}。自分の知らせと、もう受けた知らせは無視する
 let NET=null, SEQ=0;
 const SEEN=new Set();
-function connect(room,onMsg,since){
+let NETW=0; function netWarn(){ if(Date.now()-NETW<20000) return; NETW=Date.now(); toast("つながりが悪い…"); }   // 20秒に1回まで
+function connect(room,onMsg,since,quiet){
   const handle=m=>{ if(!m||m.r!==room||m.u===ME_ID) return; const k=m.u+":"+m.n; if(SEEN.has(k)) return; SEEN.add(k); onMsg(m); };
   if(LOCAL){
     const bc=new BroadcastChannel("fuda2-"+room); bc.onmessage=e=>handle(e.data);   // 修正版：元の版とは別の通り道（混ざらないように）
     return { send:m=>bc.postMessage(m), close:()=>bc.close() };
   }
   const topic="maoufuda2-"+room.toLowerCase(), base="https://ntfy.sh/"+topic;   // 修正版：元の版（maoufuda-）とは別の通り道。同じ合言葉でも、元の版の部屋にはつながらない
-  let es=null, last=since||"15m", closed=false;   // ロビーは、さかのぼるのを短く（2分）
-  const open=()=>{ if(closed) return; es=new EventSource(`${base}/sse?since=${last}`);
-    es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event&&d.event!=="message") return; if(d.id) last=d.id; handle(JSON.parse(d.message)); }catch(_){} };
-    es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(open,1500); }; };
+  // つなぎ直しは1本だけ（前の線は必ず閉じる）。失敗が続くときは、間を倍ずつあける（1.5秒→最大60秒）。ntfy.sh の回数の決まりをこえないように
+  let es=null, last=since||"15m", closed=false, tmr=null, wait=1500;
+  const open=()=>{ clearTimeout(tmr); tmr=null; if(closed) return; try{ if(es) es.close(); }catch(_){}
+    const me=es=new EventSource(`${base}/sse?since=${last}`);
+    me.onopen=()=>{ if(me===es) wait=1500; };
+    me.onmessage=e=>{ if(me!==es) return; wait=1500; try{ const d=JSON.parse(e.data); if(d.event&&d.event!=="message") return; if(d.id) last=d.id; handle(JSON.parse(d.message)); }catch(_){} };
+    me.onerror=()=>{ if(me!==es) return; try{ me.close(); }catch(_){} if(!tmr&&!closed){ tmr=setTimeout(open,wait); wait=Math.min(wait*2,60000); } }; };
   open();
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!closed){ try{ es.close(); }catch(_){} open(); } }); // 画面に戻ったら、つなぎ直して取りこぼしを受ける
-  const send=(m,tries=0)=>fetch(base,{method:"POST",body:JSON.stringify(m)}).then(r=>{ if(!r.ok) throw 0; }).catch(()=>{ if(tries<4) setTimeout(()=>send(m,tries+1),800*(tries+1)); else toast("つながりが悪い…"); });
-  return { send, close:()=>{ closed=true; try{ es.close(); }catch(_){} } };
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!closed) open(); }); // 画面に戻ったら、つなぎ直して取りこぼしを受ける（前の線を閉じてから）
+  // 送る：回数の決まり（429）にかかったら、長めに待ってから。ロビー・観戦（quiet）は1回だけやり直して、だめなら黙ってあきらめる（勝負の知らせだけ「つながりが悪い」と出す）
+  const send=(m,tries=0)=>fetch(base,{method:"POST",body:JSON.stringify(m)}).then(r=>{ if(r.status===429) throw 429; if(!r.ok) throw 0; }).catch(e=>{
+    if(tries<(quiet?1:4)) setTimeout(()=>send(m,tries+1),(e===429?6000:800)*(tries+1)); else if(!quiet) netWarn(); });
+  return { send, close:()=>{ closed=true; clearTimeout(tmr); try{ if(es) es.close(); }catch(_){} } };
 }
 function post(t,extra={}){ if(!NET) return; const m={r:R.room,u:ME_ID,n:++SEQ,t,...extra}; NET.send(m); }
 // 記録：スマホがほかのアプリに切りかえた間に画面を読み直しても、同じ部屋の続きから戻れるように、今の様子を残す
@@ -346,7 +352,7 @@ function lbSt(){ return !R?"":R.spec?"watch":R.cpu?"cpu":R.room?(R.peer?"match":
 function lbHere(hi){ const st=lbSt(); lbPost("here",{nm:MY_NM,cpu:st==="cpu"?1:0,st,w:st==="cpu"?R.wroom:st==="match"?R.room:null,hi:hi?1:0}); }   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
 function lbOpen(){
   if(LB.net){ lbHere(); lbDraw(); return; }   // もうつながっている（CPUとの勝負から入口に戻ったなど）：今の様子を知らせ直す
-  LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m"); lbHere(true);
+  LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m",true); lbHere(true);
   LB.tick=setInterval(()=>{ if(!document.hidden&&++LB.n%6===0) lbHere(); lbDraw(); },LB_BEAT/6);   // 10秒ごとに一覧を見直し、60秒ごとに「いるよ」
   lbDraw();
 }
@@ -462,7 +468,7 @@ function lbLinking(){
 let WNET=null, WCODE=null, WATCH={}, S=null, ST2=null;
 const W_LIVE=130000, CHEERS=["見てるよ","すごい！"];
 function wPost(t,extra={}){ if(WNET) return WNET.send({r:"W"+WCODE,u:ME_ID,n:++SEQ,t,at:Date.now(),...extra}); }
-function wOpen(code){ if(WNET&&WCODE===code) return; wClose(); WCODE=code; WATCH={}; WNET=connect("W"+code,R&&R.spec?wMsgSpec:wMsgPlayer,"30s"); }
+function wOpen(code){ if(WNET&&WCODE===code) return; wClose(); WCODE=code; WATCH={}; WNET=connect("W"+code,R&&R.spec?wMsgSpec:wMsgPlayer,"30s",true); }
 function wClose(){ if(WNET){ if(R&&R.spec) wPost("unwatch"); WNET.close(); } WNET=null; WCODE=null; WATCH={}; }
 function wCount(){ const now=Date.now(); let k=0; for(const [u,t] of Object.entries(WATCH)) if(now-t<W_LIVE) k++; else delete WATCH[u]; return k; }
 function wCntDraw(){ const n=wCount(); let e=document.querySelector(".opbar .wcnt"); const o=document.querySelector(".opbar .opn");
