@@ -1,6 +1,6 @@
 // ホームの小さな勝負の場面：左（青）と右（赤）の人が、9マスの盤に札を置いていく
 // ・本物の勝負を見せるのではなく、「こうやって遊ぶ」が分かるように、決めておいた型（4つ）を順に見せる
-// ・札の数字は、勝負が起きる辺だけに出す。勝負の見せ方は対戦と同じ（浮く → 勝つ数字が金に光る → 負けた札がひっくり返る）
+// ・札の数字は、全部の辺にうすく出し、勝負が起きる辺だけ明るくする。勝負の見せ方は対戦と同じ（浮く → 勝つ数字が金に光る → 負けた札がひっくり返る）
 // ・決着したら、勝った人は万歳でジャンプ、負けた人はしゃがんで落ちこむ。盤が横にすべって、次の型（でたらめ）へ
 // ・人の絵：img/home/home_blue.png・home_red.png（1コマ48×60、6コマ横ならび）があればそれを使い、なければ仮の絵
 //   コマ：0 正面で立つ／1 横向きで札を構える／2 横向きで札を置く／3 ひざを曲げてためる／4 空中で万歳／5 しゃがんでうつむく
@@ -53,6 +53,7 @@ const CSS=`
 @keyframes hnpop{from{transform:scale(0)}}
 .hn.hit{color:#ffe08a;transform:scale(1.45);text-shadow:0 0 6px #ffb020,-1px -1px 0 #2a2030,1px -1px 0 #2a2030,-1px 1px 0 #2a2030,1px 1px 0 #2a2030;z-index:2}
 .hn.lose{color:#c9cdd8}.hn.miss{color:#8d93a6}
+.hn.dim{opacity:.38;transition:opacity .2s}
 .hbrv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:900;white-space:nowrap;color:#fff;-webkit-text-stroke:1.5px var(--dk);text-shadow:0 3px 0 var(--dk),0 0 14px var(--lt);animation:hbrv 1.1s ease-out forwards;pointer-events:none;z-index:6}
 .hbrv.b{--lt:#7fb0ef;--dk:#16325e}.hbrv.r{--lt:#f08a7e;--dk:#5e1618}
 .hbrv.big{animation-duration:1.5s}
@@ -116,19 +117,26 @@ function mount(host){
   function newBoard(){ const b=E("hsb"); b.style.width=Bw+"px"; b.style.height=Bh+"px"; const g=E("g"); cells=[]; for(let i=0;i<9;i++){ const c=E("cl"); g.appendChild(c); cells.push(c); } b.appendChild(g); return b; }
   board=newBoard(); st.appendChild(L); st.appendChild(board); st.appendChild(R);
   const P2={b:L,r:R}, own=[];
-  function put(c,p,drop){ const k=E("hc "+p+(drop?" drop":"")); k.appendChild(E("fc")); cells[c].appendChild(k); own[c]=p; return k; }
-  function num(c,edge,v){ const k=cells[c].querySelector(".hc"); if(!k) return null; let n=k.querySelector(`.hn.e${edge}`);
+  // 数字の出し方：duel＝勝負する辺だけ／all＝全部の辺／faint＝全部の辺をうすく出し、勝負する辺だけ明るく
+  const MODE=window.STAGE_NUM||"faint"; let NV=[];
+  function sceneNums(pt){ NV=[]; for(let c=0;c<9;c++) NV.push([0,1,2,3].map(()=>2+Math.floor(Math.random()*7)));
+    pt.s.forEach(x=>(x.f||[]).forEach(([t,a,d])=>{ const [ea,ed]=EDGE(x.c,t); NV[x.c][ea]=a; NV[t][ed]=d; })); }
+  function put(c,p,drop){ const k=E("hc "+p+(drop?" drop":"")); k.appendChild(E("fc")); cells[c].appendChild(k); own[c]=p;
+    if(MODE!=="duel") for(let e=0;e<4;e++){ const n=num(c,e,NV[c][e],true); n.classList.remove("pop"); if(MODE==="faint") n.classList.add("dim"); }
+    return k; }
+  function num(c,edge,v,quiet){ const k=cells[c].querySelector(".hc"); if(!k) return null; let n=k.querySelector(`.hn.e${edge}`);
     if(!n){ n=E(`hn e${edge} pop`,String(v)); n.style.fontSize=fs+"px"; const mx=Math.round(cw*0.08), my=Math.round(ch*0.06);
       if(edge===0) Object.assign(n.style,{left:0,right:0,top:my+"px",textAlign:"center"}); if(edge===2) Object.assign(n.style,{left:0,right:0,bottom:my+"px",textAlign:"center"});
       if(edge===1) Object.assign(n.style,{right:mx+"px",top:"50%",marginTop:-fs/2+"px"}); if(edge===3) Object.assign(n.style,{left:mx+"px",top:"50%",marginTop:-fs/2+"px"});
       k.appendChild(n); }
+    if(!quiet) n.classList.remove("dim");   // 勝負に使う数字は、明るく
     return n; }
   async function flip(c,p){ const k=cells[c].querySelector(".hc"); k.classList.remove("lift"); k.classList.add("fo"); await wait(150); k.classList.remove("fo","b","r","drop"); k.classList.add(p,"fi"); own[c]=p; await wait(180); k.classList.remove("fi"); }
   const big=(txt,p,size,cls)=>{ const t=E("hbrv "+p+(cls?" "+cls:""),txt); t.style.fontSize=Math.round(size)+"px"; board.appendChild(t); setTimeout(()=>t.remove(),cls?1550:1150); };
   function alive(){ return host.isConnected; }
   // 型を、青と赤を入れかえて使うとき
   const swap=(pt,sw)=>!sw?pt:{nm:pt.nm,pre:pt.pre.map(([c,p])=>[c,p==="b"?"r":"b"]),s:pt.s.map(x=>({...x,p:x.p==="b"?"r":"b"}))};
-  function setPre(pt){ for(let i=0;i<9;i++) own[i]=null; pt.pre.forEach(([c,p])=>put(c,p,false)); }
+  function setPre(pt){ for(let i=0;i<9;i++) own[i]=null; sceneNums(pt); pt.pre.forEach(([c,p])=>put(c,p,false)); }
   async function play(pt){
     for(const s of pt.s){
       if(!alive()) return false;
@@ -149,7 +157,7 @@ function mount(host){
         await wait(560); if(!alive()) return false;
         await Promise.all(wins.map(([t])=>flip(t,s.p)));
         k.classList.remove("lift","shk");
-        cells.forEach(c=>c.querySelectorAll(".hn").forEach(n=>n.classList.remove("hit","lose","miss","pop")));
+        cells.forEach(c=>c.querySelectorAll(".hn").forEach(n=>{ n.classList.remove("hit","lose","miss","pop"); if(MODE==="faint") n.classList.add("dim"); }));   // うすく出す形では、勝負が終わったら、またうすく
         if(wins.length>=3){ big(`${wins.length}枚取り！`,s.p,Bw*0.17); await wait(900); }
         if(s.big){ await wait(150); big("大逆転！",s.p,Bw*0.24,"big"); await wait(1200); }
       }
