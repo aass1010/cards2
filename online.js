@@ -322,9 +322,11 @@ function home(){
   const bar=el("div","bar"); const bk=el("button","btn back","‹"); bk.setAttribute("aria-label","もどる"); bk.onclick=()=>{ SND.se("tap"); lobby(); };
   const lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(bk); lt.appendChild(el("div","title","だれと勝負する？")); bar.appendChild(lt);
   bar.appendChild(sndBtn()); s.appendChild(bar);
-  const nm=el("div","hmname"); const nmDraw=()=>{ nm.innerHTML=`<span class="lbl">あなたの名前</span><b>${MY_NM}</b>`; const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ lbRename(); nmDraw(); }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm);
-  if(REC_URL){ const hr=el("button","hmrec",`<span class="lbl">あなたの腕前</span><b class="rcv">…</b><span class="go">くわしく ›</span>`); hr.onclick=()=>recShow(null,MY_ID,MY_NM,false); s.appendChild(hr);
-    recGet(MY_ID).then(rc=>{ const b=hr.querySelector("b"); b.textContent=rc?fmtRate(rc.rate):"—"; b.className="rcv "+(rc?rateCls(rc.rate):""); }); }
+  // 自分の名前：押せる見た目にして、押すと自分の戦績カードが開く（名前を変えるのは右の「変える」）
+  const nm=el("div","hmname"); const nmDraw=()=>{ nm.innerHTML=`<span class="lbl">あなたの名前</span>`;
+    const me=el(REC_URL?"button":"div","hmme"+(REC_URL?"":" off"),`<b>${MY_NM}</b>`+(REC_URL?`<span class="go">戦績<i>›</i></span>`:""));
+    if(REC_URL) me.onclick=()=>recShow(null,MY_ID,MY_NM,false); nm.appendChild(me);
+    const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ lbRename(); nmDraw(); }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm);
   const fr=el("div","panel hmsec"); fr.appendChild(el("div","phead","<div>友だちと</div>"));
   const inv=el("button","btn gold","友だちを誘う"); inv.style.cssText+="width:100%;font-size:18px;padding:12px 0"; inv.onclick=()=>{ SND.se("tap"); inviteLink(); }; fr.appendChild(inv);
   fr.appendChild(el("div","hmnote","LINEなどでリンクを送ります。開くと、すぐ始まります"));

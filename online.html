@@ -382,6 +382,12 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .logo.big{font-size:40px;letter-spacing:.3em;margin-bottom:2px}
 .hmname{display:flex;align-items:center;gap:10px;margin:6px 4px 10px;padding:10px 14px;border-radius:10px;background:#3d6fb326;border:1px solid #7fb0ef55}
 .hmname .lbl{font-size:12px}.hmname b{font-size:20px;color:var(--text);flex:1;letter-spacing:.05em}
+/* 自分の名前：押すと戦績。ほかのボタンと同じく、ふちと下の影で「押せる」と分かるように */
+.hmme{appearance:none;font:inherit;color:var(--text);flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;border-radius:8px;background:#7fb0ef1f;border:1px solid #7fb0ef80;box-shadow:0 2px 0 #0008;text-align:left;cursor:pointer}
+.hmme:active{transform:translateY(2px);box-shadow:none}
+.hmme b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmme .go{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--meL);white-space:nowrap}.hmme .go i{font-style:normal;font-size:18px;line-height:1}
+.hmme.off{background:none;border-color:transparent;box-shadow:none;padding-left:0}
 .hmch{font-size:12px;padding:5px 12px;border-radius:999px}
 .hmsec{display:flex;flex-direction:column;gap:10px;padding:12px 14px 14px;margin:0 4px 14px;background:#ffffff08;border:1px solid #ffffff1a}
 .hmnote{font-size:12px;color:var(--sub);text-align:center;line-height:1.6}
@@ -402,8 +408,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .rsrate{font-size:14px;color:var(--sub);display:flex;align-items:baseline;gap:8px}.rsrate b{font-family:"Avenir Next",system-ui,sans-serif;font-size:22px;font-weight:800}.rsrate b.up{color:#8dff9a}.rsrate b.dn{color:#ff6b6b}
 .rsrate .now{font-size:12px}
 .rsrt{display:flex;flex-direction:column;align-items:center;gap:6px}
-.hmrec{appearance:none;font:inherit;color:var(--text);display:flex;align-items:center;gap:10px;margin:-4px 4px 12px;padding:8px 14px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff1a;text-align:left}
-.hmrec .lbl{font-size:12px}.hmrec .rcv{font-size:22px;flex:1}.hmrec .go{font-size:12px;color:var(--sub)}
 .rskin{font-size:13px;color:var(--text);border:1px solid #ffffff30;border-radius:999px;padding:3px 12px}.rskin i{font-style:normal;color:#ffe08a}
 /* 覗き見 */
 .pkb{position:absolute;top:-6px;right:-6px;z-index:6;width:18px;height:18px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;background:#2a2230;border:1.5px solid #e8c27a;color:#ffe9b8;pointer-events:none}   /* 角に小さな丸：数字にかからない */
@@ -424,6 +428,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=13"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=49r5"></script>
+<script src="online.js?v=49r6"></script>
 </body>
 </html>
