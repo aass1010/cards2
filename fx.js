@@ -75,7 +75,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   const beats=[];
   const put=ev.find(e=>e.t==="put");
   // 自分で置いた札の、置く前から見えていた上がり方（怒りは手札で、角取り・群れなどは重ねたときに見せている）は、置いたときにもう一度は言わない。相手の札・博打・回転は言う
-  const SEEN=["corner","center","edge","lone","pack","early","late","under","rage","kin"];
+  const SEEN=["corner","center","edge","lone","pack","early","late","under","rage"];
   if(put){ const mine=window.FX_ME!==undefined&&put.side===window.FX_ME, pc=put.snap&&put.snap[put.cell], order=pc?(CARDS[pc.cid].q||[]):[];
     const shown=(put.info||[]).filter(([k])=>!(mine&&SEEN.includes(k))).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
     beats.push({snap:put.snap,wait:shown.length?750:360,go(bd){ SE("put"); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }

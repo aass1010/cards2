@@ -7,7 +7,7 @@ const {QK,QTM}=new Function(fs.readFileSync(path.join(root,"cards-data.js"),"utf
 
 // 見出しの順・前置き・くせの並び
 const GROUPS=[
-  ["置いたとき（数字・向きが決まる）","置いたときに一度だけ働き、上がった数字はそのまま残ります。",["corner","center","edge","lone","pack","early","late","under","kin","rage","gamble","turn"]],
+  ["置いたとき（数字・向きが決まる）","置いたときに一度だけ働き、上がった数字はそのまま残ります。",["corner","center","edge","lone","pack","early","late","under","rage","gamble","turn"]],
   ["置いたとき（となりに働く）","",["awe","seal"]],
   ["勝負（比べ方）","号令・仇討ちでもう一度勝負するときにも、追い討ちのときにも働きます。",["tie","rev","king"]],
   ["勝負（広がる・育つ）","号令・仇討ちでもう一度勝負するときにも働きます。追い討ちのときは働きません。",["diag","chain","drain"]],

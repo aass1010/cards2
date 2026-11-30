@@ -227,7 +227,7 @@ function startGame(){ // 部屋を作った人が、そろえた乱数の種と�
 // 暗くする理由は2つだけ：①役目が終わった（一度きりのくせが働き終わった）②条件が二度とそろわない（マスは埋まる一方なので、空きマスで決まる条件だけ）
 // 暗くしない：札の色・数字・点差しだいで戻りうるもの／いつも働いているもの／「試合がもうすぐ終わる」だけが理由のもの
 // 暗くするのは働き終わった直後。置いたときのくせは、置いた手の演出が全部終わってから（号令・威圧・封印が、暗い名前のまま働かないように）
-const ONPUT=["corner","center","edge","lone","pack","early","late","under","kin","rage","cheer","awe","gamble","seal","turn"];
+const ONPUT=["corner","center","edge","lone","pack","early","late","under","rage","cheer","awe","gamble","seal","turn"];
 const FULLFIGHT=["diag","chain","drain"];   // その札の「勝負」（置いたとき・号令・仇討ち）でしか働かない。追い討ちでは働かない
 let ANIM=null;   // 演出の途中：{cell:置いたマス, pre:置く前の盤}
 function outward(cell,i){ const y=Math.floor(cell/3), x=cell%3; return (i===0&&y===0)||(i===1&&x===2)||(i===2&&y===2)||(i===3&&x===0); }   // その辺が盤の外を向いているか
@@ -246,7 +246,7 @@ function waiting(c){ return c.rv&&c.rb!==undefined?["revive"]:[]; }
 function handDim(cid,G,me){
   const q=CARDS[cid].q||[], d=[]; if(M&&M.jk&&!M.jk.done) return d;
   const placed=G.h[me].filter(x=>!x).length, next=R.first===me?2*placed:2*placed+1;   // 自分が次に置くとき、盤にある札の数
-  if(q.includes("early")&&next>=3) d.push("early");
+  if(q.includes("early")&&next>=4) d.push("early");   // 先駆けは「盤の札が3枚以下」のときだけ＝自分の2枚目を置いたら、もう来ない（先攻・後攻とも）
   if(q.includes("center")&&G.b[4]) d.push("center");
   if(q.includes("corner")&&CORNER.every(i=>G.b[i])) d.push("corner");
   if(q.includes("edge")&&[1,3,5,7].every(i=>G.b[i])) d.push("edge");
