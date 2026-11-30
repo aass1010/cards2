@@ -1,4 +1,4 @@
-// ---------- 勝負の決まり（29のくせ） ----------
+// ---------- 勝負の決まり（29のスキル） ----------
 // 盤の札： {cid,o:持ち主,n:[上,右,下,左],q:[癖],g:踏ん張り,w:鉄壁の辺,gr:成長した数,sp:道連れ,rv:執念,rb:戻る先,home}
 // G = {b:[9], h:[[自分の手札],[相手の手札]], lost:[取られた数,取られた数]}
 const NB=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]]; // [dy,dx,自分の辺,相手の辺]  上・右・下・左
@@ -56,7 +56,7 @@ function flipOne(G,t,side,from,ev,lv,dir){
   if(G.b[from]&&(has(tc,"curse")||tc.sp)){ const job={t,from,side,prev,curse:has(tc,"curse"),spite:!!tc.sp}; if(PEND) PEND.push(job); else settle(G,job,ev,lv); }
   return true;
 }
-let PEND=null;   // いま勝負している札が取った札の、あとで働くくせ（祟り・道連れ）
+let PEND=null;   // いま勝負している札が取った札の、あとで働くスキル（祟り・道連れ）
 function settle(G,j,ev,lv){
   const me=G.b[j.from]; if(!me) return;
   if(j.curse){ setc(G,j.from,{...me,n:me.n.map(v=>cl(v-2))}); E(ev,G,{t:"curse",cell:j.from,src:j.t,lv,late:1}); }
@@ -83,7 +83,7 @@ function hitSides(G,cell,side,ev,lv,all,tag,src){
   }
   return out;
 }
-// 追い討ち：取った札が、自分の上下左右と比べる（その札の比べ方のくせだけ。斜め撃・連鎖・吸収は使わない）。その札の祟り・道連れは、この追い討ちが終わったら
+// 追い討ち：取った札が、自分の上下左右と比べる（その札の比べ方のスキルだけ。斜め撃・連鎖・吸収は使わない）。その札の祟り・道連れは、この追い討ちが終わったら
 function followUp(G,fc,side,ev,lv,tag,src){
   const me=G.b[fc]; if(!me||me.o!==side) return [];
   const outerP=PEND, outerC=CUR; PEND=[]; CUR=newSt(ev);
@@ -92,7 +92,7 @@ function followUp(G,fc,side,ev,lv,tag,src){
   CUR=outerC; return out;
 }
 // その札の「勝負」：上下左右と斜め撃を同時に比べる → 追い討ち（取った札が1枚ずつ、取った順）→ 吸収 → 祟り・道連れ
-// 置いたときも、号令・仇討ちでもう一度勝負するときも、同じ。置いた瞬間のくせ（角取り・威圧・号令など）は、ここでは働かない
+// 置いたときも、号令・仇討ちでもう一度勝負するときも、同じ。置いた瞬間のスキル（角取り・威圧・号令など）は、ここでは働かない
 function fight(G,cell,side,ev,lv,tag){
   const me=G.b[cell]; if(!me||me.o!==side) return [];
   const outerP=PEND, outerC=CUR; PEND=[]; CUR=newSt(ev);
@@ -137,7 +137,7 @@ function play(G,side,hi,cell,ev,real){
   if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",0]); n=best; }   // 回ったときだけ「回転」
   const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.min(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
   setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
-  // 置いた瞬間のくせ：札に書いてある順（左から）に1つずつ働く（威圧・封印）
+  // 置いた瞬間のスキル：札に書いてある順（左から）に1つずつ働く（威圧・封印）
   let flipped=[];
   for(const k of q){
     if(k==="awe"||k==="seal") for(const [t] of adj(cell)){ const tc=G.b[t]; if(!tc) continue;
@@ -146,7 +146,7 @@ function play(G,side,hi,cell,ev,real){
   }
   // 置いた札の勝負
   flipped=flipped.concat(fight(G,cell,side,ev,1,null));
-  // 号令：置いた札の勝負のあと、となりの味方が、もう一度勝負する（その味方自身の、勝負のくせで。この手で取ったばかりの札は動かない）
+  // 号令：置いた札の勝負のあと、となりの味方が、もう一度勝負する（その味方自身の、勝負のスキルで。この手で取ったばかりの札は動かない）
   if(q.includes("cheer")&&G.b[cell].o===side) adj(cell).forEach(([t])=>{ const tc=G.b[t]; if(tc&&tc.o===side&&!flipped.includes(t)) flipped=flipped.concat(fight(G,t,side,ev,3,"cheer")); });
   // 仇討ち：味方の札が取られたら、取られた側の「仇討ち」の札が、もう一度勝負する（1手に1回。仕返しへの仕返しは起きない）
   if(flipped.length) G.b.forEach((c,t)=>{ if(c&&c.o!==side&&has(c,"avenge")) fight(G,t,c.o,ev,4,"avenge"); });

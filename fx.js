@@ -1,7 +1,7 @@
 "use strict";
 // ===== 札の勝負の演出（ゲームの中の札勝負と、友だち対戦で共通） =====
 // 決まり（rules.js）が残した「起きたこと」と、その時の盤の写しを、ひと場面ずつ見せる。
-//   置く → 置いたときのくせ → 向かい合う2枚が浮いて、比べる数字が光る → 負けた札がひっくり返る → 連鎖 …
+//   置く → 置いたときのスキル → 向かい合う2枚が浮いて、比べる数字が光る → 負けた札がひっくり返る → 連鎖 …
 // FX.run(ev, render, done)
 //   render(board) … その盤で画面を描き直し、盤の入れ物（9つの .cell を持つ）を返す
 (function(){
@@ -43,10 +43,10 @@ function style(){ if(css) return; css=true; const s=document.createElement("styl
 @keyframes fxban{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 `; document.head.appendChild(s); }
 const SE=n=>{ try{ if(window.FX_SND) window.FX_SND(n); }catch(_){} };   // 音（友だち対戦のページだけ鳴る。無ければ何もしない）
-const QS=(then)=>{ SE("chain"); if(then==="flip") setTimeout(()=>SE(then),110); };   // くせが発動したら、どのくせも同じ音（数字の上がる・下がる音は鳴らさない）   // くせが発動したら、どのくせも同じ音。数字が動くときは、すぐあとに上がる・下がる音
+const QS=(then)=>{ SE("chain"); if(then==="flip") setTimeout(()=>SE(then),110); };   // スキルが発動したら、どのスキルも同じ音（数字の上がる・下がる音は鳴らさない）   // スキルが発動したら、どのスキルも同じ音。数字が動くときは、すぐあとに上がる・下がる音
 const card=(bd,i)=>{ const c=bd&&bd.querySelectorAll(".cell")[i]; return c&&c.querySelector(".card"); };
 function lab(bd,i,txt,cls){ const c=bd.querySelectorAll(".cell")[i]; if(!c||!txt) return; const e=document.createElement("div"); e.className="fxlab"+(cls?" "+cls:""); e.textContent=txt; c.appendChild(e); }
-// 数字が上がった／下がった：その数字を一瞬 緑／赤 に光らせて白に戻し、横に↑↓を出して消す（くせの名前には数字を付けない）
+// 数字が上がった／下がった：その数字を一瞬 緑／赤 に光らせて白に戻し、横に↑↓を出して消す（スキルの名前には数字を付けない）
 function bumpN(n,k,dir){ if(!n) return; n.classList.remove("nup","ndn"); void n.offsetWidth; n.classList.add(dir>0?"nup":"ndn");
   n.querySelectorAll(".fxb").forEach(x=>x.remove()); const a=document.createElement("i"); a.className="fxar fxb k"+k+" "+(dir>0?"up":"dn"); a.textContent=dir>0?"↑":"↓"; n.appendChild(a); }
 function bump(bd,i,dir,ks){ const c=card(bd,i); if(!c) return; const ns=c.querySelectorAll(".n"); (ks||[0,1,2,3]).forEach(k=>bumpN(ns[k],k,dir)); }
@@ -67,7 +67,7 @@ function cmp(bd,a,b,html){ const ca=bd.querySelectorAll(".cell")[a], cb=bd.query
 function wardDiff(bd,a,b,skip){ if(!a||!b||typeof wb!=="function") return; const A={b:a}, B={b:b}, named=new Set();
   b.forEach((c,i)=>{ if(!c||(i===skip&&!a[i])) return; const nw=wb(B,i,c.o), ow=a[i]&&a[i].cid===c.cid?wb(A,i,a[i].o):0; if(nw===ow) return;
     bump(bd,i,nw>ow?1:-1); if(nw>ow) adj(i).forEach(([t])=>{ const w=b[t]; if(w&&w.o===c.o&&has(w,"ward")&&!named.has(t)){ named.add(t); lab(bd,t,QN("ward")); } }); }); }
-function bonusText(info){ // 置いたときに出たくせの名前だけ（上がった分は数字の↑で見せる）
+function bonusText(info){ // 置いたときに出たスキルの名前だけ（上がった分は数字の↑で見せる）
   return (info||[]).map(([k])=>k==="turn"?"回転":QN(k)).join("　"); }
 
 window.FX={ css:style, bumpN, run(ev,render,done,pre0){
@@ -81,7 +81,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
     beats.push({snap:put.snap,wait:shown.length?750:360,go(bd){ SE("put"); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }
       if(shown.length){ setTimeout(()=>QS("up"),120); lab(bd,put.cell,bonusText([shown[0]])); if(shown[0][0]!=="turn") bump(bd,put.cell,1); } }});
     shown.slice(1).forEach(sh=>beats.push({snap:put.snap,wait:700,go(bd){ QS("up"); const c=card(bd,put.cell); if(c) c.classList.add("fxglow"); lab(bd,put.cell,bonusText([sh])); if(sh[0]!=="turn") bump(bd,put.cell,1); }})); }
-  // 置いたときのくせ（励まし・威圧・封印）
+  // 置いたときのスキル（励まし・威圧・封印）
   const on=ev.filter(e=>e.lv===1&&(e.t==="buff"||e.t==="debuff"||e.t==="seal"));
   [...new Set(on.map(e=>e.q))].forEach(qk=>{ const g=on.filter(e=>e.q===qk);
     beats.push({snap:g[g.length-1].snap,wait:750,go(bd){ QS(qk==="seal"?null:g[0].t==="buff"?"up":"down"); const src=g[0].from; const c=card(bd,src); if(c) c.classList.add("fxglow"); lab(bd,src,QN(qk));
@@ -107,7 +107,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
     const outs=all.filter(e=>e.t!=="duel"&&e.t!=="miss");
     const flips=outs.filter(e=>e.t==="flip").map(e=>e.cell), guards=outs.filter(e=>e.t==="guard");
     const s0=(duels[0]||miss[0]).snap, base=Math.floor(lv);
-    // くせの名前は、そのくせを持つ札の上に出す（号令＝置いた札、仇討ち＝仕返しする札、連鎖・王威＝その連鎖のもとの札。連鎖・王威は最初の追い討ちのときだけ）
+    // スキルの名前は、そのスキルを持つ札の上に出す（号令＝置いた札、仇討ち＝仕返しする札、連鎖・王威＝その連鎖のもとの札。連鎖・王威は最初の追い討ちのときだけ）
     const labs=[];
     if(lv!==base){ if(duels.length) [...new Set(duels.map(d=>d.src))].forEach(sc=>{ const k=sc+":"+base; if(chainShown.has(k)) return; chainShown.add(k); const q=(s0[sc]&&s0[sc].q)||[]; labs.push([sc,q.includes("king")?"king":"chain"]); }); }
     else if(base===3&&!cheerShown&&put){ labs.push([put.cell,"cheer"]); cheerShown=true; }

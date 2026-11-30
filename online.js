@@ -4,7 +4,6 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
-const KIND_NM={"魔物":"魔物の札","色違い":"色違いの札","光る":"色違いの札","人物":"人物の札","限定":"限定の札"};
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
 const ME_ID=Math.random().toString(36).slice(2,10);
@@ -17,11 +16,11 @@ const N=v=>v>=10?`<span style="letter-spacing:-.08em">${v}</span>`:String(v); //
 function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
 function screen(){ $app.innerHTML=""; const s=el("div","screen"); $app.appendChild(s); return s; }
 function toast(t){ const e=el("div","toast"); e.textContent=t; (document.querySelector(".screen")||document.body).appendChild(e); setTimeout(()=>e.remove(),1300); }
-function desc(cid){ // 札をタップしたときの説明：名前と、くせ（名前の色を変えて、言葉で）
+function desc(cid){ // 札をタップしたときの説明：名前と、スキル（名前の色を変えて、言葉で）
   const c=CARDS[cid];
-  return `<div style="font-weight:700;font-size:14px">${c.nm}</div>`+(c.q?c.q.map(k=>`<div style="font-size:13px;line-height:1.45"><span style="color:var(--gold);font-weight:700">${QK[k].nm}</span>　${QK[k].ds}</div>`).join(""):`<div style="font-size:13px;color:var(--sub)">くせなし</div>`);
+  return `<div style="font-weight:700;font-size:14px">${c.nm}</div>`+(c.q?c.q.map(k=>`<div style="font-size:13px;line-height:1.45"><span style="color:var(--gold);font-weight:700">${QK[k].nm}</span>　${QK[k].ds}</div>`).join(""):`<div style="font-size:13px;color:var(--sub)">スキルなし</div>`);
 }
-const QF=(w,q)=>{ const t=q.map(k=>QK[k].nm).join("・"); return Math.max(8,Math.min(Math.round(w*0.14),Math.floor(w*0.94/t.length))); };   // くせの字の大きさ（2つでも1行に横並び）
+const QF=(w,q)=>{ const t=q.map(k=>QK[k].nm).join("・"); return Math.max(8,Math.min(Math.round(w*0.14),Math.floor(w*0.94/t.length))); };   // スキルの字の大きさ（2つでも1行に横並び）
 function cardEl(cid,owner,w,h,o={}){
   const c=CARDS[cid], d=document.createElement("div");
   d.className="card "+owner; d.style.width=w+"px"; d.style.height=h+"px";
@@ -82,8 +81,8 @@ function whyDim(k,st){
   if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
-// 札をタップ（長押し）したときの説明：くせごとに「いつ働くか（色の札）・名前」→ 起きること（1行）→ 細かい決まり（小さく）
-// 文はすべて cards-data.js の QK・QTM から（ルール説明のくせの一覧も同じところから作る）
+// 札をタップ（長押し）したときの説明：スキルごとに「いつ働くか（色の札）・名前」→ 起きること（1行）→ 細かい決まり（小さく）
+// 文はすべて cards-data.js の QK・QTM から（ルール説明のスキルの一覧も同じところから作る）
 function detail(cid,st){
   SND.se("tap"); st=st||{dim:[],sealed:false,wait:[]};
   const c=CARDS[cid], v=el("div","veil"); v.style.zIndex=40;
@@ -96,8 +95,8 @@ function detail(cid,st){
     const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
     return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span><span class="qxn">${x.nm}</span></div>`
       +`<div class="qxd">${x.ds}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
-  const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">くせなし</div>`;
-  q.innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:4px;text-align:center">${KIND_NM[c.k]||""}</div>`+body
+  const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">スキルなし</div>`;
+  q.innerHTML=body
     +(all?`<div class="qxf">「全部」＝この札の4つの数字すべて（ほかの札のときは、だれのかを書く）</div>`:"");
   v.appendChild(q); v.onclick=()=>v.remove(); (document.querySelector(".screen")||document.body).appendChild(v);
 }
@@ -224,16 +223,16 @@ function startGame(){ // 部屋を作った人が、そろえた乱数の種と�
 
 // ---------- 名前を暗くする決まり（修正版） ----------
 // 明るい＝まだ出番がある。暗い＝この先なにが起きても二度と働かない、と今の盤と札から言い切れる。
-// 暗くする理由は2つだけ：①役目が終わった（一度きりのくせが働き終わった）②条件が二度とそろわない（マスは埋まる一方なので、空きマスで決まる条件だけ）
+// 暗くする理由は2つだけ：①役目が終わった（一度きりのスキルが働き終わった）②条件が二度とそろわない（マスは埋まる一方なので、空きマスで決まる条件だけ）
 // 暗くしない：札の色・数字・点差しだいで戻りうるもの／いつも働いているもの／「試合がもうすぐ終わる」だけが理由のもの
-// 暗くするのは働き終わった直後。置いたときのくせは、置いた手の演出が全部終わってから（号令・威圧・封印が、暗い名前のまま働かないように）
+// 暗くするのは働き終わった直後。置いたときのスキルは、置いた手の演出が全部終わってから（号令・威圧・封印が、暗い名前のまま働かないように）
 const ONPUT=["corner","center","edge","lone","pack","early","late","under","rage","cheer","awe","gamble","seal","turn"];
 const FULLFIGHT=["diag","chain","drain"];   // その札の「勝負」（置いたとき・号令・仇討ち）でしか働かない。追い討ちでは働かない
 let ANIM=null;   // 演出の途中：{cell:置いたマス, pre:置く前の盤}
 function outward(cell,i){ const y=Math.floor(cell/3), x=cell%3; return (i===0&&y===0)||(i===1&&x===2)||(i===2&&y===2)||(i===3&&x===0); }   // その辺が盤の外を向いているか
 function spent(c,cell,G){
   const q=CARDS[c.cid].q||[];
-  if(ANIM&&ANIM.cell===cell) return q.filter(k=>(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined));   // 置いたばかり：その手が終わるまでは、使った一度きりのくせだけ
+  if(ANIM&&ANIM.cell===cell) return q.filter(k=>(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined));   // 置いたばかり：その手が終わるまでは、使った一度きりのスキルだけ
   const B=ANIM?ANIM.pre:G.b, shut=adj(cell).every(([t])=>B[t]);   // 上下左右が全部埋まった＝号令を出す札を、となりに置けない（演出の途中は、置く前の盤で見る）
   return q.filter(k=>ONPUT.includes(k)
     ||(FULLFIGHT.includes(k)&&shut&&!has(c,"avenge"))
@@ -242,7 +241,7 @@ function spent(c,cell,G){
 }
 // 執念で戻る途中（取られて、次の番に戻る）
 function waiting(c){ return c.rv&&c.rb!==undefined?["revive"]:[]; }
-// 手札で、条件が二度とそろわないくせ（真ん中・角取り・縁取り・先駆け）
+// 手札で、条件が二度とそろわないスキル（真ん中・角取り・縁取り・先駆け）
 function handDim(cid,G,me){
   const q=CARDS[cid].q||[], d=[]; if(M&&M.jk&&!M.jk.done) return d;
   const placed=G.h[me].filter(x=>!x).length, next=R.first===me?2*placed:2*placed+1;   // 自分が次に置くとき、盤にある札の数
@@ -683,7 +682,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
 const EVNM={chainx:"連鎖！",combo:"合計！",seal:"封印",curse:"祟り！",spite:"道連れ！",back:"執念で戻った！",grow:"成長",turn:"回転",debuff:"威圧"};
 function animate(ev,done,pre){
   window.FX_ME=R?R.side:0;   // 演出で「自分の札」を見分けるため // 起きたことを、ひと場面ずつ見せる（fx.js）
-  const put=ev.find(e=>e.t==="put"); ANIM=put&&pre?{cell:put.cell,pre}:null;   // 修正版：この手の演出が終わるまで、置いた札の「置いたときのくせ」は明るいまま
+  const put=ev.find(e=>e.t==="put"); ANIM=put&&pre?{cell:put.cell,pre}:null;   // 修正版：この手の演出が終わるまで、置いた札の「置いたときのスキル」は明るいまま
   FX.run(ev,b=>{ drawMatch(null,b); return document.querySelector(".board"); },()=>{ ANIM=null; drawMatch(); done(); },pre);
 }
 // 自分の番：置いた札と場所を知らせてから、盤に置く（相手の端末でも、同じ順に同じことが起きる）
