@@ -324,6 +324,33 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .tgrid i.B{background:linear-gradient(160deg,#5b8fd6,#2c4f86)}.tgrid i.R{background:linear-gradient(160deg,#d86a66,#7c2c33)}
 .tcnt{font-size:14px;color:var(--sub)}.tcnt b{font-family:"Avenir Next",system-ui,sans-serif;font-size:22px;margin:0 4px}.tcnt .B{color:var(--meL)}.tcnt .R{color:var(--opL)}
 </style>
+<style>
+/* ロビー：入口の「オンライン 〇人」と、誘い合いの画面 */
+.lbpill{font-size:13px;padding:5px 14px;border-radius:999px;border-color:#5a4636;color:var(--sub);background:linear-gradient(#2a2128,#1e181f);display:flex;align-items:center;gap:7px;margin-top:-6px}
+.lbpill b{font-family:"Avenir Next",system-ui,sans-serif;font-size:16px;color:var(--text);margin:0 1px}
+.lbpill.on{border-color:#5fbf7a;color:#d8f0dc}
+.lbdot{width:8px;height:8px;border-radius:50%;background:#6a6170;display:inline-block}
+.lbpill.on .lbdot{background:#5fdc85;box-shadow:0 0 6px #5fdc85;animation:lbblink 1.6s ease-in-out infinite}
+@keyframes lbblink{50%{opacity:.45}}
+.lbv{position:fixed;z-index:45}.lbv.got{z-index:60}   /* 画面の外（body）に置く：CPUの手で画面が描き直されても消えない */
+.lbpill.sm{font-size:11px;padding:3px 9px;margin:0;gap:5px}.lbpill.sm b{font-size:13px}.lbpill.sm .lbdot{width:7px;height:7px}
+.vsmid{position:relative}.lbpill.side{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+.lbcpu{display:block;font-size:11px;font-weight:400;color:var(--sub);margin-top:1px}
+.lbnote{position:fixed;left:50%;top:calc(var(--padt,0px) + 58px);transform:translateX(-50%);z-index:55;pointer-events:none;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px;color:#d8f0dc;background:#14231acc;border:1px solid #5fbf7a;border-radius:999px;padding:6px 14px;box-shadow:0 4px 14px #0008;animation:lbnote 3.2s ease-out forwards}
+.lbnote .lbdot{background:#5fdc85;box-shadow:0 0 6px #5fdc85}
+@keyframes lbnote{0%{opacity:0;transform:translate(-50%,-8px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.lbbox{width:min(300px,86vw);padding:18px 16px 16px;border-radius:12px;background:linear-gradient(#2c2331,#1a151f);box-shadow:0 0 0 1.5px #c79a52 inset,0 12px 32px #000;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lbt{font-size:17px;font-weight:700;color:var(--gold);letter-spacing:.08em;text-align:center;line-height:1.5}
+.lbt.big2{font-size:24px}
+.lbrow{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#ffffff0a;border:1px solid #ffffff14;color:var(--text);font:inherit;text-align:left}
+.lbrow.me{appearance:none;background:#3d6fb326;border-color:#7fb0ef55}
+.lbnm{font-size:17px;font-weight:700;flex:1}
+.lbtag{font-size:11px;color:var(--meL)}
+.lbch{font-size:11px;color:var(--sub);border:1px solid #ffffff2a;border-radius:999px;padding:2px 8px}
+.lbgo{padding:6px 16px;font-size:15px}
+.lbnone{font-size:13px;color:var(--sub);text-align:center;line-height:1.6;padding:6px 0}
+@media (max-height:620px){.lobby{gap:12px}}   /* 背の低いスマホ：「オンライン」が増えた分、すき間をつめて、上の「はじめての方」と重ならないように */
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -331,6 +358,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k7"></script>
 <script src="sound.js?v=12"></script>
 <script src="fx.js?v=21k5"></script>
-<script src="online.js?v=43k6"></script>
+<script src="online.js?v=44a3"></script>
 </body>
 </html>
