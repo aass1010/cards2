@@ -376,6 +376,8 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .lbnm{font-size:17px;font-weight:700;flex:1}
 .lbtag{font-size:11px;color:var(--meL)}
 .lbch{font-size:11px;color:var(--sub);border:1px solid #ffffff2a;border-radius:999px;padding:2px 8px}
+button.lbch{appearance:none;background:none;font-family:var(--ui);line-height:1.4;cursor:pointer;position:relative;flex:none}button.lbch:active{transform:scale(.95)}button.lbch::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}   /* 一覧の「名前を変える」：押せるのはこの小さなボタンだけ（指で押せる広さは44） */
+.lbv.list{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 8vh);overflow-y:auto}   /* 一覧は上にそろえる：人が出入りしても、行の位置がずれない */
 .lbgo{padding:6px 16px;font-size:15px}
 .lbnone{font-size:13px;color:var(--sub);text-align:center;line-height:1.6;padding:6px 0}
 @media (max-height:620px){.lobby{gap:12px}}
@@ -550,6 +552,6 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <script src="sound.js?v=14"></script>
 <script src="fx.js?v=21k6"></script>
 <script src="stage.js?v=10"></script>
-<script src="online.js?v=50u4"></script>
+<script src="online.js?v=50u7"></script>
 </body>
 </html>
