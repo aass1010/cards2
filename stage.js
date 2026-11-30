@@ -1,6 +1,7 @@
 // ホームの小さな勝負の場面：左（青）と右（赤）の人が、9マスの盤に札を置いていく
 // ・本物の勝負を見せるのではなく、「こうやって遊ぶ」が分かるように、決めておいた型（4つ）を順に見せる
-// ・札の数字は、全部の辺にうすく出し、勝負が起きる辺だけ明るくする。勝負の見せ方は対戦と同じ（浮く → 勝つ数字が金に光る → 負けた札がひっくり返る）
+// ・札には数字を出さず、シンプルなモンスターの絵だけ。勝負は「2枚が浮く → 負けた札がひっくり返る」、取れないときは置いた札が小さく揺れる
+// ・文字は出さない。3枚以上取ったときは取った札がその色で光り、大逆転では盤のふちが光って、勝った人が3回跳ぶ
 // ・決着したら、勝った人は万歳でジャンプ、負けた人はしゃがんで落ちこむ。盤が横にすべって、次の型（でたらめ）へ
 // ・人の絵：img/home/home_blue.png・home_red.png（1コマ48×60、6コマ横ならび）があればそれを使い、なければ仮の絵
 //   コマ：0 正面で立つ／1 横向きで札を構える／2 横向きで札を置く／3 ひざを曲げてためる／4 空中で万歳／5 しゃがんでうつむく
@@ -26,6 +27,7 @@ const PAT=[
   { nm:"大逆転", pre:[[0,"b"],[2,"b"],[3,"r"],[5,"r"],[6,"r"],[7,"r"],[8,"b"]],
     s:[ {p:"b",c:4,f:[[3,6,2],[5,7,3],[7,8,4]]}, {p:"r",c:1,big:true,f:[[0,9,2],[2,8,3],[4,9,5]]} ] },
 ];
+const MON=['m001','m003','m007','m009','m011','m025','m026','m028','m053','m082','m086','m093'];   // 札の絵（シンプルなモンスター）
 const CSS=`
 .hmstage{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .hst{display:flex;align-items:flex-end;justify-content:center;position:relative}
@@ -38,7 +40,7 @@ const CSS=`
 /* やさしい札：角を丸く、色はやわらかく、うすい模様（札の裏と同じひし形） */
 .hc{position:absolute;inset:1px;border-radius:8px;border:2px solid #ffffff55;transition:transform .16s ease-out,box-shadow .16s;box-shadow:0 2px 0 #0005}
 .hc .fc{position:absolute;inset:0;border-radius:6px;overflow:hidden}
-.hc .fc::before{content:"";position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #ffffff2e;border-radius:3px}
+.hc .fc img{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0004)}
 .hc .fc::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(#ffffff2a,#fff0)}
 .hc.b .fc{background:linear-gradient(165deg,#86b0e6,#4d78b8)}.hc.r .fc{background:linear-gradient(165deg,#ec9a92,#b9605f)}
 .hc.drop{animation:hcdrop .26s ease-out}
@@ -47,6 +49,8 @@ const CSS=`
 .hc.fo{animation:hcfo .15s ease-in forwards}.hc.fi{animation:hcfi .17s ease-out}
 @keyframes hcfo{to{transform:rotateY(90deg)}}@keyframes hcfi{from{transform:rotateY(90deg)}}
 .hc.shk{animation:hcshk .3s}
+.hc.glw.b{box-shadow:0 0 0 2px #bfe0ff,0 0 16px 4px #7fb0ef}.hc.glw.r{box-shadow:0 0 0 2px #ffd0c8,0 0 16px 4px #f08a7e}
+.hsb{transition:box-shadow .4s}.hsb.glw.b{box-shadow:0 0 0 2px #7fb0ef inset,0 0 26px 6px #7fb0ef88}.hsb.glw.r{box-shadow:0 0 0 2px #f08a7e inset,0 0 26px 6px #f08a7e88}
 @keyframes hcshk{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
 .hn{position:absolute;font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;color:#fff;line-height:1;text-shadow:0 1px 0 #2a2030,1px 0 0 #2a2030,-1px 0 0 #2a2030,0 -1px 0 #2a2030;transition:transform .16s,color .15s;z-index:1}
 .hn.pop{animation:hnpop .22s ease-out}
@@ -118,11 +122,16 @@ function mount(host){
   board=newBoard(); st.appendChild(L); st.appendChild(board); st.appendChild(R);
   const P2={b:L,r:R}, own=[];
   // 数字の出し方：duel＝勝負する辺だけ／all＝全部の辺／faint＝全部の辺をうすく出し、勝負する辺だけ明るく
-  const MODE=window.STAGE_NUM||"faint"; let NV=[];
+  const MODE=window.STAGE_NUM||"none"; let NV=[];
+  let ART=[];
+  function sceneArt(){ const pool=MON.slice(); ART=[]; for(let c=0;c<9;c++){ if(!pool.length) pool.push(...MON); ART.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); } }
+  function art(fc,c){ const id=ART[c], C=typeof CARDS!=="undefined"&&CARDS[id], wh=C&&typeof IMG!=="undefined"&&IMG[C.im]; if(!wh) return;   // CARDS・IMG は cards-data.js の const（window には付かない）
+    const DPR=window.devicePixelRatio||1, k=Math.max(1,Math.floor(Math.min(cw*0.78/wh[0],ch*0.62/wh[1])*DPR))/DPR;   // 画面の点に合う倍率で
+    const im=new Image(); im.src=`img/c/${C.im}.png`; im.style.width=wh[0]*k+"px"; im.style.height=wh[1]*k+"px"; im.alt=""; fc.appendChild(im); }
   function sceneNums(pt){ NV=[]; for(let c=0;c<9;c++) NV.push([0,1,2,3].map(()=>2+Math.floor(Math.random()*7)));
     pt.s.forEach(x=>(x.f||[]).forEach(([t,a,d])=>{ const [ea,ed]=EDGE(x.c,t); NV[x.c][ea]=a; NV[t][ed]=d; })); }
-  function put(c,p,drop){ const k=E("hc "+p+(drop?" drop":"")); k.appendChild(E("fc")); cells[c].appendChild(k); own[c]=p;
-    if(MODE!=="duel") for(let e=0;e<4;e++){ const n=num(c,e,NV[c][e],true); n.classList.remove("pop"); if(MODE==="faint") n.classList.add("dim"); }
+  function put(c,p,drop){ const k=E("hc "+p+(drop?" drop":"")), fc=E("fc"); art(fc,c); k.appendChild(fc); cells[c].appendChild(k); own[c]=p;
+    if(MODE==="all"||MODE==="faint") for(let e=0;e<4;e++){ const n=num(c,e,NV[c][e],true); n.classList.remove("pop"); if(MODE==="faint") n.classList.add("dim"); }
     return k; }
   function num(c,edge,v,quiet){ const k=cells[c].querySelector(".hc"); if(!k) return null; let n=k.querySelector(`.hn.e${edge}`);
     if(!n){ n=E(`hn e${edge} pop`,String(v)); n.style.fontSize=fs+"px"; const mx=Math.round(cw*0.08), my=Math.round(ch*0.06);
@@ -136,30 +145,30 @@ function mount(host){
   function alive(){ return host.isConnected; }
   // 型を、青と赤を入れかえて使うとき
   const swap=(pt,sw)=>!sw?pt:{nm:pt.nm,pre:pt.pre.map(([c,p])=>[c,p==="b"?"r":"b"]),s:pt.s.map(x=>({...x,p:x.p==="b"?"r":"b"}))};
-  function setPre(pt){ for(let i=0;i<9;i++) own[i]=null; sceneNums(pt); pt.pre.forEach(([c,p])=>put(c,p,false)); }
+  function setPre(pt){ for(let i=0;i<9;i++) own[i]=null; sceneNums(pt); sceneArt(); pt.pre.forEach(([c,p])=>put(c,p,false)); }
   async function play(pt){
     for(const s of pt.s){
       if(!alive()) return false;
       const me=P2[s.p];
       me.pose(1); await wait(380); if(!alive()) return false;
       me.pose(2); const k=put(s.c,s.p,true);
-      (s.f||[]).forEach(([t,a])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a); });   // 置いた札の、勝負する辺の数字
+      if(MODE!=="none") (s.f||[]).forEach(([t,a])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a); });   // 置いた札の、勝負する辺の数字
       await wait(320); me.pose(0); k.classList.remove("drop");
       if(s.f){
         await wait(240); if(!alive()) return false;
         const wins=s.f.filter(([,a,d])=>a>d), miss=s.f.filter(([,a,d])=>a<=d);
-        s.f.forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(t,ed,d); });   // 相手の札の、向かい合う辺の数字（ここで初めて出る）
+        if(MODE!=="none") s.f.forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(t,ed,d); });   // 相手の札の、向かい合う辺の数字（ここで初めて出る）
         if(wins.length){ k.classList.add("lift"); wins.forEach(([t])=>cells[t].querySelector(".hc").classList.add("lift")); }
         await wait(260);
-        wins.forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(s.c,ea,a).classList.add("hit"); num(t,ed,d).classList.add("lose"); });
-        miss.forEach(([t,a,d])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a).classList.add("miss"); });
+        if(MODE!=="none"){ wins.forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(s.c,ea,a).classList.add("hit"); num(t,ed,d).classList.add("lose"); });
+          miss.forEach(([t,a,d])=>{ const [ea]=EDGE(s.c,t); num(s.c,ea,a).classList.add("miss"); }); }
         if(miss.length&&!wins.length) k.classList.add("shk");
         await wait(560); if(!alive()) return false;
         await Promise.all(wins.map(([t])=>flip(t,s.p)));
         k.classList.remove("lift","shk");
         cells.forEach(c=>c.querySelectorAll(".hn").forEach(n=>{ n.classList.remove("hit","lose","miss","pop"); if(MODE==="faint") n.classList.add("dim"); }));   // うすく出す形では、勝負が終わったら、またうすく
-        if(wins.length>=3){ big(`${wins.length}枚取り！`,s.p,Bw*0.17); await wait(900); }
-        if(s.big){ await wait(150); big("大逆転！",s.p,Bw*0.24,"big"); await wait(1200); }
+        if(wins.length>=3){ const ks=[k,...wins.map(([t])=>cells[t].querySelector(".hc"))]; ks.forEach(x=>x.classList.add("glw")); await wait(800); ks.forEach(x=>x.classList.remove("glw")); }   // 3枚以上：取った札が、その色で光る
+        if(s.big){ board.classList.add("glw",s.p); await wait(900); }   // 大逆転：盤のふちが光る（決着の終わりまで）
       }
       await wait(380);
     }
@@ -168,16 +177,17 @@ function mount(host){
     const win=nb>nr?L:R, lose=nb>nr?R:L;
     lose.pose(5); lose.classList.add("sad");
     const sp=E("spk","<i></i><i></i><i></i>"); win.appendChild(sp); setTimeout(()=>sp.remove(),1800);   // 勝った人のまわりに、小さな金の星
-    for(let j=0;j<2;j++){ win.pose(3); await wait(150); win.pose(4); await win.hop(Math.round(ph*0.2)); }
+    const hops=pt.s.some(x=>x.big)?3:2;   // 大逆転は、3回跳ぶ
+    for(let j=0;j<hops;j++){ win.pose(3); await wait(150); win.pose(4); await win.hop(Math.round(ph*0.2)); }
     win.pose(4); await wait(700); if(!alive()) return false;
-    win.pose(0); lose.pose(0); lose.classList.remove("sad");
+    win.pose(0); lose.pose(0); lose.classList.remove("sad"); board.classList.remove("glw","b","r");
     return true;
   }
   // 人をさわると、ぴょんと跳ねる（勝負の決着中はのぞく）
   [L,R].forEach(p=>p.addEventListener("pointerdown",async()=>{ if(p.classList.contains("sad")||p.k===4||p.k===5||p.hopping) return; p.hopping=true; const k0=p.k; p.pose(3); await wait(90); p.pose(4); await p.hop(Math.round(ph*0.14)); p.pose(k0===1||k0===2?0:k0); p.hopping=false; }));
   const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(still){ // 動かさない：3枚取りの型の終わりの形だけ
-    const pt=PAT[3]; setPre(pt); pt.s.forEach(s=>{ put(s.c,s.p,false); (s.f||[]).forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); num(s.c,ea,a); num(t,ed,d); if(a>d){ const kk=cells[t].querySelector(".hc"); kk.classList.remove("r","b"); kk.classList.add(s.p); } }); });
+    const pt=PAT[3]; setPre(pt); pt.s.forEach(s=>{ put(s.c,s.p,false); (s.f||[]).forEach(([t,a,d])=>{ const [ea,ed]=EDGE(s.c,t); if(MODE!=="none"){ num(s.c,ea,a); num(t,ed,d); } if(a>d){ const kk=cells[t].querySelector(".hc"); kk.classList.remove("r","b"); kk.classList.add(s.p); } }); });
     cells.forEach(c=>c.querySelectorAll(".hn").forEach(n=>n.classList.remove("pop"))); return; }
   (async()=>{
     let last=-1, first=true, nth=0;
