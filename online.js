@@ -776,10 +776,10 @@ function dims(){
   return {cw:Math.floor(cw),ch:Math.floor(ch)};
 }
 function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤）
-  const s=screen(), G=bo?{b:bo,h:M.G.h,lost:M.G.lost}:M.G, D=dims(), me=R.side, op=1-me;
+  const s=screen(); s.classList.add("match"); const G=bo?{b:bo,h:M.G.h,lost:M.G.lost}:M.G, D=dims(), me=R.side, op=1-me;
   const top=el("div","score opbar"); top.appendChild(el("div","opn",`<span style="font-size:14px">${R.spec?M.nm[1]:R.cpu?"CPU（"+CPU_LV[R.lv]+"）":opName()}</span>`+(!R.spec&&wCount()?`<span class="wcnt">観戦 ${wCount()}人</span>`:""))); top.appendChild(el("div","",`<b style="color:var(--opL)">${score(G,op)}</b>`)); s.appendChild(top);
-  const or=el("div","row"); or.style.minHeight="70px";
-  G.h[op].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:50px;height:65px"; or.appendChild(e); return; } or.appendChild(R.spec?cardEl(cid,"op",50,65):backEl(50,65)); });   // 観戦：相手の手札も表で
+  const or=el("div","row"); or.style.minHeight="88px";   // 相手の手札も、自分の手札と同じ大きさ（観戦する人から見て、つり合うように）
+  G.h[op].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; or.appendChild(e); return; } or.appendChild(R.spec?cardEl(cid,"op",64,84):backEl(64,84)); });   // 観戦：相手の手札も表で
   s.appendChild(or);
   const bd=el("div","frame board"); bd.style.gridTemplateColumns=`repeat(3,${D.cw}px)`;
   for(let i=0;i<9;i++){
@@ -790,7 +790,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
   }
   s.appendChild(bd);
   const tb=el("div","turnbar "+(M.turn===me?"me":"op"),R.spec?specTurn(G):M.turn<0?"":M.turn===me?"こちらの番":"相手の番"); if(!R.spec&&M.turn!==me&&M.turn>=0) tb.classList.add("dots3"); s.appendChild(tb);
-  const mr=el("div","row"); mr.style.minHeight="96px";
+  const mr=el("div","row"); mr.style.minHeight="88px";
   const canGo=()=>M&&M.G&&!M.busy&&!M.over&&M.turn===me;
   if(!bo){ const cur=(G.lost||[0,0])[me]; if(cur>(M.rageSeen||0)&&!M.rageT){ M.rageT=Date.now(); M.rageFrom=M.rageSeen||0; setTimeout(()=>{ if(M){ M.rageSeen=cur; M.rageT=0; } },1200); } }
   if(R.spec) G.h[me].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; mr.appendChild(e); return; } const c=cardEl(cid,"me",64,84,{dim:handDim(cid,G,me),hand:true}); c.onclick=()=>{ if(!EAT) detail(cid,c._st); }; mr.appendChild(c); });

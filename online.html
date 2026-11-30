@@ -130,7 +130,7 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .score{display:flex;align-items:center;justify-content:space-between;font-size:15px}
 .score b{font-family:"Avenir Next",system-ui,sans-serif;font-size:24px}
 .msg{min-height:22px;text-align:center;font-size:13px;color:var(--sub)}
-.veil{position:fixed;inset:0;background:#0b090fe6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20}
+.veil{position:fixed;inset:0;box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--padb,0px));background:#0b090fe6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20}
 .big{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:.1em}
 .toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:6px;font-size:15px;z-index:30;pointer-events:none;animation:fade 1.3s forwards}
 @keyframes fade{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
@@ -188,6 +188,7 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 @keyframes opout{to{transform:translateY(-60px) rotate(-12deg);opacity:0}}
 @keyframes opin{from{transform:translateY(-50px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 .turnbar{text-align:center;font-size:14px;min-height:20px}
+.screen.match{gap:4px}   /* 対戦の画面：すき間を少しつめて、相手の手札を自分と同じ大きさにした分をまかなう（盤の大きさは変えない） */
 .turnbar.me{color:var(--meL)} .turnbar.op{color:var(--opL)}
 .cell.hov{box-shadow:0 0 0 3px #ffe08a inset!important;background:#ffe08a2a!important}
 .card.drag{touch-action:none}
@@ -342,7 +343,7 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .lbpill.sm{font-size:11px;padding:3px 9px;margin:0;gap:5px}.lbpill.sm b{font-size:13px}.lbpill.sm .lbdot{width:7px;height:7px}
 .vsmid{position:relative}.lbpill.side{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
 .lbcpu{display:block;font-size:11px;font-weight:400;color:var(--sub);margin-top:1px}
-.lbnote{position:fixed;left:50%;top:calc(var(--padt,0px) + 58px);transform:translateX(-50%);z-index:55;pointer-events:none;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px;color:#d8f0dc;background:#14231acc;border:1px solid #5fbf7a;border-radius:999px;padding:6px 14px;box-shadow:0 4px 14px #0008;animation:lbnote 3.2s ease-out forwards}
+.lbnote{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:55;pointer-events:none;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px;color:#d8f0dc;background:#14231acc;border:1px solid #5fbf7a;border-radius:999px;padding:6px 14px;box-shadow:0 4px 14px #0008;animation:lbnote 3.2s ease-out forwards}
 .lbnote .lbdot{background:#5fdc85;box-shadow:0 0 6px #5fdc85}
 @keyframes lbnote{0%{opacity:0;transform:translate(-50%,-8px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .lbbox{width:min(300px,86vw);padding:18px 16px 16px;border-radius:12px;background:linear-gradient(#2c2331,#1a151f);box-shadow:0 0 0 1.5px #c79a52 inset,0 12px 32px #000;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -380,6 +381,6 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 <script src="rules.js?v=18k8"></script>
 <script src="sound.js?v=12"></script>
 <script src="fx.js?v=21k6"></script>
-<script src="online.js?v=46w2"></script>
+<script src="online.js?v=46w4"></script>
 </body>
 </html>
