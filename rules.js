@@ -33,7 +33,7 @@ function eff(cid,cell,G,side,real,info){
   return n;
 }
 // 守護：となりにいる「守護」の味方1枚ごとに＋1（盤にいる間ずっと。盤の数字の表示もこの数で出す）
-function wb(G,cell,o){ let v=0; for(const [t] of adj(cell)){ const w=G.b[t]; if(w&&w.o===o&&has(w,"ward")) v++; } return v; }
+function wb(G,cell,o){ let v=0; for(const [t] of adj(cell)){ const w=G.b[t]; if(w&&w.o===o&&has(w,"ward")&&!w.hold) v++; } return v; }   // hold：見せ方だけの印（置いた守護が、まだ働く前の場面。fx.js が場面の写しに付ける。勝負の盤には付かない）
 function val(G,cell,i){ const c=G.b[cell]; return c.n[i]+wb(G,cell,c.o); }
 function setc(G,t,o){ G.b[t]=o; }
 // 起きたことの記録。演出のために、その時の盤の写しを添える（ev が無いとき＝先読みでは、何もしない）
