@@ -19,7 +19,7 @@ const N=v=>v>=10?`<span style="letter-spacing:-.08em">${v}</span>`:String(v); //
 function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
 let SCR_KIND=null;   // 今の画面の種類（変わったときだけ、ふわっと出す。対戦中の描き直しでは動かさない）
 function screen(kind){ $app.innerHTML=""; const s=el("div","screen"); if(kind&&kind!==SCR_KIND) s.classList.add("enter"); if(kind) SCR_KIND=kind; $app.appendChild(s); return s; }
-function toast(t){ const e=el("div","toast"); e.textContent=t; (document.querySelector(".screen")||document.body).appendChild(e); setTimeout(()=>e.remove(),1300); }
+function toast(t,ms){ const e=el("div","toast"); e.textContent=t; if(ms) e.style.animationDuration=ms+"ms"; (document.querySelector(".screen")||document.body).appendChild(e); setTimeout(()=>e.remove(),ms||1300); }   // ms：長い文は、長めに出す
 function desc(cid){ // 札をタップしたときの説明：名前と、スキル（名前の色を変えて、言葉で）
   const c=CARDS[cid];
   return `<div style="font-weight:700;font-size:14px">${c.nm}</div>`+(c.q?c.q.map(k=>`<div style="font-size:13px;line-height:1.45"><span style="color:var(--gold);font-weight:700">${QK[k].nm}</span>　${QK[k].ds}</div>`).join(""):`<div style="font-size:13px;color:var(--sub)">スキルなし</div>`);
@@ -139,44 +139,66 @@ function deal5(){ const p=ALL.slice(), h=[]; for(let i=0;i<5;i++) h.push(p.splic
 let NET=null, SEQ=0;
 const SEEN=new Set();
 let NETW=0; function netWarn(){ if(Date.now()-NETW<20000) return; NETW=Date.now(); toast("つながりが悪い…"); }   // 20秒に1回まで
+// 通り道（ntfy.sh）の1日の回数の上限：同じ回線（Wi-Fi）から送れる知らせには、1日の上限がある。そこに来たら、わけを知らせる（5分に1回まで）
+const capNow=()=>Date.now()-CAPW<2000;   // たった今、上限の知らせを出した（ほかの「送れなかった」を重ねて出さない）
+let CAPW=0; function capWarn(force){ if(!force&&Date.now()-CAPW<300000) return;   // force：自分で押したこと（誘う・受ける）が送れなかったときは、毎回出す
+  CAPW=Date.now(); toast("きょうの通信の上限に来たみたい。Wi-Fiを切りかえると、直ることがあります",6000); }
 function connect(room,onMsg,since,quiet){
   const handle=m=>{ if(!m||m.r!==room||m.u===ME_ID) return; const k=m.u+":"+m.n; if(SEEN.has(k)) return; SEEN.add(k); onMsg(m); };
   const sinceMs=(x=>{ const g=/^(\d+)([smh])$/.exec(x||"15m"); return g?g[1]*({s:1e3,m:6e4,h:36e5}[g[2]]):9e5; })(since);
+  let closed=false, raw, shut;   // raw：1回だけ送る（届いたら resolve、だめなら reject。わけ："cap"＝1日の上限／429＝回数の決まり／そのほか）　shut：線を閉じる
   if(LOCAL){
     // 試す用（?local=1）：ntfy.sh と同じように、通り道に知らせを残す（localStorage）。つないだとき・画面に戻ったときに、取りこぼした分を受け取る。画面を見ていない（hidden）間は受け取らない
     const key="fuda2-log-"+room, rd=()=>{ try{ return JSON.parse(localStorage.getItem(key)||"[]"); }catch(_){ return []; } };
-    let closed=false; const from=Date.now()-sinceMs;
+    const from=Date.now()-sinceMs;
     const feed=e=>{ if(closed||document.hidden||!e||!e.m) return; handle(Object.assign({},e.m,{_t:e.t})); };
     const replay=()=>rd().filter(e=>e.t>=from).forEach(feed);
     const bc=new BroadcastChannel("fuda2-"+room); bc.onmessage=ev=>feed(ev.data);   // 修正版：元の版とは別の通り道（混ざらないように）
     setTimeout(replay,0); document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!closed) replay(); });
-    const send=m=>{ const e={t:Date.now(),m}; try{ const log=rd().filter(x=>e.t-x.t<36e5).slice(-400); log.push(e); localStorage.setItem(key,JSON.stringify(log)); }catch(_){} if(!closed&&!window.FUDA_NOSEND) bc.postMessage(e); return Promise.resolve(!window.FUDA_NOSEND); };   // FUDA_NOSEND：試すときだけ「送れない」を作る
-    return { send, sendSure:send, close:()=>{ closed=true; bc.close(); } };
+    raw=m=>{ if(window.FUDA_NOSEND) return Promise.reject(window.FUDA_NOSEND==="cap"?"cap":0);   // FUDA_NOSEND：試すときだけ「送れない」を作る（"cap" なら、1日の上限）
+      const e={t:Date.now(),m}; try{ const log=rd().filter(x=>e.t-x.t<36e5).slice(-400); log.push(e); localStorage.setItem(key,JSON.stringify(log)); }catch(_){} try{ bc.postMessage(e); }catch(_){} return Promise.resolve(); };
+    shut=()=>bc.close();
+  } else {
+    const topic="maoufuda2-"+room.toLowerCase(), base="https://ntfy.sh/"+topic;   // 修正版：元の版（maoufuda-）とは別の通り道。同じ合言葉でも、元の版の部屋にはつながらない
+    // つなぎ直しは1本だけ（前の線は必ず閉じる）。失敗が続くときは、間を倍ずつあける（1.5秒→最大60秒）。ntfy.sh の回数の決まりをこえないように
+    let es=null, last=since||"15m", tmr=null, wait=1500, alive=Date.now();
+    const open=()=>{ clearTimeout(tmr); tmr=null; if(closed) return; try{ if(es) es.close(); }catch(_){} alive=Date.now();
+      const me=es=new EventSource(`${base}/sse?since=${last}`);
+      me.onopen=()=>{ if(me===es){ wait=1500; alive=Date.now(); } };
+      me.addEventListener("keepalive",()=>{ if(me===es) alive=Date.now(); });   // ntfy.sh が45秒ごとに送ってくる「つながっているよ」
+      me.onmessage=e=>{ if(me!==es) return; wait=1500; alive=Date.now(); try{ const d=JSON.parse(e.data); if(d.event&&d.event!=="message") return; if(d.id) last=d.id; const mm=JSON.parse(d.message); if(mm&&d.time) mm._t=d.time*1000; handle(mm); }catch(_){} };   // _t：通り道に届いた時刻（相手がまだいるかを見るのに使う）
+      me.onerror=()=>{ if(me!==es) return; try{ me.close(); }catch(_){} if(!tmr&&!closed){ tmr=setTimeout(open,wait); wait=Math.min(wait*2,60000); } }; };
+    open();
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!closed) open(); }); // 画面に戻ったら、つなぎ直して取りこぼしを受ける（前の線を閉じてから）
+    addEventListener("online",()=>{ if(!closed) open(); });   // 電波が戻ったら、すぐつなぎ直す
+    // 見張り：100秒なにも来ない（知らせも「つながっているよ」も）＝線が合図なしで切れた。つなぎ直す（取りこぼした分は、続きから受け取れる）
+    const dog=setInterval(()=>{ if(!closed&&!document.hidden&&Date.now()-alive>100000) open(); },15000);
+    raw=m=>fetch(base,{method:"POST",body:JSON.stringify(m)}).then(r=>{ if(r.status===429) return r.json().catch(()=>null).then(j=>{ throw (j&&(j.code===42908||/daily|quota/i.test(j.error||"")))?"cap":429; }); if(!r.ok) throw 0; });
+    shut=()=>{ clearTimeout(tmr); clearInterval(dog); try{ if(es) es.close(); }catch(_){} };
   }
-  const topic="maoufuda2-"+room.toLowerCase(), base="https://ntfy.sh/"+topic;   // 修正版：元の版（maoufuda-）とは別の通り道。同じ合言葉でも、元の版の部屋にはつながらない
-  // つなぎ直しは1本だけ（前の線は必ず閉じる）。失敗が続くときは、間を倍ずつあける（1.5秒→最大60秒）。ntfy.sh の回数の決まりをこえないように
-  let es=null, last=since||"15m", closed=false, tmr=null, wait=1500;
-  const open=()=>{ clearTimeout(tmr); tmr=null; if(closed) return; try{ if(es) es.close(); }catch(_){}
-    const me=es=new EventSource(`${base}/sse?since=${last}`);
-    me.onopen=()=>{ if(me===es) wait=1500; };
-    me.onmessage=e=>{ if(me!==es) return; wait=1500; try{ const d=JSON.parse(e.data); if(d.event&&d.event!=="message") return; if(d.id) last=d.id; const mm=JSON.parse(d.message); if(mm&&d.time) mm._t=d.time*1000; handle(mm); }catch(_){} };   // _t：通り道に届いた時刻（相手がまだいるかを見るのに使う）
-    me.onerror=()=>{ if(me!==es) return; try{ me.close(); }catch(_){} if(!tmr&&!closed){ tmr=setTimeout(open,wait); wait=Math.min(wait*2,60000); } }; };
-  open();
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!closed) open(); }); // 画面に戻ったら、つなぎ直して取りこぼしを受ける（前の線を閉じてから）
-  // 送る：回数の決まり（429）にかかったら、長めに待ってから。ロビー・観戦（quiet）は1回だけやり直して、だめなら黙ってあきらめる（勝負の知らせだけ「つながりが悪い」と出す）
-  const send=(m,tries=0)=>fetch(base,{method:"POST",body:JSON.stringify(m)}).then(r=>{ if(r.status===429) throw 429; if(!r.ok) throw 0; }).catch(e=>{
-    if(tries<(quiet?1:4)) setTimeout(()=>send(m,tries+1),(e===429?6000:800)*(tries+1)); else if(!quiet) netWarn(); });
+  // 送る：だめなら送り直す。返すのは、最初の1回が届いたか
+  // ・勝負の知らせ（部屋の通り道。スタンプと呼びかけ以外）：届くまで、ずっと送り直す（間は0.8秒→最大15秒。電波が戻った・画面に戻ったら、すぐ）。置いた札が相手に届かないまま、勝負が止まらないように
+  // ・ロビー・観戦（quiet）・スタンプ・呼びかけ：1回だけやり直して、だめなら黙ってあきらめる
+  const pend=new Set();
+  const send=m=>new Promise(first=>{ const sure=!quiet&&m.t!=="stamp"&&m.t!=="hi", job={n:0,tmr:null};
+    job.go=()=>{ job.tmr=null; raw(m).then(()=>{ pend.delete(job); first(true); },e=>{ job.n++; first(false);
+      if(e==="cap"||(e===429&&job.n>=6)) capWarn();   // 回数の決まりが2分も続く＝1日の上限
+      if(closed||(!sure&&job.n>1)){ pend.delete(job); return; }
+      if(sure&&job.n>=4&&e!=="cap") netWarn();
+      pend.add(job); job.tmr=setTimeout(job.go,e==="cap"||job.n>20?60000:e===429?Math.min(6000*job.n,30000):Math.min(800*job.n,15000)); }); };   // 長く届かないときは、1分ごとに（通り道に負担をかけない）
+    job.go(); });
+  const kick=()=>{ if(closed) return; for(const j of [...pend]) if(j.tmr){ clearTimeout(j.tmr); j.go(); } };
+  addEventListener("online",kick); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) kick(); });
   // 確かに送る（お誘い・その返事）：3回までやり直して、届いたか（true）届かなかったか（false）を返す。届かなかったら、画面で知らせる
-  const sendSure=m=>new Promise(ok=>{ let k=0; const go=()=>fetch(base,{method:"POST",body:JSON.stringify(m)}).then(r=>{ if(r.status===429) throw 429; if(!r.ok) throw 0; ok(true); })
-    .catch(e=>{ if(++k<3) setTimeout(go,(e===429?3000:700)*k); else ok(false); }); go(); });
-  return { send, sendSure, close:()=>{ closed=true; clearTimeout(tmr); try{ if(es) es.close(); }catch(_){} } };
+  const sendSure=m=>new Promise(ok=>{ let k=0; const go=()=>raw(m).then(()=>ok(true),e=>{ if(e==="cap"){ capWarn(true); ok(false); } else if(++k<3) setTimeout(go,(e===429?3000:700)*k); else ok(false); }); go(); });
+  return { send, sendSure, close:()=>{ closed=true; for(const j of pend) clearTimeout(j.tmr); pend.clear(); shut(); } };
 }
-function post(t,extra={}){ if(!NET) return; const m={r:R.room,u:ME_ID,n:++SEQ,t,...extra}; NET.send(m); }
-// 記録：スマホがほかのアプリに切りかえた間に画面を読み直しても、同じ部屋の続きから戻れるように、今の様子を残す
-const SAVE="fudaOnline2", skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
+function post(t,extra={}){ if(!NET) return; const m={r:R.room,u:ME_ID,n:++SEQ,t,sd:R.side,id:MY_ID,...extra}; NET.send(m); }   // sd：どちらの側か（0＝作った人・1＝入った人）／id：スマホの番号
+// 記録：スマホがほかのアプリに切りかえた間に画面を読み直しても、同じ部屋の続きから戻れるように、今の様子を残す（FUDA_NS：試すときだけ。1つのブラウザで何人分も動かすとき、記録が混ざらないように分ける）
+const SAVE="fudaOnline2"+(window.FUDA_NS||""), skey=(room,host)=>SAVE+":"+room+":"+(host?"h":"g");
 function keep(){ lbSync(); try{ if(R&&(R.cpu||R.spec)) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
-  localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,opId:R.opId||null,
+  localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,opId:R.opId||null,opDev:R.opDev||null,
     m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over,rate:M.rate||null}:null,t:Date.now()})); }catch(_){} }
 function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
 
@@ -214,18 +236,27 @@ function newRoom(room,host,saved,inv){
   if(LB.inv){ lbPost("cancel",{to:LB.inv.to,room:LB.inv.room}); LB.inv=null; } if(LB.got){ lbPost("ans",{to:LB.got.u,ok:0,room:LB.got.room}); LB.got=null; } document.querySelectorAll(".lbv").forEach(v=>v.remove());
   wClose(); if(NET) NET.close();
   R={room,host,side:host?0:1,peer:false,game:0,again:[false,false],first:0,seed:0,inv:inv||null,opNm:null};   // inv：ロビーで誘い合った相手の名前（対戦中の上の名前に出す）
-  if(saved){ Object.assign(R,{peer:saved.peer,game:saved.game,seed:saved.seed,first:saved.first,again:saved.again||[false,false],opNm:saved.opNm||null,opId:okId(saved.opId)?saved.opId:null}); }
+  if(saved){ Object.assign(R,{peer:saved.peer,game:saved.game,seed:saved.seed,first:saved.first,again:saved.again||[false,false],opNm:saved.opNm||null,opId:okId(saved.opId)?saved.opId:null,opDev:okId(saved.opDev)?saved.opDev:null}); }
   R.opSeen=saved&&Date.now()-saved.t>60000?Date.now()-OP_GONE+20000:Date.now();   // 相手を最後に見た時刻。しばらく閉じていた部屋に戻ったときは、20秒だけ待って相手がいるか確かめる
   NET=connect(room,onMsg); wOpen(room); lbOpen();   // 観戦の通り道・ロビー（「友だちを待っている」「対戦中」と知らせる）
   post("hi",{nm:MY_NM});
   history.replaceState(null,"",location.pathname+"?"+(host?"h=":"r=")+room+(LOCAL?"&local=1":""));   // 読み直しても、同じ部屋の同じ側に戻れるように
   if(saved&&saved.m) resume(saved.m); else if(host) waitRoom(); else joining();
   keep();
-  clearInterval(R.ping); R.ping=setInterval(()=>{ if(!R.peer) post("hi",{nm:MY_NM}); },10000);   // 相手が来るまで、ときどき呼ぶ（通り道の回数の決まりをこえないよう、間をあける）
+  clearInterval(R.ping); let pn=0; R.ping=setInterval(()=>{ if(R.peer) return; pn++; if(pn<=3||pn%6===0) post("hi",{nm:MY_NM}); },10000);   // 相手が来るまで、ときどき呼ぶ：はじめの30秒は10秒ごと、そのあとは1分ごと（通り道の1日の回数の上限を、待っているだけで使い切らないように）
 }
 function code6(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<6;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
 function onMsg(m){
-  if(R) R.opSeen=Math.max(R.opSeen||0,Math.min(m._t||Date.now(),Date.now()));   // 相手から知らせが届いた＝いる
+  if(!R) return;
+  // 自分と同じ側の知らせは無視する：読み直す前の自分の画面が送ったもの（通り道が少し前の知らせも渡してくれるので、自分の「来たよ」を相手のものと取りちがえて、自分と勝負が始まってしまう）
+  if(m.sd===R.side){
+    // 作った側が2人いる（作った人の画面のURLを、そのまま友だちが開いた）：スマホの番号が大きいほうが、入る側に回る
+    if(m.t==="hi"&&R.host&&!R.peer&&okId(m.id)&&m.id!==MY_ID&&MY_ID>m.id) newRoom(R.room,false);
+    return; }
+  // 相手は、最初につながった1台だけ（同じリンクを3人目が開いても、勝負に混ざらない）。3人目には「もう2人そろっている」と知らせる
+  if(okId(m.id)){ if(!R.opDev){ R.opDev=m.id; keep(); } else if(m.id!==R.opDev){ if(m.t==="hi") post("full",{to:m.id}); return; } }
+  if(m.t==="full"){ if(m.to===MY_ID){ const r0=R; toast("この卓は、もう2人そろっています",2600); setTimeout(()=>{ if(R===r0) home(); },1800); } return; }
+  R.opSeen=Math.max(R.opSeen||0,Math.min(m._t||Date.now(),Date.now()));   // 相手から知らせが届いた＝いる
   if((m.t==="hi"||m.t==="start")&&ANIMALS.includes(m.nm)&&R.opNm!==m.nm){ R.opNm=m.nm; keep(); }   // 相手の動物の名前
   if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi",{nm:MY_NM}); lbHere(); if(R.host) setTimeout(()=>startGame(),300); } return; }
   if(m.t==="start"&&!R.host){ if(!R.peer){ R.peer=true; lbHere(); } if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
@@ -370,7 +401,8 @@ function home(){
   lbOpen();
 }
 // リンクで誘う：部屋を作って、すぐにLINEなどの送り先を開く（押した手のまま開かないと、スマホが止めるため）
-function roomUrl(room){ return location.origin+location.pathname+"?r="+room+(LOCAL?"&local=1":""); }
+// 友だちに送るリンク。openExternalBrowser=1：LINEの中で押しても、LINEの中の画面ではなく、Safariなど外のブラウザで開く（LINEの決まり）。LINEの中の画面はSafariと記録が別なので、名前と戦績が別の人になってしまうため
+function roomUrl(room){ return location.origin+location.pathname+"?r="+room+(LOCAL?"&local=1":"")+"&openExternalBrowser=1"; }
 function shareLink(room){
   const url=roomUrl(room), text="札の卓で勝負しよう！リンクを開くと、すぐ始まるよ";
   try{ if(navigator.share){ navigator.share({title:"札の卓",text,url}).catch(()=>{}); return; } }catch(_){}
@@ -393,7 +425,7 @@ function lbPost(t,extra={}){ if(LB.net) return LB.net.send({r:LB_TOPIC,u:ME_ID,n
 function lbPostSure(t,extra={}){ return LB.net?LB.net.sendSure({r:LB_TOPIC,u:ME_ID,n:++SEQ,t,at:Date.now(),...extra}):Promise.resolve(false); }   // 確かに送る（お誘い・返事）。届いたかを返す
 // 今していること：watch 観戦中／cpu CPUと対戦中／wait 友だちを待っている／match 友だちと対戦中／done 友だちとの勝負が終わったところ（誘える）
 // 友だちの卓でも、相手がいなくなったら（下の opLive）何もしていない扱い（誘える）
-function lbSt(){ if(!R) return ""; if(R.spec) return "watch"; if(R.cpu) return "cpu"; if(!R.room) return ""; if(!R.peer) return "wait";
+function lbSt(){ if(!R) return ""; if(R.spec) return "watch"; if(R.cpu) return M&&M.over?"":"cpu"; if(!R.room) return ""; if(!R.peer) return "wait";   // CPUとの勝負も、終わったら「対戦中」ではない
   if(!opLive()) return ""; return M&&M.over?"done":"match"; }
 // 友だちの卓の相手が、まだいるか：部屋の知らせか、ロビーの「いるよ」（同じ部屋の印つき）を、2分以内に受けていれば「いる」
 // ほかのアプリを少し見て戻るくらいなら、いる扱いのまま（「いるよ」は60秒ごと）
@@ -404,7 +436,7 @@ function lbHere(hi){ const st=lbSt(); LB.st=st; lbPost("here",{nm:MY_NM,id:MY_ID
 function lbSync(){ if(LB.net&&lbSt()!==LB.st) lbHere(); }   // 様子が変わったときだけ、知らせ直す（勝負が終わった・次の勝負・相手がいなくなった／戻った）   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
 function lbOpen(){
   if(LB.net){ lbHere(); lbDraw(); return; }   // もうつながっている（CPUとの勝負から入口に戻ったなど）：今の様子を知らせ直す
-  LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m",true); lbHere(true);
+  LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m",true); lbHere(true); lbInvRestore();
   LB.tick=setInterval(()=>{ if(!document.hidden&&++LB.n%6===0) lbHere(); opCheck(); lbInvCheck(); lbDraw(); },LB_BEAT/6);   // 10秒ごとに一覧を見直し、60秒ごとに「いるよ」
   lbDraw();
 }
@@ -433,26 +465,30 @@ function lbMsg(m){
   if((m.t==="here"||m.t==="inv")&&!ANIMALS.includes(m.nm)) return;   // 名前は動物の一覧にあるものだけ（だれでも書きこめる通り道なので、ほかの文字は画面に出さない）
   if(m.t==="here"){ if(lbAge(m)>=LB_LIVE) return; const id=okId(m.id)?m.id:null, fresh=!LB.people[m.u]&&!(id&&Object.values(LB.people).some(p=>p.id===id));   // 開き直した人（同じスマホ）は「来た」と出さない
     if(inRoom()&&m.w===R.room){ R.opSeen=Math.max(R.opSeen||0,lbTime(m)); opCheck(); }   // 同じ卓の相手の「いるよ」
-    LB.people[m.u]={nm:m.nm,id,cpu:!!m.cpu,st:m.st||"",w:/^[A-Z0-9]{6}$/.test(m.w||"")?m.w:null,at:lbTime(m)};
+    if(LB.people[m.u]&&LB.people[m.u].n>m.n) return;   // 順番が前後して届いた、古い「いるよ」
+    LB.people[m.u]={nm:m.nm,id,cpu:!!m.cpu,st:m.st||"",w:/^[A-Z0-9]{6}$/.test(m.w||"")?m.w:null,at:lbTime(m),n:m.n||0};
     if(fresh&&id!==MY_ID&&Date.now()-LB.t0>3000&&lbAge(m)<20000&&lbSt()!=="match") lbNote(`${m.nm}さんが来た`);   // 友だちと対戦中は、知らせでじゃましない   // 開いた直後に、前からいた人の分は知らせない
     if(m.hi&&lbAge(m)<20000&&!document.hidden) lbHere();   // 来た人に「いるよ」を返す（来た人の一覧に、すぐ出るように）
     if(m.hi&&lbAge(m)<20000&&LB.inv&&(m.u===LB.inv.to||(id&&id===LB.inv.tid))) lbInvResend(m.u);   // 誘っている相手が、開いた・戻ってきた：もう一度送る
     lbDraw(); return; }
-  if(m.t==="gone"||m.t==="bye"){ delete LB.people[m.u];   // gone：ほかのアプリへ（お誘いはそのまま）／bye：閉じた
+  if(m.t==="gone"||m.t==="bye"){ const p0=LB.people[m.u]; if(p0&&m.n<p0.n) return;   // 遅れて届いた古い「いない」（そのあとに、もう戻ってきている）は無視。知らせの通し番号で見る
+    delete LB.people[m.u];   // gone：ほかのアプリへ（お誘いはそのまま）／bye：閉じた
     if(m.t==="bye"&&LB.got&&LB.got.u===m.u) lbGotEnd("お誘いが取り消された");
     lbDraw(); return; }
   if(m.t==="inv"){ if(!(m.to===ME_ID||(m.tid&&m.tid===MY_ID))||lbAge(m)>INV_LIFE) return;   // 自分（この画面か、このスマホ）あての、2分以内のお誘い
     if(LB.done.has(m.room)||(LB.got&&LB.got.room===m.room)) return;   // 返事ずみ・取り消しずみ・いま出している（送り直しで、また届いた）
-    if(lbSt()==="match"||lbSt()==="wait"){ lbAns(m,0); return; }   // 友だちと対戦中・待っている間は、断る
+    // 誘い合い（自分もその人を誘っている最中）：2人とも同じ決まりで、1つの部屋にまとめる。スマホの番号が小さいほうが、相手のお誘いをそのまま受ける。大きいほうは、相手のお誘いは出さずに、自分のお誘いの返事を待つ
+    if(LB.inv&&okId(m.id)&&LB.inv.tid===m.id){ if(MY_ID<m.id){ LB.inv=null; document.querySelectorAll(".lbv.wait").forEach(v=>v.remove()); lbAccept({u:m.u,id:m.id,nm:m.nm,room:m.room}); } return; }
+    if(lbSt()==="match"||(lbSt()==="wait"&&R.inv)){ lbAns(m,0); return; }   // 友だちと対戦中・お誘いを受けてつないでいる途中は、断る（リンクで友だちを待っている間は、誘える）
     if(LB.got&&LB.got.u!==m.u){ lbAns(m,0); return; }   // 別の人のお誘いを見ている間は、断る
     LB.got={u:m.u,id:okId(m.id)?m.id:null,nm:m.nm,room:m.room}; lbGotShow(); return; }
   if(m.t==="ans"){ LB.done.add(m.room); if(m.ok){ delete LB.people[m.u]; lbDraw(); }   // 受けた人は、部屋へ進んで一覧からいなくなる
     if(LB.got&&LB.got.room===m.room&&m.u!==LB.got.u){ lbGotEnd(); return; }   // このお誘いに、前の画面の自分が、もう返事をしていた（開き直したとき、まとめて届く）
-    if(m.to!==ME_ID) return;
+    if(m.to!==ME_ID&&!(LB.inv&&LB.inv.room===m.room)) return;   // 自分（この画面）あて、または、読み直す前の自分が出したお誘いへの返事
     if(!LB.inv||LB.inv.room!==m.room){ if(m.ok) lbPost("cancel",{to:m.u,tid:m.id,room:m.room}); return; }
     if(m.ok){ if(lbAge(m)>LINK_WAIT){ lbPost("cancel",{to:m.u,tid:m.id,room:m.room}); lbInvEnd("間に合わなかった。もう一度誘ってね"); return; }   // 戻るのが遅すぎて、相手はもう待っていない
       const {room,nm}=LB.inv; LB.inv=null; if(R&&(R.cpu||R.spec)) lbJump(room,true,nm); else if(inRoom()) lbJump(room,true,nm,roomBye()); else newRoom(room,true,null,nm); }   // 受けてくれた：こちらが部屋を作る側
-    else lbInvEnd(`${LB.inv.nm}さんは、いまは遊べないみたい`);
+    else lbInvEnd(m.late?`${LB.inv.nm}さんから、返事がなかった`:`${LB.inv.nm}さんは、いまは遊べないみたい`);   // late：断ったのではなく、お誘いに気づかないまま時間切れ
     return; }
   if(m.t==="cancel"){ LB.done.add(m.room);
     if(LB.got&&LB.got.room===m.room&&LB.got.u===m.u) lbGotEnd("お誘いが取り消された");
@@ -490,9 +526,9 @@ function lbListFill(v){
       const r=el("div","lbrow"); r.appendChild(el("span","lbnm",nms.join(" と ")+'<small class="lbcpu">対戦中</small>'));
       if(p.w!==myW){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); } box.appendChild(r); continue; }
     const r=el("div","lbrow"); const tag=p.st==="cpu"?"CPUと対戦中":p.st==="wait"?"友だちを待っている":p.st==="watch"?"観戦中":"";
-    const nmE=el("span","lbnm"+(p.id&&REC_URL?" tap":""),p.nm+(p.id&&REC_URL?'<span class="lbcv">›</span>':"")+(tag?`<small class="lbcpu">${tag}</small>`:"")); if(p.id&&REC_URL) nmE.onclick=()=>recShow(u,p.id,p.nm,p.st!=="wait"); r.appendChild(nmE);
+    const nmE=el("span","lbnm"+(p.id&&REC_URL?" tap":""),p.nm+(p.id&&REC_URL?'<span class="lbcv">›</span>':"")+(tag?`<small class="lbcpu">${tag}</small>`:"")); if(p.id&&REC_URL) nmE.onclick=()=>recShow(u,p.id,p.nm,true); r.appendChild(nmE);
     if(p.st==="cpu"&&p.w){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); }
-    if(p.st!=="wait"){ const go=el("button","btn gold lbgo","誘う"); go.onclick=()=>lbInvite(u,p.nm); r.appendChild(go); }
+    { const go=el("button","btn gold lbgo","誘う"); go.onclick=()=>lbInvite(u,p.nm); r.appendChild(go); }   // リンクで友だちを待っている人も、誘える
     box.appendChild(r); }
   const cl=el("button","btn","とじる"); cl.style.cssText+="width:160px;margin-top:6px"; cl.onclick=()=>v.remove(); box.appendChild(cl);
   v.appendChild(box);
@@ -554,22 +590,39 @@ function recShow(u,id,nm,canInv){
 // 誘う：返事を2分まで待つ（相手がほかのアプリを見ていても、戻ったときに届く。自分がほかのアプリへ行っても、お誘いはそのまま）
 function lbInvite(u,nm){
   if(LB.inv) return; SND.se("tap"); const p=LB.people[u];
+  if(LB.got&&(LB.got.u===u||(p&&p.id&&p.id===LB.got.id))){ const g0=LB.got; lbGotEnd(); document.querySelectorAll(".lbv").forEach(v=>v.remove()); lbAccept(g0); return; }   // その人から、もうお誘いが届いている：それを受ける（誘い合いにしない）
   const g=LB.inv={to:u,tid:p&&p.id||null,nm,room:code6(),at:Date.now()};
-  lbPostSure("inv",{to:u,tid:g.tid,nm:MY_NM,room:g.room,id:MY_ID}).then(ok=>{ if(!ok&&LB.inv===g) lbInvEnd("送れなかった。少し待って、もう一度誘ってね"); });   // 送れなかったら、すぐ知らせる
+  lbPostSure("inv",{to:u,tid:g.tid,nm:MY_NM,room:g.room,id:MY_ID}).then(ok=>{ if(!ok&&LB.inv===g) lbInvEnd(capNow()?null:"送れなかった。少し待って、もう一度誘ってね"); });   // 送れなかったら、すぐ知らせる（1日の上限のときは、そちらの知らせだけ）
+  lbInvVeil(g);
+}
+function lbInvVeil(g){
   document.querySelectorAll(".lbv").forEach(v=>v.remove());
   const v=el("div","veil lbv wait"), box=el("div","lbbox");
-  box.appendChild(el("div","lbt",`${nm}さんを誘っています`)); box.appendChild(el("div","st dots3 lbws","返事を待っている"));
+  box.appendChild(el("div","lbt",`${g.nm}さんを誘っています`)); box.appendChild(el("div","st dots3 lbws","返事を待っている"));
   const no=el("button","btn","やめる"); no.style.cssText+="width:160px"; no.onclick=()=>{ if(LB.inv===g){ lbPost("cancel",{to:g.to,tid:g.tid,room:g.room}); LB.inv=null; } v.remove(); }; box.appendChild(no);
   v.appendChild(box); document.body.appendChild(v); lbStatus();
 }
+// 誘っている途中に、画面が読み直された（ほかのアプリにいる間に、スマホがページを捨てた）：出していたお誘いを覚えておいて、開き直した画面で続きから（返事も受け取れる）
+const INV_KEY="fuda2-inv";
+function lbInvSave(){ try{ if(LB.inv) sessionStorage.setItem(INV_KEY,JSON.stringify(LB.inv)); else sessionStorage.removeItem(INV_KEY); }catch(_){} }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) lbInvSave(); else try{ sessionStorage.removeItem(INV_KEY); }catch(_){} }); window.addEventListener("pagehide",lbInvSave);   // 覚えるのは、画面を離れている間だけ（戻ってきたら消す。読み直されたときだけ、開き直した画面が拾う）
+function lbInvRestore(){ let g=null; try{ g=JSON.parse(sessionStorage.getItem(INV_KEY)); sessionStorage.removeItem(INV_KEY); }catch(_){}
+  if(!g||R||LB.inv||!g.room||!ANIMALS.includes(g.nm)||Date.now()-g.at>INV_LIFE-5000) return;
+  LB.inv={to:g.to,tid:okId(g.tid)?g.tid:null,nm:g.nm,room:g.room,at:g.at}; lbInvVeil(LB.inv); lbInvResend(LB.inv.to); }
 // 誘っている相手が、開いた・戻ってきた：同じお誘いを、もう一度送る（相手の側で、同じお誘いは1つにまとめる）
 function lbInvResend(u){ const g=LB.inv; if(!g) return; g.to=u; lbPost("inv",{to:u,tid:g.tid,nm:MY_NM,room:g.room,id:MY_ID}); }
 // 2分たっても返事がない：取り消す（ほかのアプリから戻った直後は、取りこぼした返事が届くのを少し待ってから）
 function lbInvCheck(){ const g=LB.inv; if(!g||document.hidden||Date.now()-LB.vis<3000) return;
   if(Date.now()-g.at>INV_LIFE){ lbPost("cancel",{to:g.to,tid:g.tid,room:g.room}); lbInvEnd("返事がなかった"); } }
-function lbInvEnd(t){ LB.inv=null; document.querySelectorAll(".lbv.wait").forEach(v=>v.remove()); toast(t); }
+function lbInvEnd(t){ LB.inv=null; document.querySelectorAll(".lbv.wait").forEach(v=>v.remove()); if(t) toast(t); }
 // お誘いへの返事（受ける／断る）。受けるは確かに送る
-function lbAns(g,ok){ LB.done.add(g.room); const x={to:g.u,ok:ok?1:0,room:g.room,id:MY_ID}; return ok?lbPostSure("ans",x):lbPost("ans",x); }
+function lbAns(g,ok,late){ LB.done.add(g.room); const x={to:g.u,ok:ok?1:0,room:g.room,id:MY_ID}; if(late) x.late=1; return ok?lbPostSure("ans",x):lbPost("ans",x); }   // late：気づかないまま時間切れ（断ったのとは、ちがう言葉で伝える）
+// お誘いを受ける：返事を確かに送って、その部屋へ
+function lbAccept(g){
+  const p0=lbAns(g,1);
+  if(R&&(R.cpu||R.spec)){ lbJump(g.room,false,g.nm,p0); return; } if(inRoom()){ lbJump(g.room,false,g.nm,Promise.all([p0,roomBye()])); return; }   // 友だちの卓から：相手に「離れた」と知らせてから
+  newRoom(g.room,false,null,g.nm); const r0=R; p0.then(sent=>{ if(!sent&&R===r0&&!R.peer){ if(!capNow()) toast("返事を送れなかった。もう一度誘ってもらってね",2600); setTimeout(()=>{ if(R===r0&&!R.peer) home(); },1600); } });
+}
 // 届いたお誘い：受ける／断る（30秒で消える）
 function lbGotShow(){
   const g=LB.got; if(!g) return;
@@ -579,24 +632,24 @@ function lbGotShow(){
   box.appendChild(el("div","lbt big2",`${g.nm}さんから<br>お誘い！`)); box.appendChild(el("div","st","札の卓で勝負しよう")); box.appendChild(el("div","lbnone lbgn",""));
   if(R&&R.cpu) box.appendChild(el("div","lbnone","受けると、CPUとの勝負はやめになります"));
   else if(inRoom()) box.appendChild(el("div","lbnone",`受けると、${opSan()}との卓を離れます`));
+  else if(R&&R.room&&!R.peer) box.appendChild(el("div","lbnone","受けると、いまの部屋はやめになります"));
   const row=el("div","row"); row.style.cssText+="gap:10px";
   const no=el("button","btn","断る"); no.style.cssText+="width:110px"; no.onclick=()=>{ lbAns(g,0); lbGotEnd(); };
-  const ok=el("button","btn gold","受ける"); ok.style.cssText+="width:110px"; ok.onclick=()=>{ const p0=lbAns(g,1); LB.got=null; SND.se("tap"); if(R&&(R.cpu||R.spec)){ lbJump(g.room,false,g.nm,p0); return; } if(inRoom()){ lbJump(g.room,false,g.nm,Promise.all([p0,roomBye()])); return; }   // 友だちの卓から：相手に「離れた」と知らせてから
-    newRoom(g.room,false,null,g.nm); const r0=R; p0.then(sent=>{ if(!sent&&R===r0&&!R.peer){ toast("返事を送れなかった。もう一度誘ってもらってね"); setTimeout(()=>{ if(R===r0&&!R.peer) home(); },1600); } }); };
+  const ok=el("button","btn gold","受ける"); ok.style.cssText+="width:110px"; ok.onclick=()=>{ LB.got=null; SND.se("tap"); lbAccept(g); };
   row.appendChild(no); row.appendChild(ok); box.appendChild(row); v.appendChild(box);
   document.body.appendChild(v);
   SND.se("stamp"); try{ navigator.vibrate&&navigator.vibrate(200); }catch(_){}
-  setTimeout(()=>{ if(LB.got===g){ lbAns(g,0); lbGotEnd(); } },GOT_WAIT); lbStatus();
+  setTimeout(()=>{ if(LB.got===g){ lbAns(g,0,1); lbGotEnd(); } },GOT_WAIT); lbStatus();
 }
 function lbGotEnd(t){ LB.got=null; document.querySelectorAll(".lbv.got").forEach(v=>v.remove()); if(t) toast(t); }
 // CPUと勝負中に誘い合ったとき：画面を読み直して、その部屋から始める（CPUの演出・考え中を残さないため）。受ける側は「受ける」の知らせが届いてから
 function lbJump(room,host,nm,sent){
   const go=()=>{ location.href=location.pathname+"?"+(host?"h=":"r=")+room+"&w="+encodeURIComponent(nm)+(LOCAL?"&local=1":""); };
   let done=false; const once=()=>{ if(!done){ done=true; go(); } };
-  Promise.resolve(sent).then(once,once); setTimeout(once,2500);
+  Promise.resolve(sent).then(once,once); setTimeout(once,8000);   // 返事が届いたら、すぐ進む。電波が悪いときは、8秒まで待つ（送り終わる前に読み直すと、返事が届かない）
 }
 // 友だちの卓を離れることを、相手（と観ている人）に知らせる
-function roomBye(){ if(!NET||!inRoom()) return null; const p=NET.send({r:R.room,u:ME_ID,n:++SEQ,t:"bye"}); if(WNET) wPost("end"); return p; }
+function roomBye(){ if(!NET||!inRoom()) return null; const p=NET.send({r:R.room,u:ME_ID,n:++SEQ,t:"bye",sd:R.side,id:MY_ID}); if(WNET) wPost("end"); return p; }
 const opSan=()=>{ const n=opName(); return n==="相手"?n:n+"さん"; };
 // 相手がいなくなった（2分ほど見えない）：知らせを出して、待つかホームに戻るかを選べるように。戻ってきたら、知らせを消す
 function opCheck(){
@@ -1117,6 +1170,8 @@ function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.
 // 読み直したときの続き：配った札・支度・置いた手を、記録から戻す（置いた手は、もう一度順に置き直して盤を作る）
 function resume(m){
   M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,pkOut:m.pkOut,pkIn:m.pkIn,peekOn:m.peekOn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,rate:m.rate||null,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
+  // 読み直す前に送った知らせが、電波のせいで相手に届いていないかもしれない。いまの様子を、もう一度だけ知らせる（相手は、同じ知らせが2回来ても無視する）
+  if(!(m.log||[]).length){ if(R.host) post("start",{seed:R.seed,first:R.first,game:R.game,nm:MY_NM}); if(M.meReady) post("ready",{game:M.game,st:handStars(M.mine),id:MY_ID}); }
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);
@@ -1124,7 +1179,8 @@ function resume(m){
   for(const [side,hi,cid,cell] of m.log||[]) apply(side,hi,cid,cell,true);
   const last=(m.log||[]).length?(m.log[m.log.length-1][0]):1-R.first, nx=1-last;
   M.busy=false;
-  if(m.over||M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ M.over=true; drawResult(); return; }
+  if((m.log||[]).length&&last===R.side){ const [,hi,cid,cell]=m.log[m.log.length-1]; post("mv",{game:M.game,k:m.log.length-1,hi,cid,cell}); }   // 最後の手が自分：届いていないかもしれないので、もう一度
+  if(m.over||M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ M.over=true; if(R.again&&R.again[R.side]&&!R.again[1-R.side]) post("again",{game:M.game}); drawResult(); return; }
   M.turn=nx; drawMatch(); pump();
 }
 // ---------- はじめ ----------
