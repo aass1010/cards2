@@ -100,7 +100,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   // 勝負：段ごと（1＝置いた札から、2＝連鎖）。向かい合う2枚が浮く → 比べる数字が光る → 負けた札がひっくり返る
   // 勝負：起きた順に、ひとかたまりずつ（1＝置いた札、3＝号令で動いた味方、4＝仇討ち、x.5＝その札の連鎖、x.75＝その札の吸収）
   // 修正版：中で動いた順に、勝負する札ごとに1つずつ見せる（st＝その札の、その番の勝負の番号）
-  //   置いた札（上下左右と斜めは同時）→ 追い討ちの札が1枚ずつ → 吸収 → その札が取った祟り・道連れ（late）→ 号令の味方が1枚ずつ → 仇討ちの札が1枚ずつ
+  //   置いた札（上下左右と斜めは同時）→ 追撃の札が1枚ずつ → 吸収 → その札が取った祟り・道連れ（late）→ 号令の味方が1枚ずつ → 仇討ちの札が1枚ずつ
   const ST=[...new Set(ev.filter(e=>e.st&&(e.t==="duel"||e.t==="miss"||e.t==="drain"||e.late)).map(e=>e.st))];
   let cheerShown=false; const chainShown=new Set();
   const lateBeat=lt=>beats.push({snap:lt[lt.length-1].snap,wait:720,go(bd){ QS(lt.some(e=>e.t==="curse")?"down":null);
@@ -118,7 +118,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
     const outs=all.filter(e=>e.t!=="duel"&&e.t!=="miss");
     const flips=outs.filter(e=>e.t==="flip").map(e=>e.cell), guards=outs.filter(e=>e.t==="guard");
     const s0=(duels[0]||miss[0]).snap, base=Math.floor(lv);
-    // スキルの名前は、そのスキルを持つ札の上に出す（号令＝置いた札、仇討ち＝仕返しする札、連鎖・王威＝その連鎖のもとの札。連鎖・王威は最初の追い討ちのときだけ）
+    // スキルの名前は、そのスキルを持つ札の上に出す（号令＝置いた札、仇討ち＝仕返しする札、連鎖・王威＝その連鎖のもとの札。連鎖・王威は最初の追撃のときだけ）
     const labs=[];
     if(lv!==base){ if(duels.length) [...new Set(duels.map(d=>d.src))].forEach(sc=>{ const k=sc+":"+base; if(chainShown.has(k)) return; chainShown.add(k); const q=(s0[sc]&&s0[sc].q)||[]; labs.push([sc,q.includes("king")?"king":"chain"]); }); }
     else if(base===3&&!cheerShown&&put){ labs.push([put.cell,"cheer"]); cheerShown=true; }
@@ -139,7 +139,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
       outs.forEach(e=>{ if(e.t==="curse"){ const c=card(bd,e.cell); if(c) c.classList.add("fxpop"); lab(bd,e.cell,QN("curse")); bump(bd,e.cell,-1); }
         if(e.t==="spite"){ const c=card(bd,e.cell); if(c) c.classList.add("fin"); lab(bd,e.cell,QN("spite")); } });
     }});
-    if(lt.length) lateBeat(lt);   // 追い討ちの札が取った祟り・道連れは、その追い討ちが終わったところで
+    if(lt.length) lateBeat(lt);   // 追撃の札が取った祟り・道連れは、その追撃が終わったところで
   }
   // 手の終わり：成長の札が育つ → 執念の札が持ち主に戻る
   const gr=ev.filter(e=>e.t==="grow");

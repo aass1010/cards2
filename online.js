@@ -98,7 +98,7 @@ function detail(cid,st){
     const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
     const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
     return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span><span class="qxn">${x.nm}</span></div>`
-      +`<div class="qxd">${x.ds.replace(/(すべての数字[＋−]\d+)/,'<span style="white-space:nowrap">$1</span>')}</div>${x.nt?`<div class="qxs">${x.nt}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
+      +`<div class="qxd">${x.ds.replace(/(すべての数字[＋−]\d+|取った札が追撃)/,'<span style="white-space:nowrap">$1</span>')}</div>${x.nt?`<div class="qxs">${x.nt.replace(/(（?1回だけ）?)/,'<span style="white-space:nowrap">$1</span>')}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
   const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">スキルなし</div>`;
   q.innerHTML=body;
   v.appendChild(q); v.onclick=()=>v.remove(); document.body.appendChild(v);   // 画面の外に置く：相手の支度などで画面が描き直されても、開いたままにする
@@ -284,7 +284,7 @@ function startGame(){ // 部屋を作った人が、そろえた乱数の種と�
 // 暗くしない：札の色・数字・点差しだいで戻りうるもの／いつも働いているもの／「試合がもうすぐ終わる」だけが理由のもの
 // 暗くするのは働き終わった直後。置いたときのスキルは、置いた手の演出が全部終わってから（号令・威圧・封印が、暗い名前のまま働かないように）
 const ONPUT=["corner","center","edge","lone","pack","early","late","under","rage","cheer","awe","gamble","seal","turn"];
-const FULLFIGHT=["diag","chain","drain"];   // その札の「勝負」（置いたとき・号令・仇討ち）でしか働かない。追い討ちでは働かない
+const FULLFIGHT=["diag","chain","drain"];   // その札の「勝負」（置いたとき・号令・仇討ち）でしか働かない。追撃では働かない
 let ANIM=null;   // 演出の途中：{cell:置いたマス, pre:置く前の盤}
 function outward(cell,i){ const y=Math.floor(cell/3), x=cell%3; return (i===0&&y===0)||(i===1&&x===2)||(i===2&&y===2)||(i===3&&x===0); }   // その辺が盤の外を向いているか
 function spent(c,cell,G){
@@ -1084,7 +1084,7 @@ function apply(side,hi,cid,cell,quiet){
 // 3枚：取った札が1枚ずつ光る → 大きな字「3枚取り！」。4枚：画面が光って、紙吹雪・大きく揺れる。5枚以上：さらに派手に
 // 色は、取った側の色（自分は青、相手は赤）。金はスキルの色なので使わない。両方の画面と、観ている人の画面に、同じように出る
 // 数えるのは「この1手でひっくり返して、手の終わりにもその色のまま残った札」。道連れで移る札は、ひっくり返したのではないので数えない
-//   （例：3枚取ってその中に道連れ → 攻めた札が相手に移っても、取った3枚は残るので3枚取り。追い討ちの札が道連れで移ったら、その札は外す）
+//   （例：3枚取ってその中に道連れ → 攻めた札が相手に移っても、取った3枚は残るので3枚取り。追撃の札が道連れで移ったら、その札は外す）
 const BRV=3;
 function bravo(ev,mover,done){
   const c=[new Set(),new Set()]; ev.forEach(e=>{ if(e.t==="flip"&&(e.side===0||e.side===1)) c[e.side].add(e.cell); });

@@ -83,7 +83,7 @@ function hitSides(G,cell,side,ev,lv,all,tag,src){
   }
   return out;
 }
-// 追い討ち：取った札が、自分の上下左右と比べる（その札の比べ方のスキルだけ。斜め撃・連鎖・吸収は使わない）。その札の祟り・道連れは、この追い討ちが終わったら
+// 追撃：取った札が、自分の上下左右と比べる（その札の比べ方のスキルだけ。斜め撃・連鎖・吸収は使わない）。その札の祟り・道連れは、この追撃が終わったら
 function followUp(G,fc,side,ev,lv,tag,src){
   const me=G.b[fc]; if(!me||me.o!==side) return [];
   const outerP=PEND, outerC=CUR; PEND=[]; CUR=newSt(ev);
@@ -91,30 +91,30 @@ function followUp(G,fc,side,ev,lv,tag,src){
   const jobs=PEND; PEND=outerP; for(const j of jobs) settle(G,j,ev,lv);
   CUR=outerC; return out;
 }
-// その札の「勝負」：上下左右と斜め撃を同時に比べる → 追い討ち（取った札が1枚ずつ、取った順）→ 吸収 → 祟り・道連れ
+// その札の「勝負」：上下左右と斜め撃を同時に比べる → 追撃（取った札が1枚ずつ、取った順）→ 吸収 → 祟り・道連れ
 // 置いたときも、号令・仇討ちでもう一度勝負するときも、同じ。置いた瞬間のスキル（角取り・威圧・号令など）は、ここでは働かない
 function fight(G,cell,side,ev,lv,tag){
   const me=G.b[cell]; if(!me||me.o!==side) return [];
   const outerP=PEND, outerC=CUR; PEND=[]; CUR=newSt(ev);
   const got=fight1(G,cell,side,ev,lv,tag,me);
   const jobs=PEND; PEND=outerP;
-  if(jobs.length){ CUR=newSt(ev); for(const j of jobs) settle(G,j,ev,lv+0.9); }   // この札の勝負（斜め撃・追い討ち・吸収まで）が全部終わってから、祟り・道連れ
+  if(jobs.length){ CUR=newSt(ev); for(const j of jobs) settle(G,j,ev,lv+0.9); }   // この札の勝負（斜め撃・追撃・吸収まで）が全部終わってから、祟り・道連れ
   CUR=outerC; return got;
 }
 function fight1(G,cell,side,ev,lv,tag,me){
-  const tie=has(me,"tie")||has(me,"king");
+  const tie=has(me,"tie")||has(me,"king"), rev=has(me,"rev");
   // 上下左右と斜めを、勝負が始まったときの数字で同時に比べてから、裏返す
   const sides=cmpSides(G,cell,side,tie), dg=[];
   if(has(me,"diag")) for(const t of diag(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
     const av=[0,1,2,3].map(k=>val(G,cell,k)), dv=[0,1,2,3].map(k=>val(G,t,k)), a=Math.max(...av), d=Math.min(...dv);
-    dg.push([t,av.indexOf(a),dv.indexOf(d),a,d,a>d||(tie&&a===d)]); }
+    dg.push([t,av.indexOf(a),dv.indexOf(d),a,d,rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d))]); }   // 逆さは、斜め撃にも効く（こちらの一番大きい数字が、相手の一番小さい数字より小さければ勝ち）
   let got=hitSides(G,cell,side,ev,lv,sides,tag,cell);
   for(const [t,mi,ti,a,d,win] of dg){
     if(win){ E(ev,G,{t:"duel",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); if(flipOne(G,t,side,cell,ev,lv,ti)) got.push(t); }   // 斜め撃が比べた相手の一番小さい数字の辺が鉄壁なら、取れない
     else E(ev,G,{t:"miss",cell:t,from:cell,a,d,lv,how:"diag",mi,ti,tag,src:cell}); }   // 斜めで取れなかった組も、上下左右と同じく画面に出す
-  // 連鎖・王威（追い討ち）：取った札が1枚ずつ、取った順（上→右→下→左→斜め）に、その時の盤で勝負する（1回だけ。追い討ちで取った札からは広がらない）
+  // 連鎖・王威（追撃）：取った札が1枚ずつ、取った順（上→右→下→左→斜め）に、その時の盤で勝負する（1回だけ。追撃で取った札からは広がらない）
   if(has(me,"chain")||has(me,"king")) for(const fc of got.slice()) got=got.concat(followUp(G,fc,side,ev,lv+0.5,tag,cell));
-  // 吸収：この札の勝負で取った分だけ（追い討ちの分も入る。号令・仇討ちでこの札が勝負したときも入る）
+  // 吸収：この札の勝負で取った分だけ（追撃の分も入る。号令・仇討ちでこの札が勝負したときも入る）
   if(has(me,"drain")&&got.length){ CUR=newSt(ev); setc(G,cell,{...G.b[cell],n:G.b[cell].n.map(v=>cl(v+got.length))}); E(ev,G,{t:"drain",cell,v:got.length,lv:lv+0.75,tag}); }
   return got;
 }
