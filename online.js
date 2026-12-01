@@ -207,11 +207,11 @@ function clearPvn(){ document.querySelectorAll(".pvn").forEach(e=>e.remove()); d
 function showPv(ghost,cid,cell){
   const base=CARDS[cid].n, me=R?R.side:0, rg=(CARDS[cid].q||[]).includes("rage")?(M&&M.G&&M.G.lost||[0,0])[me]:0;
   if(window.FX&&FX.css) FX.css();
-  const hand=base.map(v=>cl(v+rg)); let n=hand.slice(), tag="";
+  const hand=base.map(v=>cl(v+rg)); let n=hand.slice(), tag="", hr=hand;   // hr：比べる元の数字（回転のときは、同じだけ回した手札の数字。回っただけの数字を「上がった」と見せないように）
   if(cell!==null&&M&&M.G&&!(CARDS[cid].q||[]).includes("gamble")){ const info=[]; n=eff(cid,cell,M.G,me,false,info); const w=wb(M.G,cell,me); if(w){ n=n.map(v=>v+w); info.push(["ward",w]); }
-    if((CARDS[cid].q||[]).includes("turn")){ const q=CARDS[cid].q, tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev"); let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(M.G,cell,me,m.map(v=>v-w),tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br){ n=best; info.push(["turn",1]); } }   // 回転：置いたときの向きで見せる
+    if((CARDS[cid].q||[]).includes("turn")){ const q=CARDS[cid].q, tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev"); let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(M.G,cell,me,m.map(v=>v-w),tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br){ n=best; hr=[0,1,2,3].map(i=>hand[(i-br+4)%4]); info.push(["turn",1]); } }   // 回転：置いたときの向きで見せる
     tag=info.filter(([k,v])=>v&&k!=="rage").map(([k])=>QK[k].nm).join("　"); }
-  ghost.querySelectorAll(".n").forEach((e,i)=>{ const up=n[i]>hand[i]; e.innerHTML=N(n[i])+(up?`<i class="fxar pva up k${i}">↑</i>`:""); e.classList.toggle("pv",up); });
+  ghost.querySelectorAll(".n").forEach((e,i)=>{ const up=n[i]>hr[i]; e.innerHTML=N(n[i])+(up?`<i class="fxar pva up k${i}">↑</i>`:""); e.classList.toggle("pv",up); });
   // 修正版：数字を書きかえると盾の印が消えるので、置いたときの数字で付け直す
   if((CARDS[cid].q||[]).includes("wall")){ const mn=Math.min(...n), on=n.map(v=>v===mn); addShields(ghost,on,false); }
   // 指で隠れて見えないので、となりのマスの、こちら寄りのふちにも、その辺の数字を薄く点滅させて見せる（盤の外を向く辺は出さない）
@@ -219,7 +219,7 @@ function showPv(ghost,cid,cell){
   if(cell!==null){ const cells=document.querySelectorAll(".board .cell"), y=Math.floor(cell/3), x=cell%3;
     [[0,-1,0,"bottom:3px;left:0;right:0"],[1,0,1,"left:4px;top:50%;transform:translateY(-50%)"],[2,1,0,"top:3px;left:0;right:0"],[3,0,-1,"right:4px;top:50%;transform:translateY(-50%)"]].forEach(([i,dy,dx,pos])=>{
       const ny=y+dy, nx=x+dx; if(ny<0||ny>2||nx<0||nx>2) return;
-      const m=el("div","pvn"+(n[i]>hand[i]?" up":"")); m.innerHTML=N(n[i]); m.style.cssText=pos; cells[ny*3+nx].appendChild(m);
+      const m=el("div","pvn"+(n[i]>hr[i]?" up":"")); m.innerHTML=N(n[i]); m.style.cssText=pos; cells[ny*3+nx].appendChild(m);
       // となりに札があって、その札の向かい合う数字と重なるときだけ、その数字を向こう側へ少し押し出す
       const nb=cells[ny*3+nx].querySelector(".card"), fn=nb&&nb.querySelectorAll(".n")[(i+2)%4];
       if(fn){ const a=m.getBoundingClientRect(), b=fn.getBoundingClientRect();

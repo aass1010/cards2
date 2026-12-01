@@ -134,7 +134,7 @@ function play(G,side,hi,cell,ev,real){
   const cid=G.h[side][hi]; G.h[side]=G.h[side].slice(); G.h[side][hi]=null;
   const q=qs(cid), info=[]; let n=eff(cid,cell,G,side,real,info);
   const tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev");
-  if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",0]); n=best; }   // 回ったときだけ「回転」
+  if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",br]); n=best; }   // 回ったときだけ「回転」。br：時計回りに何個ぶん回ったか（1〜3。見せるときの、数字が回る動きに使う）
   const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.min(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
   setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
   // 置いた瞬間のスキル：札に書いてある順（左から）に1つずつ働く（威圧・封印）

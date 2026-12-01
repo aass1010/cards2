@@ -70,6 +70,14 @@ function wardDiff(bd,a,b,skip){ if(!a||!b||typeof wb!=="function") return; const
 function bonusText(info){ // 置いたときに出たスキルの名前だけ（上がった分は数字の↑で見せる）
   return (info||[]).map(([k])=>k==="turn"?"回転":QN(k)).join("　"); }
 
+// 回転：置いた札の4つの数字が、時計回りに r 個ぶん、札のまわりを回る。札はまず手札のときの向きで見えて（delay の間）、そこから数字が回って、置いたときの向きになる
+// 数字の場所は札の中の決まった4か所（上・右・下・左）。それぞれの数字が、元いた場所から今の場所まで、となりの場所を順に通って動く（間は、角を丸く回る）
+function orbit(bd,cell,r,delay,dur){ const c=card(bd,cell); if(!c||!r) return false; const ns=[...c.querySelectorAll(".n")]; if(ns.length<4||!ns[0].animate) return false;
+  try{ if(matchMedia("(prefers-reduced-motion: reduce)").matches) return false; }catch(_){}
+  const cx=c.clientWidth/2, cy=c.clientHeight/2, P=ns.map(e=>[e.offsetLeft+e.offsetWidth/2-cx,e.offsetTop+e.offsetHeight/2-cy]);   // 札のまん中から見た、4つの数字のまん中
+  ns.forEach((e,i)=>{ const pts=[]; for(let t=0;t<=r;t++){ const a=P[(i-r+t+4)%4]; if(t){ const b=P[(i-r+t-1+4)%4]; pts.push([0.7071*(a[0]+b[0]),0.7071*(a[1]+b[1])]); } pts.push(a); }
+    e.animate(pts.map(([x,y])=>({transform:`translate(${(x-P[i][0]).toFixed(1)}px,${(y-P[i][1]).toFixed(1)}px)`})),{duration:dur,delay,easing:"cubic-bezier(.5,0,.25,1)",fill:"backwards"}); });
+  return true; }
 window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   style();
   const beats=[];
@@ -78,7 +86,10 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   const SEEN=["corner","center","edge","lone","pack","early","late","under","rage"];
   if(put){ const mine=window.FX_ME!==undefined&&put.side===window.FX_ME, pc=put.snap&&put.snap[put.cell], order=pc?(CARDS[pc.cid].q||[]):[];
     const shown=(put.info||[]).filter(([k])=>!(mine&&SEEN.includes(k))).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
-    beats.push({snap:put.snap,wait:shown.length?750:360,go(bd){ SE("put"); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }
+    // 回転：置く（手札の向きのまま）→ 少し間 →「回転」の字と音といっしょに、数字が時計回りに回る → 少し間 → 勝負。回る数が多いほど、少し長く
+    const tr=shown.length&&shown[0][0]==="turn"?(shown[0][1]||0):0, tD=300, tT=380+140*tr;
+    beats.push({snap:put.snap,wait:tr?tD+tT+420:shown.length?750:360,go(bd){ SE("put"); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }
+      if(tr&&orbit(bd,put.cell,tr,tD,tT)){ setTimeout(()=>{ QS("up"); lab(bd,put.cell,bonusText([shown[0]])); },tD); return; }
       if(shown.length){ setTimeout(()=>QS("up"),120); lab(bd,put.cell,bonusText([shown[0]])); if(shown[0][0]!=="turn") bump(bd,put.cell,1); } }});
     shown.slice(1).forEach(sh=>beats.push({snap:put.snap,wait:700,go(bd){ QS("up"); const c=card(bd,put.cell); if(c) c.classList.add("fxglow"); lab(bd,put.cell,bonusText([sh])); if(sh[0]!=="turn") bump(bd,put.cell,1); }})); }
   // 置いたときのスキル（励まし・威圧・封印）
