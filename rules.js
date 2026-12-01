@@ -59,7 +59,7 @@ function flipOne(G,t,side,from,ev,lv,dir){
 let PEND=null;   // いま勝負している札が取った札の、あとで働くスキル（祟り・道連れ）
 function settle(G,j,ev,lv){
   const me=G.b[j.from]; if(!me) return;
-  if(j.curse){ setc(G,j.from,{...me,n:me.n.map(v=>cl(v-2))}); E(ev,G,{t:"curse",cell:j.from,src:j.t,lv,late:1}); }
+  if(j.curse){ setc(G,j.from,{...me,n:me.n.map(v=>cl(v-3))}); E(ev,G,{t:"curse",cell:j.from,src:j.t,lv,late:1}); }
   const tc=G.b[j.t];
   if(j.spite&&tc&&tc.sp&&G.b[j.from].o===j.side){ setc(G,j.from,{...G.b[j.from],o:j.prev}); setc(G,j.t,{...tc,sp:false}); G.lost[j.side]++; E(ev,G,{t:"spite",cell:j.from,src:j.t,side:j.prev,lv,late:1}); }
 }
