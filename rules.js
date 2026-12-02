@@ -153,7 +153,8 @@ function countFlips(G,cell,side,n,tie,rev,pin){
 // 結界：置いた札のとなりの空きマスのうち、選べるマス（この手が終わったあとの空きが1マスだけのときは、選べない＝相手が置けなくなるため）
 function barCells(G,cell){ if(G.b.filter(x=>!x).length<2) return []; return adj(cell).map(([t])=>t).filter(t=>!G.b[t]); }
 // 選ばなかったとき（CPU・先読み）：この札のいちばん小さい数字の辺の前をふさぐ（同じなら 上→右→下→左 の順で先のほう）
-function pickBar(G,cell,cs){ let best=cs[0], bv=1e9; for(const [t,mi] of adj(cell)){ if(!cs.includes(t)) continue; const v=val(G,cell,mi); if(v<bv){ bv=v; best=t; } } return best; }
+// 鉄壁の盾の辺は、もう取られないので、ほかに選べるマスがあれば外す
+function pickBar(G,cell,cs){ const me=G.b[cell], w=(me&&me.w)||[]; let best=cs[0], bv=1e9; for(const [t,mi] of adj(cell)){ if(!cs.includes(t)) continue; const v=val(G,cell,mi)+(w.includes(mi)?100:0); if(v<bv){ bv=v; best=t; } } return best; }
 function play(G,side,hi,cell,ev,real,bar){
   G.b=G.b.slice(); G.h=[G.h[0],G.h[1]]; G.lost=(G.lost||[0,0]).slice(); G.bar=undefined;   // 前の手の結界は、この手で消える
   const cid=G.h[side][hi]; G.h[side]=G.h[side].slice(); G.h[side][hi]=null;
