@@ -20,9 +20,9 @@ function eff(cid,cell,G,side,real,info){
   const c=CARDS[cid], q=qs(cid); let n=c.n.slice(), add=0;
   const A=(k,v)=>{ add+=v; if(info&&v) info.push([k,v]); };
   const empty=G.b.filter(x=>!x).length;
-  if(q.includes("corner")&&CORNER.includes(cell)) A("corner",1);
-  if(q.includes("center")&&cell===4) A("center",2);
-  if(q.includes("edge")&&!CORNER.includes(cell)&&cell!==4) A("edge",1);
+  if(q.includes("corner")&&CORNER.includes(cell)) A("corner",2);
+  if(q.includes("center")&&cell===4) A("center",3);
+  if(q.includes("edge")&&!CORNER.includes(cell)&&cell!==4) A("edge",2);
   if(q.includes("lone")&&!adj(cell).some(([t])=>G.b[t]&&G.b[t].o===side)) A("lone",2);
   if(q.includes("pack")) A("pack",cnt(G,side));
   if(q.includes("early")&&empty>=6) A("early",2);   // 先駆け：自分が置くはじめの2枚（先攻は盤0・2枚、後攻は盤1・3枚のとき）
