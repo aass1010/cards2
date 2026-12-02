@@ -100,7 +100,7 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   const beats=[];
   const put=ev.find(e=>e.t==="put");
   // 自分で置いた札の、置く前から見えていた上がり方（怒りは手札で、角取り・群れなどは重ねたときに見せている）は、置いたときにもう一度は言わない。相手の札・博打・回転は言う
-  const SEEN=["corner","center","edge","lone","pack","early","late","under","rage"];
+  const SEEN=["corner","center","edge","lone","pack","early","late","under","upset","rage"];
   if(put){ const mine=window.FX_ME!==undefined&&put.side===window.FX_ME, pc=put.snap&&put.snap[put.cell], order=pc?(CARDS[pc.cid].q||[]):[];
     const shown=(put.info||[]).filter(([k])=>!(mine&&SEEN.includes(k))).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
     // 回転：置く（手札の向きのまま）→ 少し間 →「回転」の字と音といっしょに、数字が時計回りに回る → 少し間 → 勝負。回る数が多いほど、少し長く
@@ -176,6 +176,9 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   if(gr.length) beats.push({snap:gr[gr.length-1].snap,wait:700,go(bd){ QS("up"); gr.forEach(e=>{ const c=card(bd,e.cell); if(c) c.classList.add("fxpop"); lab(bd,e.cell,QN("grow")); bump(bd,e.cell,1); }); }});
   const bk=ev.filter(e=>e.t==="back");
   if(bk.length) beats.push({snap:bk[bk.length-1].snap,wait:700,go(bd){ QS("flip"); bk.forEach(e=>{ const c=card(bd,e.cell); if(c) c.classList.add("fin"); lab(bd,e.cell,QN("revive")); bump(bd,e.cell,1); }); }});
+  // 結界：手がぜんぶ終わったら、結界の札が光って、選んだマスに結界の印が出る（相手は次の1手だけ、そこに置けない）
+  const br=ev.find(e=>e.t==="barrier");
+  if(br) beats.push({snap:br.snap,wait:900,go(bd){ QS(); const c=card(bd,br.from); if(c) c.classList.add("fxglow","fxpop"); lab(bd,br.from,QN("barrier")); const ce=bd.querySelectorAll(".cell")[br.cell]; if(ce){ const m=document.createElement("div"); m.className="barm"; m.textContent=QN("barrier"); ce.appendChild(m); } }});
   let i=0, bd=null, last=pre0;
   const mine=put&&window.FX_ME!==undefined&&put.side===window.FX_ME?put.cell:-1;
   const next=()=>{ if(i>=beats.length){ done(); return; } const b=beats[i++];

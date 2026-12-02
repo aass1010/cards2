@@ -84,6 +84,7 @@ function whyDim(k,st){
   if(k==="awe"||k==="seal") return "置いたときに働いた。この先は働かない";
   if(k==="turn") return "置いたときに向きが決まった。この先は働かない";
   if(k==="pinch") return "はさめる列が残っていない。この先は働かない";
+  if(k==="barrier") return "結界は1手だけ。この先は働かない";
   if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
@@ -99,7 +100,7 @@ function detail(cid,st){
     const sealed=st.sealed, dim=!sealed&&(st.dim||[]).includes(key), wait=!sealed&&(st.wait||[]).includes(key);
     const why=sealed?"封印で消された":dim?whyDim(key,st):wait?"取られている。次の自分の番に戻ってくる":"";
     return `<div class="qx${sealed||dim?" off":""}${sealed?" cut":""}${wait?" wait":""}"><div class="qxh"><span class="qxt" style="color:${t.col};border-color:${t.col}88;background:${t.col}1f">${t.nm}</span><span class="qxn">${x.nm}</span></div>`
-      +`<div class="qxd">${x.ds.replace(/(すべての数字[＋−]\d+|取った札が追撃)/,'<span style="white-space:nowrap">$1</span>')}</div>${x.nt?`<div class="qxs">${x.nt.replace(/(（?1回だけ）?)/,'<span style="white-space:nowrap">$1</span>')}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
+      +`<div class="qxd">${x.ds.replace(/(すべての数字[＋−]\d+|取った札が追撃)/,'<span style="white-space:nowrap">$1</span>')}</div>${x.nt?`<div class="qxs">${x.nt.replace(/(（?1回だけ）?|盤の最後の1マスは選べない)/,'<span style="white-space:nowrap">$1</span>')}</div>`:""}${why?`<div class="qxw">▸ ${why}</div>`:""}</div>`; };
   const body=c.q?c.q.map(one).join(""):`<div style="font-size:14px;color:var(--sub);text-align:center">スキルなし</div>`;
   q.innerHTML=body;
   v.appendChild(q); v.onclick=()=>v.remove(); document.body.appendChild(v);   // 画面の外に置く：相手の支度などで画面が描き直されても、開いたままにする
@@ -285,7 +286,7 @@ function startGame(){ // 部屋を作った人が、そろえた乱数の種と�
 // 暗くする理由は2つだけ：①役目が終わった（一度きりのスキルが働き終わった）②条件が二度とそろわない（マスは埋まる一方なので、空きマスで決まる条件だけ）
 // 暗くしない：札の色・数字・点差しだいで戻りうるもの／いつも働いているもの／「試合がもうすぐ終わる」だけが理由のもの
 // 暗くするのは働き終わった直後。置いたときのスキルは、置いた手の演出が全部終わってから（号令・威圧・封印が、暗い名前のまま働かないように）
-const ONPUT=["corner","center","edge","lone","pack","early","late","under","rage","cheer","awe","gamble","seal","turn"];
+const ONPUT=["corner","center","edge","lone","pack","early","late","under","upset","rage","cheer","awe","gamble","seal","turn"];
 const FULLFIGHT=["diag","chain","drain"];   // その札の「勝負」（置いたとき・号令・仇討ち）でしか働かない。追撃では働かない
 let ANIM=null;   // 演出の途中：{cell:置いたマス, pre:置く前の盤}
 function outward(cell,i){ const y=Math.floor(cell/3), x=cell%3; return (i===0&&y===0)||(i===1&&x===2)||(i===2&&y===2)||(i===3&&x===0); }   // その辺が盤の外を向いているか
@@ -297,6 +298,7 @@ function spent(c,cell,G){
     ||(FULLFIGHT.includes(k)&&shut&&!has(c,"avenge"))
     // 鉄壁は暗くしない：盾の辺が盤の外を向いていても、斜め撃（相手の一番小さい数字の辺と比べる）は防ぐので、まだ出番がある
     ||(k==="pinch"&&!pinchOpen(cell,B))
+    ||(k==="barrier"&&!(G.bar&&G.bar.f===cell))   // 結界：相手が置けない1手のあいだだけ明るい
     ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined)||k==="peek");   // 覗き見：盤に出たら役目は終わり（見えた札は、そのまま見える）
 }
 // 盤の挟撃：この札を端にした、たて・よこの列で、向こうの端がまだ空いているか（そこに味方を置けば、はさめる）。まん中の札は端になれないので、いつも false
@@ -312,6 +314,7 @@ function handDim(cid,G,me){
   if(q.includes("corner")&&CORNER.every(i=>G.b[i])) d.push("corner");
   if(q.includes("edge")&&[1,3,5,7].every(i=>G.b[i])) d.push("edge");
   if(q.includes("pinch")&&!G.b[4]&&G.b.every((x,i)=>i===4||x)) d.push("pinch");
+  if(q.includes("barrier")&&9-next-1<2) d.push("barrier");   // 結界：自分の最後の1枚（置いたあとの空きが1マス以下）では、選べるマスがない
   return d;
 }
 // ---------- 画面：入口 ----------
@@ -824,15 +827,15 @@ function wMsgSpec(m){
 function specBuild(){
   if(!S.hands[0]||!S.hands[1]) return; window.RULE_RNG=mulberry(S.seed);
   const G={b:Array(9).fill(null),h:[S.hands[0].slice(),S.hands[1].slice()],lost:[0,0]};
-  for(const [sd,hi,cid,cell] of S.log){ if(G.h[sd][hi]!==cid) { wPost("watch"); return; } play(G,sd,hi,cell,null,true); }
+  for(const [sd,hi,cid,cell,bar] of S.log){ if(G.h[sd][hi]!==cid) { wPost("watch"); return; } play(G,sd,hi,cell,null,true,typeof bar==="number"?bar:null); }
   for(const i of [0,1]) if(!S.nm[i]) S.nm[i]=i===0?"先に部屋を作った人":"相手";
   R.first=S.first;
   M={game:S.game,G,turn:S.log.length?1-S.log[S.log.length-1][0]:S.first,busy:false,over:G.b.every(x=>x),log:S.log.slice(),k:S.log.length,jk:{done:true},nm:S.nm.map(x=>dn(nmByWire(x),x)),q:[]};
   drawMatch();
 }
-function specPump(){ if(!M||M.busy||!M.q.length) return; const [sd,hi,cid,cell]=M.q.shift();
+function specPump(){ if(!M||M.busy||!M.q.length) return; const [sd,hi,cid,cell,bar]=M.q.shift();
   if(M.G.h[sd][hi]!==cid){ M=null; S.log=[]; specWait("追いついています"); wPost("watch"); return; }
-  M.busy=true; M.log.push([sd,hi,cid,cell]); const ev=[], pre=M.G.b; play(M.G,sd,hi,cell,ev,true);
+  M.busy=true; M.log.push([sd,hi,cid,cell,bar]); const ev=[], pre=M.G.b; play(M.G,sd,hi,cell,ev,true,typeof bar==="number"?bar:null);
   animate(ev,()=>bravo(ev,sd,()=>{ if(!M) return; M.busy=false; M.turn=1-sd; M.over=M.G.b.every(x=>x); drawMatch(); specPump(); }),pre); }
 function specTurn(G){ if(M.over){ const a=score(G,0), b=score(G,1); return a===b?`引き分け ${a} 対 ${b}`:`${M.nm[a>b?0:1]}の勝ち ${Math.max(a,b)} 対 ${Math.min(a,b)}`; }
   return `${M.nm[M.turn]}の番`; }
@@ -859,11 +862,11 @@ function cpuHands(pool,m,n){ const kn=(M.cpuPeek||[]).filter(([i,c])=>M.G.h[0][i
   for(let k=0;k<n;k++){ const p=pool.filter(x=>!kn.includes(x)), h=kn.slice(); while(h.length<m) h.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); out.push(h); } return out; }
 function cpuMove(){
   if(R.lv===2) return cpuMoveStrong();
-  const depth=R.lv+1, mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost};
+  const depth=R.lv+1, mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost,bar:M.G.bar};
   const ms=moves(G,1); if(R.lv===0&&Math.random()<0.35) return ms[Math.floor(Math.random()*ms.length)];
   const m=M.G.h[0].filter(x=>x).length, hands=cpuHands(ALL,m,depth>1?3:1);
   let best=ms[0],bv=-1e9;
-  for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=search(g,0,depth-1,-1e9,1e9); } v=v/hands.length+Math.random()*(R.lv===0?3:0.6); if(v>bv){ bv=v; best=[i,c]; } }
+  for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost,bar:G.bar}; play(g,1,i,c,null); v+=search(g,0,depth-1,-1e9,1e9); } v=v/hands.length+Math.random()*(R.lv===0?3:0.6); if(v>bv){ bv=v; best=[i,c]; } }
   return best;
 }
 // つよい：終盤（空きマスが5つ以下）は最後まで読み切る。あなたの手札は、見えている札（盤の札・CPUの手札）を除いて8通り想像する
@@ -881,16 +884,16 @@ function cpuMM(G,turn,d,a,b){
   if(d===0) return cpuEval(G);
   const ms=moves(G,turn); if(!ms.length) return cpuEval(G);
   let v=turn===1?-1e9:1e9;
-  for(const [i,c] of ms){ const g={b:G.b,h:[G.h[0],G.h[1]],lost:G.lost}; play(g,turn,i,c,null); const x=cpuMM(g,1-turn,d-1,a,b);
+  for(const [i,c] of ms){ const g={b:G.b,h:[G.h[0],G.h[1]],lost:G.lost,bar:G.bar}; play(g,turn,i,c,null); const x=cpuMM(g,1-turn,d-1,a,b);
     if(turn===1){ v=Math.max(v,x); a=Math.max(a,v); } else { v=Math.min(v,x); b=Math.min(b,v); } if(a>=b) break; }
   return v; }
 function cpuMoveStrong(){
-  const mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost}, ms=moves(G,1);
+  const mine=M.cpu, G={b:M.G.b,h:[M.G.h[0],mine],lost:M.G.lost,bar:M.G.bar}, ms=moves(G,1);
   const m=M.G.h[0].filter(x=>x).length, empt=G.b.filter(x=>!x).length, depth=empt<=5?empt:3;
   const ex=new Set([...mine.filter(x=>x),...G.b.filter(x=>x).map(c=>c.cid)]), pool=ALL.filter(k=>!ex.has(k)), hands=[];
   hands.push(...cpuHands(pool,m,8));
   let best=ms[0],bv=-1e9;
-  for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost}; play(g,1,i,c,null); v+=cpuMM(g,0,depth-1,-1e9,1e9); }
+  for(const [i,c] of ms){ let v=0; for(const h of hands){ const g={b:G.b,h:[h,mine],lost:G.lost,bar:G.bar}; play(g,1,i,c,null); v+=cpuMM(g,0,depth-1,-1e9,1e9); }
     v=v/hands.length+Math.random()*0.3; if(v>bv){ bv=v; best=[i,c]; } }
   return best;
 }
@@ -1128,21 +1131,24 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
     const ce=el("div","cell"); ce.style.width=D.cw+"px"; ce.style.height=D.ch+"px"; ce.dataset.i=i;
     const c=G.b[i];
     if(c){ const full=CARDS[c.cid].q||[]; const e=cardEl(c.cid,c.o===me?"me":"op",D.cw-4,D.ch-4,{n:c.n.map(v=>v+wb(G,i,c.o)),shield:c.g,q:full,sealed:full.length&&!c.q.length,w:c.w,dim:spent(c,i,G),wait:waiting(c)}); if(fx&&fx[i]) e.classList.add(fx[i]); e.onclick=()=>{ if(!EAT) detail(c.cid,e._st); }; ce.appendChild(e); }
+    else if(!bo&&M.pend&&M.pend.cell===i){ const p=M.pend, w=wb(M.G,i,me), e=cardEl(p.cid,"me",D.cw-4,D.ch-4,{n:eff(p.cid,i,M.G,me,false,[]).map(v=>v+w)}); e.classList.add("pend"); e.appendChild(el("div","pendx","✕")); e.onclick=()=>{ if(M.pend!==p) return; M.pend=null; SND.se("tap"); drawMatch(); }; ce.appendChild(e); }   // 結界のマスを選んでいる間：置こうとした札（さわると置き直し）
+    else if(!bo&&M.pend&&M.pend.cs.includes(i)){ const p=M.pend; ce.classList.add("barc"); ce.appendChild(el("div","barm pick",QK.barrier.nm)); ce.onclick=()=>{ if(M.pend!==p) return; myPlay(p.hi,p.cell,i); }; }   // 選べるマス
+    else if(!bo&&G.bar&&G.bar.c===i) ce.appendChild(el("div","barm",QK.barrier.nm));   // 結界：相手が次の1手だけ置けないマス（中に印があるので、札を重ねても置けない）
     bd.appendChild(ce);
   }
   s.appendChild(bd);
-  const tt=R.spec?specTurn(G):M.turn<0?"":M.turn===me?"あなたの番":"相手の番", tb=el("div","turnbar "+(M.turn===me?"me":"op")+(!tt||(R.spec&&M.over)?" none":""),tt); if(!R.spec&&M.turn!==me&&M.turn>=0) tb.classList.add("dots3"); s.appendChild(tb);   // 番の札：自分は青、相手は赤（観戦の終わりは、色なし）
+  const tt=R.spec?specTurn(G):M.turn<0?"":!bo&&M.pend?"結界を張るマスを選ぶ":M.turn===me?"あなたの番":"相手の番", tb=el("div","turnbar "+(M.turn===me?"me":"op")+(!tt||(R.spec&&M.over)?" none":""),tt); if(!R.spec&&M.turn!==me&&M.turn>=0) tb.classList.add("dots3"); s.appendChild(tb);   // 番の札：自分は青、相手は赤（観戦の終わりは、色なし）
   const mr=el("div","row handrow"); mr.style.minHeight="88px";
-  const canGo=()=>M&&M.G&&!M.busy&&!M.over&&M.turn===me;
+  const canGo=()=>M&&M.G&&!M.busy&&!M.over&&M.turn===me&&!M.pend;
   if(!bo){ const cur=(G.lost||[0,0])[me]; if(cur>(M.rageSeen||0)&&!M.rageT){ M.rageT=Date.now(); M.rageFrom=M.rageSeen||0; setTimeout(()=>{ if(M){ M.rageSeen=cur; M.rageT=0; } },1200); } }
   if(R.spec) G.h[me].forEach(cid=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; mr.appendChild(e); return; } const c=cardEl(cid,"me",64,84,{dim:handDim(cid,G,me),hand:true}); c.onclick=()=>{ if(!EAT) detail(cid,c._st); }; mr.appendChild(c); });
-  else G.h[me].forEach((cid,i)=>{ if(!cid){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; mr.appendChild(e); return; } const rg=(CARDS[cid].q||[]).includes("rage")?(bo?(M.rageSeen||0):(G.lost||[0,0])[me]):0, c=cardEl(cid,"me",64,84,{...(rg?{n:CARDS[cid].n.map(v=>cl(v+rg))}:{}),dim:handDim(cid,G,me),hand:true}); if(rg){ if(!bo&&M.rageT&&Date.now()-M.rageT<250){   // 怒りで上がった：札が少し浮き、数字が前の数から緑の新しい数へ上がる（すぐ描き直されても、最初の一瞬なら演出をやり直す）
+  else G.h[me].forEach((cid,i)=>{ if(!cid||(!bo&&M.pend&&M.pend.hi===i)){ const e=el("div",""); e.style.cssText="width:64px;height:84px"; mr.appendChild(e); return; } const rg=(CARDS[cid].q||[]).includes("rage")?(bo?(M.rageSeen||0):(G.lost||[0,0])[me]):0, c=cardEl(cid,"me",64,84,{...(rg?{n:CARDS[cid].n.map(v=>cl(v+rg))}:{}),dim:handDim(cid,G,me),hand:true}); if(rg){ if(!bo&&M.rageT&&Date.now()-M.rageT<250){   // 怒りで上がった：札が少し浮き、数字が前の数から緑の新しい数へ上がる（すぐ描き直されても、最初の一瞬なら演出をやり直す）
       const up=rg-M.rageFrom, ns=c.querySelectorAll(".n"); ns.forEach((e,k)=>{ e.innerHTML=N(cl(CARDS[cid].n[k]+rg-up)); });
       c.classList.add("rgup"); SND.se("chain"); if(window.FX&&FX.css) FX.css(); const t=el("div","fxlab",QK.rage.nm); c.appendChild(t);
       setTimeout(()=>{ ns.forEach((e,k)=>{ e.innerHTML=N(cl(CARDS[cid].n[k]+rg)); if(window.FX&&FX.bumpN) FX.bumpN(e,k,1); }); },260);
       setTimeout(()=>{ t.remove(); c.classList.remove("rgup"); },1100); } } if(canGo()) c.classList.add("ready");
     c.dataset.hi=i;
-    dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&M.G.h[me][i]===cid) myPlay(i,cell); }); mr.appendChild(c); });
+    dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&!(M.G.bar&&M.G.bar.s===me&&M.G.bar.c===cell)&&M.G.h[me][i]===cid) place(i,cell); }); mr.appendChild(c); });
   s.appendChild(mr);   // 怒り：手札にあるうちから、上がった数字を見せる
   const bt=el("div","score mebar"), bl=el("div","lft"); if(R.spec){ bl.appendChild(el("div","lbl",M.nm[0])); bl.appendChild(cheerBtns()); } else { bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",dn(MY_ID,MY_NM)+"（あなた）")); } if(R.cpu&&LB.net){ const pl=lbPill(); pl.classList.add("sm"); bl.appendChild(pl); } bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
   if(M.jk&&!M.jk.done&&!M.jk.show) jkDraw();
@@ -1154,24 +1160,33 @@ function animate(ev,done,pre){
   const put=ev.find(e=>e.t==="put"); ANIM=put&&pre?{cell:put.cell,pre}:null;   // 修正版：この手の演出が終わるまで、置いた札の「置いたときのスキル」は明るいまま
   const m0=M; FX.run(ev,b=>{ if(M!==m0||!M) return el("div","board"); drawMatch(null,b); return document.querySelector(".board"); },()=>{ ANIM=null; if(M!==m0||!M) return; drawMatch(); done(); },pre);   // 途中で画面が変わったら（観戦の追いつき直しなど）、演出だけ止める
 }
+// 結界の札を置いた：となりの空きマスから、結界を張るマスを選ぶ（置いたあとの空きが1マスだけのときは、選べない＝そのまま置く）
+function barChoices(cell){ const G=M.G; if(G.b.filter(x=>!x).length-1<2) return []; return adj(cell).map(([t])=>t).filter(t=>!G.b[t]); }
+function place(hi,cell){
+  const cid=M.G.h[R.side][hi];
+  if((CARDS[cid].q||[]).includes("barrier")){ const cs=barChoices(cell); if(cs.length){ M.pend={hi,cell,cid,cs}; SND.se("put"); drawMatch(); return; } }
+  myPlay(hi,cell);
+}
 // 自分の番：置いた札と場所を知らせてから、盤に置く（相手の端末でも、同じ順に同じことが起きる）
-function myPlay(hi,cell){
-  const me=R.side, cid=M.G.h[me][hi];
-  M.busy=true; M.sel=null; post("mv",{game:M.game,k:M.k,hi,cid,cell});
-  apply(me,hi,cid,cell);
+// bar：結界を張るマス（結界の札だけ）
+function myPlay(hi,cell,bar){
+  const me=R.side, cid=M.G.h[me][hi]; M.pend=null;
+  M.busy=true; M.sel=null; post("mv",bar!==undefined?{game:M.game,k:M.k,hi,cid,cell,bar}:{game:M.game,k:M.k,hi,cid,cell});
+  apply(me,hi,cid,cell,false,bar);
 }
 // 相手の手：届いた順ではなく、手の番号の順に置く
 function pump(){
   if(!M||!M.G||M.busy||M.turn!==1-R.side) return;
   if(R.cpu){ M.busy=true; const g=M.game; setTimeout(()=>{ if(!M||M.game!==g||!R||!R.cpu||M.turn!==1||M.over) return; const [hi,cell]=cpuMove(), cid=M.cpu[hi]; M.cpu=M.cpu.slice(); M.cpu[hi]=null; apply(1,hi,cid,cell); },700); return; }
   const m=M.inbox[M.k]; if(!m) return; delete M.inbox[M.k];
-  M.busy=true; apply(1-R.side,m.hi,m.cid,m.cell);
+  M.busy=true; apply(1-R.side,m.hi,m.cid,m.cell,false,m.bar);
 }
-function apply(side,hi,cid,cell,quiet){
-  M.G.h[side]=M.G.h[side].slice(); M.G.h[side][hi]=cid; M.k++; M.log.push([side,hi,cid,cell]); keep();
-  if(!quiet&&wCount()&&(R.cpu||side===R.side)) wPost("wmv",{g:M.game,k:M.log.length-1,e:[side,hi,cid,cell]});   // 観ている人がいれば、置いた手を知らせる
-  if(quiet){ play(M.G,side,hi,cid?cell:cell,null,true); return; }
-  const ev=[], pre=M.G.b, s0=score(M.G,side); play(M.G,side,hi,cell,ev,true); const got=score(M.G,side)-s0;
+function apply(side,hi,cid,cell,quiet,bar){
+  bar=typeof bar==="number"?bar:null;   // 結界を張るマス（無ければ null。CPU は決まりの選び方で選ぶ）
+  M.G.h[side]=M.G.h[side].slice(); M.G.h[side][hi]=cid; M.k++; M.log.push([side,hi,cid,cell,bar]); keep();
+  if(!quiet&&wCount()&&(R.cpu||side===R.side)) wPost("wmv",{g:M.game,k:M.log.length-1,e:[side,hi,cid,cell,bar]});   // 観ている人がいれば、置いた手を知らせる
+  if(quiet){ play(M.G,side,hi,cell,null,true,bar); return; }
+  const ev=[], pre=M.G.b, s0=score(M.G,side); play(M.G,side,hi,cell,ev,true,bar); const got=score(M.G,side)-s0;
   animate(ev,()=>bravo(ev,side,()=>{ M.busy=false; const nx=1-side;
     if(M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ setTimeout(()=>{ M.over=true; keep(); drawResult(); cpuFeel("end"); },500); return; }
     M.turn=nx; drawMatch(); cpuFeel(side===R.side?"you":"cpu",got); pump(); }),pre);
@@ -1272,10 +1287,10 @@ function resume(m){
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);
   if(!M.jk.done){ drawMatch(); jkStart(); return; }   // じゃんけんの途中だった
-  for(const [side,hi,cid,cell] of m.log||[]) apply(side,hi,cid,cell,true);
+  for(const [side,hi,cid,cell,bar] of m.log||[]) apply(side,hi,cid,cell,true,bar);
   const last=(m.log||[]).length?(m.log[m.log.length-1][0]):1-R.first, nx=1-last;
   M.busy=false;
-  if((m.log||[]).length&&last===R.side){ const [,hi,cid,cell]=m.log[m.log.length-1]; post("mv",{game:M.game,k:m.log.length-1,hi,cid,cell}); }   // 最後の手が自分：届いていないかもしれないので、もう一度
+  if((m.log||[]).length&&last===R.side){ const [,hi,cid,cell,bar]=m.log[m.log.length-1]; post("mv",typeof bar==="number"?{game:M.game,k:m.log.length-1,hi,cid,cell,bar}:{game:M.game,k:m.log.length-1,hi,cid,cell}); }   // 最後の手が自分：届いていないかもしれないので、もう一度
   if(m.over||M.G.b.every(x=>x)||!M.G.h[nx].some(x=>x)){ M.over=true; if(R.again&&R.again[R.side]&&!R.again[1-R.side]) post("again",{game:M.game}); drawResult(); return; }
   M.turn=nx; drawMatch(); pump();
 }
