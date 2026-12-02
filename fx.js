@@ -104,16 +104,20 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   if(put){ const mine=window.FX_ME!==undefined&&put.side===window.FX_ME, pc=put.snap&&put.snap[put.cell], order=pc?(CARDS[pc.cid].q||[]):[];
     const shown=(put.info||[]).filter(([k])=>!(mine&&SEEN.includes(k))).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
     // 回転：置く（手札の向きのまま）→ 少し間 →「回転」の字と音といっしょに、数字が時計回りに回る → 少し間 → 勝負。回る数が多いほど、少し長く
-    const tr=shown.length&&shown[0][0]==="turn"?(shown[0][1]||0):0, tD=300, tT=380+140*tr;
+    const ti=shown.findIndex(([k,v])=>k==="turn"&&v), tr=ti>=0?(shown[ti][1]||0):0, tD=300, tT=380+140*tr;
     // 守護を置いた：となりに味方がいれば、置いたあとに一拍おいて、味方の数字が上がる（威圧と同じ見せ方）。その拍までは、まだ上がっていない盤を見せる（hold）
     const wn=pc&&has(pc,"ward")&&typeof wb==="function"?adj(put.cell).map(([t])=>t).filter(t=>put.snap[t]&&put.snap[t].o===pc.o):[];
     const ps=wn.length?put.snap.map((c,i)=>i===put.cell?Object.assign({},c,{hold:1}):c):put.snap;
+    // 回転より前に働くスキル（博打）があるとき：その拍までは、まだ回る前の向きで見せる。回転の拍で、数字が回って今の向きになる
+    const ps0=ti>0?ps.map((c,i)=>i===put.cell&&c?Object.assign({},c,{n:[0,1,2,3].map(j=>c.n[(j+tr)%4]),w:(c.w||[]).map(j=>(j-tr+4)%4)}):c):ps;
     // 相手が、守護のとなりに置いた：置いた札が守護で上がるのを、音と間で見せる（自分の札は、重ねたときの予告でもう見せている）
     const wg=!mine&&pc&&typeof wb==="function"&&wb({b:put.snap},put.cell,pc.o)>0&&!shown.length;
-    beats.push({snap:ps,wait:tr?tD+tT+420:(shown.length||wg)?750:360,go(bd){ SE("put"); if(wg) setTimeout(()=>QS("up"),120); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }
-      if(tr&&orbit(bd,put.cell,tr,tD,tT)){ setTimeout(()=>{ QS("up"); lab(bd,put.cell,bonusText([shown[0]])); },tD); return; }
+    beats.push({snap:ti>0?ps0:ps,wait:ti===0?tD+tT+420:(shown.length||wg)?750:360,go(bd){ SE("put"); if(wg) setTimeout(()=>QS("up"),120); const c=card(bd,put.cell); if(c){ c.classList.add("fxpop"); if(shown.length) c.classList.add("fxglow"); }
+      if(ti===0&&orbit(bd,put.cell,tr,tD,tT)){ setTimeout(()=>{ QS("up"); lab(bd,put.cell,bonusText([shown[0]])); },tD); return; }
       if(shown.length){ setTimeout(()=>QS("up"),120); lab(bd,put.cell,bonusText([shown[0]])); if(shown[0][0]!=="turn") bump(bd,put.cell,1); } }});
-    shown.slice(1).forEach(sh=>beats.push({snap:ps,wait:700,go(bd){ QS("up"); const c=card(bd,put.cell); if(c) c.classList.add("fxglow"); lab(bd,put.cell,bonusText([sh])); if(sh[0]!=="turn") bump(bd,put.cell,1); }}));
+    shown.slice(1).forEach((sh,j)=>{ const k=j+1; beats.push({snap:k<ti?ps0:ps,wait:k===ti?tD+tT+420:700,go(bd){ const c=card(bd,put.cell); if(c) c.classList.add("fxglow");
+      if(k===ti&&orbit(bd,put.cell,tr,tD,tT)){ setTimeout(()=>{ QS("up"); lab(bd,put.cell,bonusText([sh])); },tD); return; }
+      QS("up"); lab(bd,put.cell,bonusText([sh])); if(sh[0]!=="turn") bump(bd,put.cell,1); }}); });
     if(wn.length) beats.push({snap:put.snap,wait:750,go(bd){ QS("up"); const c=card(bd,put.cell); if(c) c.classList.add("fxglow"); wn.forEach(t=>{ const e=card(bd,t); if(e) e.classList.add("fxpop"); }); }}); }   // 数字の↑と「守護」の字は、wardDiff が出す
   // 置いたときのスキル（励まし・威圧・封印）
   const on=ev.filter(e=>e.lv===1&&(e.t==="buff"||e.t==="debuff"||e.t==="seal"));
