@@ -497,6 +497,22 @@ html[data-theme=day] .lbrow{background:#00000006;border-color:#0000001a}
 html[data-theme=day] .lbrow.me{background:#3d6fb31c;border-color:#3d6fb355}
 html[data-theme=day] .lbch{border-color:#00000026}
 html[data-theme=day] .wcnt{color:#2e7a46}
+/* 名前を自分で決める・ランキング：あとから足した物の見た目だけ（ほかの決まりは変えない） */
+.hmstage{position:relative}
+.btn.hmrk{position:absolute;left:4px;top:2px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:58px;height:46px;padding:3px 7px 4px;border-radius:10px;cursor:pointer}
+.btn.hmrk svg{display:block}.btn.hmrk span{font-family:var(--ui);font-size:10px;line-height:1.2;letter-spacing:.02em;white-space:nowrap;color:var(--sub)}
+.lbbox.rk{width:min(320px,90vw)}
+.rklist{width:100%;max-height:min(50vh,400px);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:1px}
+.lbrow.rkrow{appearance:none;cursor:pointer;flex:none}.lbrow.rkrow:active{transform:scale(.985)}
+.rkno{flex:none;width:24px;text-align:right;font-family:"Avenir Next",system-ui,sans-serif;font-size:13px;font-weight:700;color:var(--sub)}
+.rkrow .lbnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rkrt{flex:none;min-width:50px;text-align:right;font-family:"Avenir Next",system-ui,sans-serif;font-weight:800;font-size:17px;color:#fff}.rkrt.up{color:#8dff9a}.rkrt.dn{color:#ff6b6b}
+.nmin{appearance:none;font:inherit;font-size:22px;font-weight:700;letter-spacing:.06em;width:210px;max-width:100%;text-align:center;padding:9px 10px;border-radius:8px;border:1px solid #7fb0ef80;background:#ffffff14;color:var(--text);outline:none;-webkit-user-select:text;user-select:text}
+.nmin:focus{border-color:#7fb0ef;box-shadow:0 0 0 2px #7fb0ef55}.nmin:disabled{opacity:.55}
+.lbv.nmv{justify-content:flex-start;padding-top:max(9vh,calc(env(safe-area-inset-top) + 40px))}   /* 名前を入れる箱は上に寄せる（文字盤に隠れないように） */
+.nmmsg{min-height:20px;font-family:var(--ui);font-size:13px;color:var(--sub);text-align:center}.nmmsg.bad{color:#ff8b8b}
+html[data-theme=day] .rkrt{color:var(--text)}html[data-theme=day] .rkrt.up{color:#2f9a4a}html[data-theme=day] .rkrt.dn{color:#c84040}
+html[data-theme=day] .nmin{background:#fff;border-color:#7fa3d6}html[data-theme=day] .nmmsg.bad{color:#c84040}
 /* 戦績カード・勝ち負け */
 html[data-theme=day] .rct{background:#fff;border-color:#ead9bd}
 html[data-theme=day] .rcv{color:var(--text)}
@@ -551,7 +567,7 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <script src="sound.js?v=15"></script>
 <script src="fx.js?v=21k9"></script>
 <script src="stage.js?v=11"></script>
-<script src="online.js?v=50v3"></script>
+<script src="online.js?v=50v4"></script>
 <script>/* 丸文字（Zen Maru Gothic）：iPhone・iPad・Mac は最初から丸ゴ（ヒラギノ丸ゴ）を持っているので読まない。ほかの機種は、画面を出してから読む（読み終わるまで画面を待たせない） */
 (function(){ if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"")) return;
   requestAnimationFrame(function(){ setTimeout(function(){ var l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"; document.head.appendChild(l); },0); }); })();</script>

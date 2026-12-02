@@ -232,6 +232,7 @@ function showPv(ghost,cid,cell){
 // ---------- 部屋 ----------
 // R：部屋の様子。host＝部屋を作った人（盤では0の側）。G：盤と手札（0＝部屋を作った人、1＝入った人）
 let R=null, M=null;
+setTimeout(()=>{ try{ nmMe(); }catch(_){} },700);   // 開いたとき：自分の名前を記録係に聞く（通信・対戦は、これを待たない）
 function newRoom(room,host,saved,inv){
   if(LB.inv){ lbPost("cancel",{to:LB.inv.to,room:LB.inv.room}); LB.inv=null; } if(LB.got){ lbPost("ans",{to:LB.got.u,ok:0,room:LB.got.room}); LB.got=null; } document.querySelectorAll(".lbv").forEach(v=>v.remove());
   wClose(); if(NET) NET.close();
@@ -384,11 +385,11 @@ function home(){
   const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(themeBtn()); rt.appendChild(sndBtn()); bar.appendChild(rt); s.appendChild(bar);
   // 自分の名前：押せる見た目にして、押すと自分の戦績カードが開く（名前を変えるのは右の「変える」）
   const nm=el("div","hmname"); const nmDraw=()=>{ nm.innerHTML=`<span class="lbl">あなたの名前</span>`;
-    const me=el(REC_URL?"button":"div","hmme"+(REC_URL?"":" off"),`<b>${MY_NM}</b>`+(REC_URL?`<span class="go">戦績<i>›</i></span>`:""));
+    const me=el(REC_URL?"button":"div","hmme"+(REC_URL?"":" off"),`<b>${dnH(MY_ID,MY_NM)}</b>`+(REC_URL?`<span class="go">戦績<i>›</i></span>`:""));
     if(REC_URL) me.onclick=()=>recShow(null,MY_ID,MY_NM,false); nm.appendChild(me);
-    const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ lbRename(); nmDraw(); }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm);
+    const ch=el("button","btn hmch","変える"); ch.onclick=()=>{ if(NM_V2) nmEdit(); else { lbRename(); nmDraw(); } }; nm.appendChild(ch); }; nmDraw(); s.appendChild(nm); if(!NM_V2) nmMe();   // 「変える」：記録係が新しい版なら、自分で名前を決める。まだなら、今までどおり別の動物に
   // まん中：9マスの盤で、2人が札の勝負をする小さな場面（stage.js）。押すものは、親指の届く下のほうへ
-  const stg=el("div","hmstage"); s.appendChild(stg);
+  const stg=el("div","hmstage"); s.appendChild(stg); if(REC_URL&&NM_V2) stg.appendChild(rkBtn());   // ランキング：動く絵の左上のすみに重ねて置く（段は増やさない）
   const fr=el("div","panel hmsec hmfr");   // 友だち：「友だちを誘う」と「オンライン」の2つを、同じ大きさで
   const inv=el("button","btn gold hmbig","友だちを誘う"); inv.onclick=()=>{ SND.se("tap"); inviteLink(); }; fr.appendChild(inv);
   const pl=lbPill(); pl.classList.add("wide","hmbig"); lbPillDraw(pl); fr.appendChild(pl);
@@ -410,7 +411,8 @@ function shareLink(room){
 }
 function inviteLink(){ const room=code6(); shareLink(room); newRoom(room,true); }
 // 相手の名前（CPU・動物の名前。分からないときは「相手」）
-function opName(){ return R&&R.cpu?"CPU":R&&ANIMALS.includes(R.opNm)?R.opNm:R&&ANIMALS.includes(R.inv)?R.inv:"相手"; }
+function opName(){ if(R&&R.cpu) return "CPU"; const w=R&&ANIMALS.includes(R.opNm)?R.opNm:R&&ANIMALS.includes(R.inv)?R.inv:null; if(!w) return "相手";
+  const id=R.opId||R.opDev||nmByWire(w); nmNeed(id); return dn(id,w); }   // 画面に出す相手の名前：番号が分かれば台帳の名前、なければ通信で来た動物の名前
 // ---------- ロビー：入口の画面を開いている人どうしで、合言葉なしで誘い合う ----------
 // 通り道：ntfy.sh の「maoufuda2-lobby」1本。ゲームを開いている間つなぐ（ほかのアプリに切りかえたら「いない」、閉じたら「おわり」と知らせる）
 // 知らせ：here（いるよ。入ったときと60秒ごと）・gone（ほかのアプリへ。戻ってくるかも）・bye（閉じた・読み直した）・inv（誘う）・ans（受ける／断る）・cancel（誘うのをやめた）
@@ -467,7 +469,7 @@ function lbMsg(m){
     if(inRoom()&&m.w===R.room){ R.opSeen=Math.max(R.opSeen||0,lbTime(m)); opCheck(); }   // 同じ卓の相手の「いるよ」
     if(LB.people[m.u]&&LB.people[m.u].n>m.n) return;   // 順番が前後して届いた、古い「いるよ」
     LB.people[m.u]={nm:m.nm,id,cpu:!!m.cpu,st:m.st||"",w:/^[A-Z0-9]{6}$/.test(m.w||"")?m.w:null,at:lbTime(m),n:m.n||0};
-    if(fresh&&id!==MY_ID&&Date.now()-LB.t0>3000&&lbAge(m)<20000&&lbSt()!=="match") lbNote(`${m.nm}さんが来た`);   // 友だちと対戦中は、知らせでじゃましない   // 開いた直後に、前からいた人の分は知らせない
+    if(fresh&&id!==MY_ID&&Date.now()-LB.t0>3000&&lbAge(m)<20000&&lbSt()!=="match") lbNote(`${dnH(id,m.nm)}さんが来た`);   // 友だちと対戦中は、知らせでじゃましない   // 開いた直後に、前からいた人の分は知らせない
     if(m.hi&&lbAge(m)<20000&&!document.hidden) lbHere();   // 来た人に「いるよ」を返す（来た人の一覧に、すぐ出るように）
     if(m.hi&&lbAge(m)<20000&&LB.inv&&(m.u===LB.inv.to||(id&&id===LB.inv.tid))) lbInvResend(m.u);   // 誘っている相手が、開いた・戻ってきた：もう一度送る
     lbDraw(); return; }
@@ -488,7 +490,7 @@ function lbMsg(m){
     if(!LB.inv||LB.inv.room!==m.room){ if(m.ok) lbPost("cancel",{to:m.u,tid:m.id,room:m.room}); return; }
     if(m.ok){ if(lbAge(m)>LINK_WAIT){ lbPost("cancel",{to:m.u,tid:m.id,room:m.room}); lbInvEnd("間に合わなかった。もう一度誘ってね"); return; }   // 戻るのが遅すぎて、相手はもう待っていない
       const {room,nm}=LB.inv; LB.inv=null; if(R&&(R.cpu||R.spec)) lbJump(room,true,nm); else if(inRoom()) lbJump(room,true,nm,roomBye()); else newRoom(room,true,null,nm); }   // 受けてくれた：こちらが部屋を作る側
-    else lbInvEnd(m.late?`${LB.inv.nm}さんから、返事がなかった`:`${LB.inv.nm}さんは、いまは遊べないみたい`);   // late：断ったのではなく、お誘いに気づかないまま時間切れ
+    else lbInvEnd(m.late?`${dn(LB.inv.tid,LB.inv.nm)}さんから、返事がなかった`:`${dn(LB.inv.tid,LB.inv.nm)}さんは、いまは遊べないみたい`);   // late：断ったのではなく、お誘いに気づかないまま時間切れ
     return; }
   if(m.t==="cancel"){ LB.done.add(m.room);
     if(LB.got&&LB.got.room===m.room&&LB.got.u===m.u) lbGotEnd("お誘いが取り消された");
@@ -501,9 +503,9 @@ function lbPillDraw(b){ const k=lbLive().length; b.classList.toggle("on",k>0); b
 function lbDraw(){ document.querySelectorAll(".lbpill").forEach(lbPillDraw); const v=document.querySelector(".lbv.list"); if(v) lbListFill(v); lbStatus(); }
 // 誘っている・誘われている・つないでいる途中の、相手の様子（いま画面を見ているか）の1行
 function lbStatus(){
-  const w=document.querySelector(".lbv.wait .lbws"); if(w&&LB.inv){ const on=lbIsHere(LB.inv.to,LB.inv.tid); w.textContent=on?"返事を待っている":`${LB.inv.nm}さんがゲームを開いたら、届きます`; w.classList.toggle("dots3",on); }
-  const gn=document.querySelector(".lbv.got .lbgn"); if(gn&&LB.got) gn.innerHTML=lbIsHere(LB.got.u,LB.got.id)?"":`${LB.got.nm}さんは、いま別の画面にいるみたい<br>受けると、戻ってきたら始まります`;
-  const lk=document.querySelector(".screen .lkst"); if(lk&&R&&R.inv&&!R.peer) lk.textContent=Object.values(LB.people).some(p=>p.nm===R.inv)?"":`${R.inv}さんがゲームの画面に戻ると、始まります`;
+  const w=document.querySelector(".lbv.wait .lbws"); if(w&&LB.inv){ const on=lbIsHere(LB.inv.to,LB.inv.tid); w.textContent=on?"返事を待っている":`${dn(LB.inv.tid,LB.inv.nm)}さんがゲームを開いたら、届きます`; w.classList.toggle("dots3",on); }
+  const gn=document.querySelector(".lbv.got .lbgn"); if(gn&&LB.got) gn.innerHTML=lbIsHere(LB.got.u,LB.got.id)?"":`${dn(LB.got.id,LB.got.nm)}さんは、いま別の画面にいるみたい<br>受けると、戻ってきたら始まります`;
+  const lk=document.querySelector(".screen .lkst"); if(lk&&R&&R.inv&&!R.peer) lk.textContent=Object.values(LB.people).some(p=>p.nm===R.inv)?"":`${dn(nmByWire(R.inv),R.inv)}さんがゲームの画面に戻ると、始まります`;
 }
 // 一覧：自分の名前と、ほかの人（押すと誘う）
 function lbList(){ document.querySelectorAll(".lbv").forEach(v=>v.remove()); const v=el("div","veil lbv list"); v.onclick=e=>{ if(e.target===v) v.remove(); }; lbListFill(v); document.body.appendChild(v); }
@@ -513,20 +515,20 @@ function lbRename(){ let n=MY_NM; while(n===MY_NM) n=ANIMALS[Math.floor(Math.ran
   clearTimeout(LB_RNT); const w=2000-(Date.now()-LB_RN); if(w<=0){ LB_RN=Date.now(); lbHere(); } else LB_RNT=setTimeout(()=>{ LB_RN=Date.now(); lbHere(); },w); }
 function lbListFill(v){
   v.innerHTML=""; const box=el("div","lbbox"); box.appendChild(el("div","lbt","オンラインの人"));
-  const me=el("div","lbrow me"), mn=el("span","lbnm"+(REC_URL?" tap":""),MY_NM+(REC_URL?'<span class="lbcv">›</span>':""));   // 自分の行：名前を押すと戦績（ホームと同じ）。名前が変わるのは「名前を変える」だけ
+  const me=el("div","lbrow me"), mn=el("span","lbnm"+(REC_URL?" tap":""),dnH(MY_ID,MY_NM)+(REC_URL?'<span class="lbcv">›</span>':""));   // 自分の行：名前を押すと戦績（ホームと同じ）。名前が変わるのは「名前を変える」だけ
   if(REC_URL) mn.onclick=()=>recShow(null,MY_ID,MY_NM,false); me.appendChild(mn); me.appendChild(el("span","lbtag","あなた"));
-  const ch=el("button","lbch","名前を変える"); ch.onclick=()=>{ lbRename(); lbListFill(v); }; me.appendChild(ch);
+  const ch=el("button","lbch","名前を変える"); ch.onclick=()=>{ if(NM_V2) nmEdit(); else { lbRename(); lbListFill(v); } }; me.appendChild(ch);
   box.appendChild(me);
   const ps=lbLive().sort((a,b)=>a[1].nm.localeCompare(b[1].nm,"ja"));
   if(!ps.length) box.appendChild(el("div","lbnone","ほかに、いまオンラインの人はいません"));
   const myW=R&&!R.spec?(R.cpu?R.wroom:R.room):null, seen=new Set();
   for(const [u,p] of ps){
     if(p.st==="match"&&p.w){ if(seen.has(p.w)) continue; seen.add(p.w);   // 対戦中の2人は、1行にまとめる
-      const nms=ps.filter(([,q])=>q.st==="match"&&q.w===p.w).map(([,q])=>q.nm);
+      const nms=ps.filter(([,q])=>q.st==="match"&&q.w===p.w).map(([,q])=>dnH(q.id,q.nm));
       const r=el("div","lbrow"); r.appendChild(el("span","lbnm",nms.join(" と ")+'<small class="lbcpu">対戦中</small>'));
       if(p.w!==myW){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); } box.appendChild(r); continue; }
     const r=el("div","lbrow"); const tag=p.st==="cpu"?"CPUと対戦中":p.st==="wait"?"友だちを待っている":p.st==="watch"?"観戦中":"";
-    const nmE=el("span","lbnm"+(p.id&&REC_URL?" tap":""),p.nm+(p.id&&REC_URL?'<span class="lbcv">›</span>':"")+(tag?`<small class="lbcpu">${tag}</small>`:"")); if(p.id&&REC_URL) nmE.onclick=()=>recShow(u,p.id,p.nm,true); r.appendChild(nmE);
+    const nmE=el("span","lbnm"+(p.id&&REC_URL?" tap":""),dnH(p.id,p.nm)+(p.id&&REC_URL?'<span class="lbcv">›</span>':"")+(tag?`<small class="lbcpu">${tag}</small>`:"")); if(p.id&&REC_URL) nmE.onclick=()=>recShow(u,p.id,p.nm,true); r.appendChild(nmE);
     if(p.st==="cpu"&&p.w){ const wb=el("button","btn lbgo","観る"); wb.onclick=()=>watchStart(p.w); r.appendChild(wb); }
     { const go=el("button","btn gold lbgo","誘う"); go.onclick=()=>lbInvite(u,p.nm); r.appendChild(go); }   // リンクで友だちを待っている人も、誘える
     box.appendChild(r); }
@@ -543,6 +545,86 @@ const REC_CACHE={};   // 番号 → {at, r}（同じ人を続けてタップし�
 function recGet(id){ if(!REC_URL||!okId(id)) return Promise.resolve(null);
   const c=REC_CACHE[id]; if(c&&Date.now()-c.at<20000) return Promise.resolve(c.r);
   return fetch(REC_URL+(REC_URL.includes("?")?"&":"?")+"ids="+id).then(x=>x.json()).then(j=>{ const r=j&&j.ok&&j.p&&j.p[id]; if(!r) return null; REC_CACHE[id]={at:Date.now(),r}; return r; }).catch(()=>null); }
+// ---------- 名前（自分で決める・ほかの人と重ならない）とランキング ----------
+// 通信で流れる名前は、今までどおり動物（MY_NM）のまま。自分で決めた名前は、記録係（Google）の台帳にだけある。
+// 画面に出すときに、番号から台帳の名前を引いて、表示だけ差しかえる（dn）。台帳が引けないときは、今までどおり動物の名前が出る。
+// 記録係が新しい版（v:2）になるまでは、この先は何も働かない（名前は動物・「変える」は今までどおり・ランキングのボタンは出ない）。
+const NM_NS=window.FUDA_NS||"", NMS_K="fuda2-names"+NM_NS, KEY_K="fuda2-key"+NM_NS, V2_K="fuda2-v2"+NM_NS, NM_FRESH=window.FUDA_NMFRESH||300000;   // FUDA_NS・FUDA_NMFRESH：試し用（1つのブラウザで2人ぶん動かすとき）
+const okDn=x=>typeof x==="string"&&/^[ぁ-んァ-ヶー一-龠々a-zA-Z0-9]{1,5}$/.test(x);   // 使える字：ひらがな・カタカナ・漢字・英数字で、1〜5文字（画面の字として安全な字だけ）
+const MY_KEY=(()=>{ let k=null; try{ k=localStorage.getItem(KEY_K); }catch(_){} if(!/^[a-z0-9]{16}$/.test(k||"")){ k=""; while(k.length<16) k+=Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,""); k=k.slice(0,16); try{ localStorage.setItem(KEY_K,k); }catch(_){} } return k; })();   // 合い言葉：このスマホだけが知っている字（記録係にだけ送る。通信には流さない）
+let NAMES=(()=>{ try{ const o=JSON.parse(localStorage.getItem(NMS_K)||"{}"); return o&&typeof o==="object"&&!Array.isArray(o)?o:{}; }catch(_){ return {}; } })();   // 番号 → [名前, 調べた時刻]
+let NM_V2=(()=>{ try{ return localStorage.getItem(V2_K)==="1"; }catch(_){ return false; } })(), NM_WAIT=0, NM_ME=0;
+const recUrl=q=>REC_URL+(REC_URL.includes("?")?"&":"?")+q;
+function nmV2on(j){ if(j&&j.v>=2&&!NM_V2){ NM_V2=true; try{ localStorage.setItem(V2_K,"1"); }catch(_){} } return !!(j&&j.v>=2); }
+function nmSave(){ try{ const ks=Object.keys(NAMES); if(ks.length>150) ks.sort((a,b)=>NAMES[a][1]-NAMES[b][1]).slice(0,ks.length-150).forEach(k=>{ if(k!==MY_ID) delete NAMES[k]; }); localStorage.setItem(NMS_K,JSON.stringify(NAMES)); }catch(_){} }
+function nmSet(id,nm){ if(!okId(id)) return false; if(!okDn(nm)) nm=""; const ch=(NAMES[id]?NAMES[id][0]:"")!==nm; NAMES[id]=[nm,Date.now()]; return ch; }
+// 画面に出す名前：台帳の名前が分かっていればそれ、なければ通信で来た動物の名前
+function dn(id,wire){ const e=okId(id)&&NAMES[id]; return e&&okDn(e[0])?e[0]:wire; }
+// 画面の字として置く（あとで台帳の名前が分かったら、その場で差しかわる）
+function dnH(id,wire){ if(!okId(id)) return wire; nmNeed(id); return `<span class="dnm" data-id="${id}" data-w="${wire}">${dn(id,wire)}</span>`; }
+function nmPaint(){ document.querySelectorAll(".dnm").forEach(e=>{ const t=dn(e.dataset.id,e.dataset.w); if(e.textContent!==t) e.textContent=t; }); }
+// 動物の名前から、その人の番号をさがす（いまオンラインの一覧に、その動物が1人だけのとき）。番号が通信に乗っていない所（観戦・つなぎ中）で使う
+function nmByWire(w){ if(!w) return null; const ids=new Set(Object.values(LB.people).filter(p=>p.nm===w&&p.id).map(p=>p.id)); return ids.size===1?[...ids][0]:null; }
+// 番号から名前を調べる（少し待って、まとめて1回。5分のあいだは調べ直さない）。今までもある「?ids=」の口を使う
+const NM_Q=new Set(); let NM_T=null;
+function nmNeed(id){ if(!REC_URL||!NM_V2||!okId(id)||id===MY_ID) return; const e=NAMES[id]; if(e&&Date.now()-e[1]<NM_FRESH) return; if(NM_Q.has(id)) return; NM_Q.add(id); clearTimeout(NM_T); NM_T=setTimeout(nmFetch,500); }   // 記録係が新しい版と分かるまでは、調べに行かない
+function nmFetch(){ const ids=[...NM_Q].slice(0,20); ids.forEach(i=>NM_Q.delete(i)); if(NM_Q.size) NM_T=setTimeout(nmFetch,500); if(!ids.length) return;
+  const hold=ms=>ids.forEach(id=>{ if(!NAMES[id]) NAMES[id]=["",0]; NAMES[id][1]=Date.now()-NM_FRESH+ms; });   // うまく引けなかったとき：しばらく（ms）調べ直さない（何度も聞きに行かない）
+  fetch(recUrl("ids="+ids.join(","))).then(x=>x.json()).then(j=>{ if(!j||!j.ok||!j.p||!nmV2on(j)){ hold(NM_FRESH); return; } let ch=false;
+    ids.forEach(id=>{ const r=j.p[id]; if(nmSet(id,r&&r.nm||"")) ch=true; if(r) REC_CACHE[id]={at:Date.now(),r}; }); nmSave(); if(ch){ nmPaint(); nmRedraw(); } }).catch(()=>hold(60000)); }
+// 名前が分かったあと、字の差しかえ（nmPaint）だけでは直らない所を描き直す（じゃまにならない所だけ）
+function nmRedraw(){ const v=document.querySelector(".lbv.list"); if(v) lbListFill(v); lbStatus(); }
+// 自分の名前を、記録係に聞く（まだ台帳になければ、重ならない名前がここで決まる）。開いたときに1回
+function nmMe(){ if(!REC_URL||Date.now()-NM_ME<30000) return; NM_ME=Date.now();
+  fetch(recUrl("me="+MY_ID+"&k="+MY_KEY+"&nm="+encodeURIComponent(MY_NM))).then(x=>x.json()).then(j=>{ if(!j||!j.ok||!nmV2on(j)) return;
+    NM_WAIT=Date.now()+(j.wait||0); if(nmSet(MY_ID,j.nm)){ nmSave(); nmPaint(); nmRedraw(); }
+    const st=SCR_KIND==="home"&&document.querySelector(".hmstage"); if(st&&!st.querySelector(".hmrk")) st.appendChild(rkBtn());   // ホームを開いている間に新しい版と分かったら、その場でランキングのボタンを足す
+  }).catch(()=>{ NM_ME=0; }); }
+const nmWaitTxt=ms=>{ const m=Math.max(1,Math.ceil(ms/60000)), h=Math.floor(m/60); return h?`あと${h}時間${m%60?(m%60)+"分":""}`:`あと${m}分`; };
+// 名前を変える：5文字まで。ほかの人と同じ名前は使えない。24時間に1回
+function nmEdit(){
+  document.querySelectorAll(".lbv").forEach(v=>{ if(!v.classList.contains("got")&&!v.classList.contains("wait")) v.remove(); });
+  const v=el("div","veil lbv nmv"); v.onclick=e=>{ if(e.target===v) v.remove(); };
+  const box=el("div","lbbox"); box.appendChild(el("div","lbt","名前を変える"));
+  const inp=document.createElement("input"); inp.className="nmin"; inp.type="text"; inp.maxLength=5; inp.value=dn(MY_ID,MY_NM); inp.setAttribute("autocomplete","off"); inp.setAttribute("autocapitalize","off"); inp.setAttribute("autocorrect","off"); inp.spellcheck=false; inp.setAttribute("enterkeyhint","done"); inp.setAttribute("aria-label","新しい名前");
+  box.appendChild(inp); box.appendChild(el("div","lbnone","5文字まで（ひらがな・カタカナ・漢字・英数字）<br>ほかの人と同じ名前は使えません。変えられるのは24時間に1回"));
+  const msg=el("div","nmmsg",""); box.appendChild(msg);
+  const r=el("div","row"); r.style.cssText+="gap:10px;margin-top:2px"; const no=el("button","btn","やめる"); no.style.cssText+="width:110px"; no.onclick=()=>v.remove();
+  const ok=el("button","btn gold","決める"); ok.style.cssText+="width:110px"; r.appendChild(no); r.appendChild(ok); box.appendChild(r); v.appendChild(box); document.body.appendChild(v); SND.se("tap");
+  const say=(t,bad)=>{ msg.textContent=t; msg.classList.toggle("bad",!!bad); };
+  if(NM_WAIT>Date.now()){ say("次に変えられるのは、"+nmWaitTxt(NM_WAIT-Date.now())); ok.disabled=true; inp.disabled=true; }
+  let busy=false;
+  const go=()=>{ if(busy||ok.disabled) return; const nm=(inp.value||"").normalize("NFKC").trim();
+    if(nm===dn(MY_ID,MY_NM)){ v.remove(); return; }
+    if(!okDn(nm)){ say(nm?"使えない字が入っています（5文字まで）":"名前を入れてください",1); return; }
+    busy=true; ok.disabled=true; say("たしかめています…");
+    fetch(REC_URL,{method:"POST",body:JSON.stringify({op:"name",id:MY_ID,k:MY_KEY,nm})}).then(x=>x.json()).then(j=>{ busy=false; ok.disabled=false;
+      if(j&&j.ok&&okDn(j.nm)){ NM_WAIT=Date.now()+(j.wait||0); nmSet(MY_ID,j.nm); nmSave(); nmPaint(); nmRedraw(); v.remove(); toast(`名前を「${j.nm}」にしました`,2200); SND.se("ready"); return; }
+      const w=j&&j.why;
+      if(w==="wait"){ NM_WAIT=Date.now()+(j.wait||0); say("次に変えられるのは、"+nmWaitTxt(j.wait||0),1); ok.disabled=true; }
+      else say(w==="used"?"その名前は、もう使われています":w==="name"?"その名前は使えません":w==="key"?"この名前は、別の画面で登録されています":"いまは変えられません。少し待って、もう一度ためしてね",1);
+    }).catch(()=>{ busy=false; ok.disabled=false; say("つながりませんでした。電波のいい所で、もう一度ためしてね",1); }); };
+  ok.onclick=go; inp.onkeydown=e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); inp.blur(); go(); } };
+}
+// ランキング：オンラインで勝負した人を、腕前の高い順に。行を押すと、その人の戦績カード
+function rkBtn(){ const b=el("button","btn hmrk",'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 8.5 7.5 12 12 5.5 16.5 12l4-3.5-1.6 9.5H5.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 20.5h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>ランキング</span>'); b.setAttribute("aria-label","ランキング"); b.onclick=()=>rkShow(); return b; }
+function rkShow(){
+  document.querySelectorAll(".lbv").forEach(v=>{ if(!v.classList.contains("got")&&!v.classList.contains("wait")) v.remove(); });
+  const v=el("div","veil lbv rkv"); v.onclick=e=>{ if(e.target===v) v.remove(); };
+  const box=el("div","lbbox rk"); box.appendChild(el("div","lbt","ランキング"));
+  const list=el("div","rklist",`<div class="rcld dots3">読み込んでいます</div>`); box.appendChild(list);
+  box.appendChild(el("div","lbnone","オンラインで勝負した人が、腕前の順にならびます"));
+  const cl=el("button","btn","とじる"); cl.style.cssText+="width:160px"; cl.onclick=()=>v.remove(); box.appendChild(cl);
+  v.appendChild(box); document.body.appendChild(v); SND.se("tap");
+  fetch(recUrl("rank=1&me="+MY_ID)).then(x=>x.json()).then(j=>{ if(!v.isConnected) return;
+    if(!j||!j.ok||!Array.isArray(j.rank)){ list.innerHTML=`<div class="rcld">ランキングを読みこめませんでした</div>`; return; }
+    const rs=j.rank.filter(x=>x&&okDn(x.nm)); if(!rs.length){ list.innerHTML=`<div class="rcld">まだ、だれも載っていません</div>`; return; }
+    list.innerHTML=""; let mine=null;
+    rs.forEach(x=>{ const row=el("button","lbrow rkrow"+(x.me?" me":""),`<span class="rkno">${x.no|0}</span><span class="lbnm">${x.nm}</span>`+(x.me?`<span class="lbtag">あなた</span>`:"")+`<b class="rkrt ${rateCls(x.rate)}">${fmtRate(x.rate)}</b>`);
+      row.onclick=()=>recShow(null,x.me?MY_ID:null,x.nm,false,x); list.appendChild(row); if(x.me) mine=row; });
+    if(mine) mine.scrollIntoView({block:"center"});
+  }).catch(()=>{ if(v.isConnected) list.innerHTML=`<div class="rcld">ランキングを読みこめませんでした</div>`; });
+}
 // 友だち戦の結果を送る（2人とも送る。シートの側で、同じ勝負は1行にまとめる）。送れなかったら、次に開いたときに送り直す
 const RECQ="fuda2-recq";
 function recQ(){ try{ return JSON.parse(localStorage.getItem(RECQ)||"[]"); }catch(_){ return []; } }
@@ -576,15 +658,17 @@ function recBody(r){
     +`<div class="rct"><span class="rcl">大金星</span><span class="rck${r.best?"":" none"}">${r.best?`<i>★</i>${r.best[0]} で <i>★</i>${r.best[1]} に勝った`:"まだなし"}</span></div>`
     +`<div class="rc2"><div class="rct"><span class="rcl">対戦</span><b class="rcs">${r.games||0}<small>戦</small></b></div><div class="rct"><span class="rcl">勝率</span><b class="rcs">${wl?Math.round(100*r.win/wl):"—"}<small>${wl?"%":""}</small></b></div></div>`; }
 // 名前をタップ：小さな戦績カード（下に「誘う」）
-function recShow(u,id,nm,canInv){
+function recShow(u,id,nm,canInv,pre){   // pre：ランキングの行から開いたとき（中身はもう手元にある）
   document.querySelectorAll(".lbv.rec").forEach(v=>v.remove());
   const v=el("div","veil lbv rec"); v.onclick=e=>{ if(e.target===v) v.remove(); };
-  const box=el("div","lbbox rc"); box.appendChild(el("div","rcnm",nm));
+  const box=el("div","lbbox rc"); box.appendChild(el("div","rcnm",pre?nm:dnH(id,nm)));
   const body=el("div","rcbody",`<div class="rcld dots3">読み込んでいます</div>`); box.appendChild(body);
   const r=el("div","row"); r.style.cssText+="gap:10px;margin-top:4px";
   if(canInv){ const go=el("button","btn gold","誘う"); go.style.cssText+="width:110px"; go.onclick=()=>{ v.remove(); lbInvite(u,nm); }; r.appendChild(go); }
+  if(!pre&&id===MY_ID&&NM_V2){ const rk=el("button","btn","ランキング"); rk.style.cssText+="width:110px;padding-left:4px;padding-right:4px;white-space:nowrap"; rk.onclick=()=>{ v.remove(); rkShow(); }; r.appendChild(rk); }   // 自分のカードから、ランキングへ
   const cl=el("button","btn","とじる"); cl.style.cssText+="width:110px"; cl.onclick=()=>v.remove(); r.appendChild(cl); box.appendChild(r);
   v.appendChild(box); document.body.appendChild(v); SND.se("tap");
+  if(pre){ body.innerHTML=recBody(pre); return; }
   recGet(id).then(rc=>{ if(v.isConnected) body.innerHTML=rc?recBody(rc):`<div class="rcld">戦績を読みこめませんでした</div>`; });
 }
 // 誘う：返事を2分まで待つ（相手がほかのアプリを見ていても、戻ったときに届く。自分がほかのアプリへ行っても、お誘いはそのまま）
@@ -598,7 +682,7 @@ function lbInvite(u,nm){
 function lbInvVeil(g){
   document.querySelectorAll(".lbv").forEach(v=>v.remove());
   const v=el("div","veil lbv wait"), box=el("div","lbbox");
-  box.appendChild(el("div","lbt",`${g.nm}さんを誘っています`)); box.appendChild(el("div","st dots3 lbws","返事を待っている"));
+  box.appendChild(el("div","lbt",`${dnH(g.tid,g.nm)}さんを誘っています`)); box.appendChild(el("div","st dots3 lbws","返事を待っている"));
   const no=el("button","btn","やめる"); no.style.cssText+="width:160px"; no.onclick=()=>{ if(LB.inv===g){ lbPost("cancel",{to:g.to,tid:g.tid,room:g.room}); LB.inv=null; } v.remove(); }; box.appendChild(no);
   v.appendChild(box); document.body.appendChild(v); lbStatus();
 }
@@ -629,7 +713,7 @@ function lbGotShow(){
   if(!g.shown&&Date.now()-Math.max(LB.t0,LB.vis)<2500){ g.shown=1; setTimeout(()=>{ if(LB.got===g) lbGotShow(); },900); return; }   // 開いた直後・戻った直後は、取りこぼした知らせ（取り消し・返事ずみ）がまとめて届くので、少し待ってから出す
   g.shown=1; document.querySelectorAll(".lbv.got").forEach(v=>v.remove());
   const v=el("div","veil lbv got"), box=el("div","lbbox");
-  box.appendChild(el("div","lbt big2",`${g.nm}さんから<br>お誘い！`)); box.appendChild(el("div","st","札の卓で勝負しよう")); box.appendChild(el("div","lbnone lbgn",""));
+  box.appendChild(el("div","lbt big2",`${dnH(g.id,g.nm)}さんから<br>お誘い！`)); box.appendChild(el("div","st","札の卓で勝負しよう")); box.appendChild(el("div","lbnone lbgn",""));
   if(R&&R.cpu) box.appendChild(el("div","lbnone","受けると、CPUとの勝負はやめになります"));
   else if(inRoom()) box.appendChild(el("div","lbnone",`受けると、${opSan()}との卓を離れます`));
   else if(R&&R.room&&!R.peer) box.appendChild(el("div","lbnone","受けると、いまの部屋はやめになります"));
@@ -673,7 +757,7 @@ function lbNote(t){ const e=el("div","lbnote",`<i class="lbdot"></i>${t}`); docu
 // 誘い合ったあと、部屋がつながるまで（合言葉は出さない）
 function lbLinking(){
   const s=screen("link"); const box=el("div","lobby");
-  box.appendChild(el("div","lbt",`${R.inv}さんと`)); box.appendChild(el("div","st dots3","つないでいる")); box.appendChild(el("div","hmnote lkst",""));   // 相手がほかのアプリを見ているときは、その1行
+  box.appendChild(el("div","lbt",`${dn(nmByWire(R.inv),R.inv)}さんと`)); box.appendChild(el("div","st dots3","つないでいる")); box.appendChild(el("div","hmnote lkst",""));   // 相手がほかのアプリを見ているときは、その1行
   const bk=el("button","btn","やめる"); bk.style.cssText+="width:230px"; bk.onclick=home; box.appendChild(bk);
   s.appendChild(box); lbStatus();
   const r0=R; setTimeout(()=>{ if(R===r0&&!R.peer){ toast("つながらなかった"); setTimeout(()=>{ if(R===r0&&!R.peer) home(); },1300); } },LINK_WAIT);   // 相手が戻ってくるのを90秒まで待つ。来ないまま（すれ違い）なら、入口に戻る
@@ -731,7 +815,7 @@ function specBuild(){
   for(const [sd,hi,cid,cell] of S.log){ if(G.h[sd][hi]!==cid) { wPost("watch"); return; } play(G,sd,hi,cell,null,true); }
   for(const i of [0,1]) if(!S.nm[i]) S.nm[i]=i===0?"先に部屋を作った人":"相手";
   R.first=S.first;
-  M={game:S.game,G,turn:S.log.length?1-S.log[S.log.length-1][0]:S.first,busy:false,over:G.b.every(x=>x),log:S.log.slice(),k:S.log.length,jk:{done:true},nm:S.nm.slice(),q:[]};
+  M={game:S.game,G,turn:S.log.length?1-S.log[S.log.length-1][0]:S.first,busy:false,over:G.b.every(x=>x),log:S.log.slice(),k:S.log.length,jk:{done:true},nm:S.nm.map(x=>dn(nmByWire(x),x)),q:[]};
   drawMatch();
 }
 function specPump(){ if(!M||M.busy||!M.q.length) return; const [sd,hi,cid,cell]=M.q.shift();
@@ -742,8 +826,8 @@ function specTurn(G){ if(M.over){ const a=score(G,0), b=score(G,1); return a===b
   return `${M.nm[M.turn]}の番`; }
 // 観る人だけの「見てるよ」「すごい！」：対戦のじゃまにならないよう、盤の横に小さく浮かんで消える（2秒に1回、1勝負に20回まで）
 function cheerBtns(){ const w=el("div","cheers"); CHEERS.forEach((t,i)=>{ const b=el("button","btn cheer",t); b.onclick=()=>{
-    const now=Date.now(); if(now-S.last<2000||S.cheer>=20) return; S.last=now; S.cheer++; wPost("cheer",{s:i,nm:MY_NM}); cheerShow(i,MY_NM); SND.se("tap"); }; w.appendChild(b); }); return w; }
-function cheerShow(i,nm){ const e=el("div","cheerfx"+(i?" wow":""),`<b>${CHEERS[i]}</b>${ANIMALS.includes(nm)?`<small>${nm}</small>`:""}`);
+    const now=Date.now(); if(now-S.last<2000||S.cheer>=20) return; S.last=now; S.cheer++; wPost("cheer",{s:i,nm:MY_NM}); cheerShow(i,MY_NM,MY_ID); SND.se("tap"); }; w.appendChild(b); }); return w; }
+function cheerShow(i,nm,id){ const e=el("div","cheerfx"+(i?" wow":""),`<b>${CHEERS[i]}</b>${ANIMALS.includes(nm)?`<small>${dn(id||nmByWire(nm),nm)}</small>`:""}`);
   e.style.right=(10+Math.random()*26)+"px"; document.body.appendChild(e); setTimeout(()=>e.remove(),2600); }
 // ---------- CPUと勝負（つながずに、この端末だけで） ----------
 const CPU_LV=["よわい","ふつう","つよい"];
@@ -1048,7 +1132,7 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
     c.dataset.hi=i;
     dragOrTap(c,cid,canGo,cell=>{ if(canGo()&&!M.G.b[cell]&&M.G.h[me][i]===cid) myPlay(i,cell); }); mr.appendChild(c); });
   s.appendChild(mr);   // 怒り：手札にあるうちから、上がった数字を見せる
-  const bt=el("div","score mebar"), bl=el("div","lft"); if(R.spec){ bl.appendChild(el("div","lbl",M.nm[0])); bl.appendChild(cheerBtns()); } else { bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",MY_NM+"（あなた）")); } if(R.cpu&&LB.net){ const pl=lbPill(); pl.classList.add("sm"); bl.appendChild(pl); } bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
+  const bt=el("div","score mebar"), bl=el("div","lft"); if(R.spec){ bl.appendChild(el("div","lbl",M.nm[0])); bl.appendChild(cheerBtns()); } else { bl.appendChild(stampBtn()); bl.appendChild(el("div","lbl",dn(MY_ID,MY_NM)+"（あなた）")); } if(R.cpu&&LB.net){ const pl=lbPill(); pl.classList.add("sm"); bl.appendChild(pl); } bt.appendChild(bl); bt.appendChild(el("div","",`<b style="color:var(--meL)">${score(G,me)}</b>`)); s.appendChild(bt);
   if(M.jk&&!M.jk.done&&!M.jk.show) jkDraw();
   if(R.spec){ const x=el("button","btn wquit","観戦をやめる"); x.onclick=()=>home(); s.appendChild(x); }
 }
