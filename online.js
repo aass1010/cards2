@@ -613,7 +613,7 @@ function rkShow(){
   const v=el("div","veil lbv rkv"); v.onclick=e=>{ if(e.target===v) v.remove(); };
   const box=el("div","lbbox rk"); box.appendChild(el("div","lbt","ランキング"));
   const list=el("div","rklist",`<div class="rcld dots3">読み込んでいます</div>`); box.appendChild(list);
-  box.appendChild(el("div","lbnone","オンラインで勝負した人が、腕前の順にならびます"));
+  box.appendChild(el("div","lbnone","オンラインで勝負した人が<br>腕前の順にならびます"));
   const cl=el("button","btn","とじる"); cl.style.cssText+="width:160px"; cl.onclick=()=>v.remove(); box.appendChild(cl);
   v.appendChild(box); document.body.appendChild(v); SND.se("tap");
   fetch(recUrl("rank=1&me="+MY_ID)).then(x=>x.json()).then(j=>{ if(!v.isConnected) return;
