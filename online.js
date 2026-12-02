@@ -3,6 +3,8 @@
 // 240枚の札から、お互いでたらめに5枚。引き直しは1回だけ。お互いの手札は見えない。
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
+// 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
+const APP_VER="1.0";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -372,7 +374,7 @@ function lobby(){
   const s=screen("title"); const sb=sndBtn(); sb.style.cssText+="position:absolute;right:12px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(sb);
   const tm=themeBtn(); tm.style.cssText+="position:absolute;right:60px;top:calc(var(--padt,0px) + 10px)"; s.appendChild(tm);   // 音のとなりに、画面の色
   const box=el("div","lobby");
-  box.appendChild(el("div","logo big","札の卓"));
+  box.appendChild(el("div","logo big",`<span class="ttl">札の卓<span class="ver">v${APP_VER}</span></span>`));   // 版は、題字の中心をずらさないよう、右に浮かせて置く
   box.appendChild(lbPill());   // いまオンラインの人の数（自分も入れて）。押すと、名前の一覧から誘える
   const row=el("div","row"); row.style.cssText+="gap:10px;margin:8px 0 10px";
   for(let i=0;i<5;i++){ const b=backEl(46,60); b.style.transform=`rotate(${(i-2)*7}deg) translateY(${Math.abs(i-2)*4}px)`; b.classList.add("flt"); b.style.animationDelay=`${-i*0.7}s`; row.appendChild(b); }   // 札が、ゆっくり上下にゆれる

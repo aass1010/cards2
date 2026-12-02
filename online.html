@@ -392,6 +392,8 @@ button.lbch{appearance:none;background:none;font-family:var(--ui);line-height:1.
 @media (max-height:620px){.lobby{gap:12px}}
 /* タイトルとホーム */
 .logo.big{font-size:40px;letter-spacing:.3em;margin-bottom:2px}
+.logo .ttl{position:relative}
+.logo .ver{position:absolute;left:100%;bottom:.45em;margin-left:-.1em;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--sub);white-space:nowrap;line-height:1}
 .hmname{display:flex;align-items:center;gap:10px;margin:6px 4px 10px;padding:10px 14px;border-radius:10px;background:#3d6fb326;border:1px solid #7fb0ef55}
 .hmname .lbl{font-size:12px}.hmname b{font-size:20px;color:var(--text);flex:1;letter-spacing:.05em}
 /* 自分の名前：押すと戦績。ほかのボタンと同じく、ふちと下の影で「押せる」と分かるように */
@@ -577,7 +579,7 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <script src="sound.js?v=15"></script>
 <script src="fx.js?v=21m0"></script>
 <script src="stage.js?v=11"></script>
-<script src="online.js?v=50w0"></script>
+<script src="online.js?v=50w1"></script>
 <script>/* 丸文字（Zen Maru Gothic）：iPhone・iPad・Mac は最初から丸ゴ（ヒラギノ丸ゴ）を持っているので読まない。ほかの機種は、画面を出してから読む（読み終わるまで画面を待たせない） */
 (function(){ if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"")) return;
   requestAnimationFrame(function(){ setTimeout(function(){ var l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"; document.head.appendChild(l); },0); }); })();</script>
