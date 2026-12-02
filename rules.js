@@ -1,4 +1,4 @@
-// ---------- 勝負の決まり（29のスキル） ----------
+// ---------- 勝負の決まり（30のスキル） ----------
 // 盤の札： {cid,o:持ち主,n:[上,右,下,左],q:[癖],g:踏ん張り,w:鉄壁の辺,gr:成長した数,sp:道連れ,rv:執念,rb:戻る先,home}
 // G = {b:[9], h:[[自分の手札],[相手の手札]], lost:[取られた数,取られた数]}
 const NB=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]]; // [dy,dx,自分の辺,相手の辺]  上・右・下・左
@@ -118,11 +118,30 @@ function fight1(G,cell,side,ev,lv,tag,me){
   if(has(me,"drain")&&got.length){ CUR=newSt(ev); setc(G,cell,{...G.b[cell],n:G.b[cell].n.map(v=>cl(v+got.length))}); E(ev,G,{t:"drain",cell,v:got.length,lv:lv+0.75,tag}); }
   return got;
 }
+// 挟撃（勝負ではない。オセロのように、味方とはさんだ相手を自分の物にする）
+// 置いた札の勝負（追撃・吸収・祟り・道連れまで）が全部終わったあと、置いた札がまだ自分の物なら：
+//   たて・よこの一列に「置いた札 ― 相手 ― 味方」と並び、置いた札か向こうの味方のどちらかが挟撃を持っていれば、あいだの相手は自分の物になる（2列あれば同時に）
+// 勝負で取るのではないので、数字は比べない。鉄壁・不屈・執念・祟り・道連れ・吸収・連鎖・仇討ちは働かない（道連れで持ち主が変わるのと同じ扱い）。怒りの数には入る
+// 起きるのは、札を置いたときだけ（追撃・号令・仇討ちでは起きない。相手が自分からあいだに置いても、何も起きない）
+function pinchFar(G,cell,t,side,mine){   // 向こうの味方のマス（はさんでいなければ -1）。mine：置く札が挟撃を持っているか
+  const py=2*Math.floor(t/3)-Math.floor(cell/3), px=2*(t%3)-cell%3; if(py<0||py>2||px<0||px>2) return -1;
+  const f=py*3+px, fc=G.b[f]; return fc&&fc.o===side&&(mine||has(fc,"pinch"))?f:-1;
+}
+function pinch(G,cell,side,ev){
+  const me=G.b[cell]; if(!me||me.o!==side) return [];   // 置いた札が道連れで相手の物になっていたら、起きない
+  const hit=[]; for(const [t] of adj(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue; const far=pinchFar(G,cell,t,side,has(me,"pinch")); if(far>=0) hit.push([t,far]); }
+  if(!hit.length) return [];
+  const pre=ev?G.b.slice():null, st=newSt(ev);
+  for(const [t] of hit){ const tc=G.b[t]; G.lost[tc.o]++; setc(G,t,{...tc,o:side,rb:tc.rb===side?undefined:tc.rb}); }   // 持ち主だけが変わる（不屈・盾・道連れ・執念は、使われずにそのまま残る）
+  for(const [t,far] of hit) E(ev,G,{t:"pinch",cell:t,from:cell,far,side,lv:2,st,pre});
+  return hit.map(h=>h[0]);
+}
 // 置いて裏返せる数（回転の向きを決めるため）
 // 修正版：鉄壁の辺に当たるもの・不屈でこらえるものは「取れない」と数える（威圧・封印より前に、上下左右だけで数える）
-function countFlips(G,cell,side,n,tie,rev){
+function countFlips(G,cell,side,n,tie,rev,pin){
   let k=0;
   for(const [t,mi,ti] of adj(cell)){ const tc=G.b[t]; if(!tc||tc.o===side) continue;
+    if(pinchFar(G,cell,t,side,pin)>=0) continue;   // 挟撃ではさんでいる相手は、どの向きでも（勝負のあとで）自分の物になるので、数に入れない＝ほかの相手を多く取れる向きを選ぶ
     const d=val(G,t,ti), a=n[mi]+wb(G,cell,side); if(!(rev?(a<d||(tie&&a===d)):(a>d||(tie&&a===d)))) continue;
     if(Array.isArray(tc.w)?tc.w.includes(ti):tc.w===ti) continue;   // 鉄壁
     if(tc.g) continue;                                             // 不屈
@@ -134,7 +153,7 @@ function play(G,side,hi,cell,ev,real){
   const cid=G.h[side][hi]; G.h[side]=G.h[side].slice(); G.h[side][hi]=null;
   const q=qs(cid), info=[]; let n=eff(cid,cell,G,side,real,info);
   const tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev");
-  if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",br]); n=best; }   // 回ったときだけ「回転」。br：時計回りに何個ぶん回ったか（1〜3。見せるときの、数字が回る動きに使う）
+  if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev,q.includes("pinch")); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",br]); n=best; }   // 回ったときだけ「回転」。br：時計回りに何個ぶん回ったか（1〜3。見せるときの、数字が回る動きに使う）
   const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.min(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
   setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
   // 置いた瞬間のスキル：札に書いてある順（左から）に1つずつ働く（威圧・封印）
@@ -146,8 +165,10 @@ function play(G,side,hi,cell,ev,real){
   }
   // 置いた札の勝負
   flipped=flipped.concat(fight(G,cell,side,ev,1,null));
+  // 挟撃：置いた札の勝負が全部終わってから（勝負ではないので、仇討ちのきっかけにはならない）
+  const pinched=pinch(G,cell,side,ev);
   // 号令：置いた札の勝負のあと、となりの味方が、もう一度勝負する（その味方自身の、勝負のスキルで。この手で取ったばかりの札は動かない）
-  if(q.includes("cheer")&&G.b[cell].o===side) adj(cell).forEach(([t])=>{ const tc=G.b[t]; if(tc&&tc.o===side&&!flipped.includes(t)) flipped=flipped.concat(fight(G,t,side,ev,3,"cheer")); });
+  if(q.includes("cheer")&&G.b[cell].o===side) adj(cell).forEach(([t])=>{ const tc=G.b[t]; if(tc&&tc.o===side&&!flipped.includes(t)&&!pinched.includes(t)) flipped=flipped.concat(fight(G,t,side,ev,3,"cheer")); });   // 挟撃で自分の物にしたばかりの札も、動かない
   // 仇討ち：味方の札が取られたら、取られた側の「仇討ち」の札が、もう一度勝負する（1手に1回。仕返しへの仕返しは起きない）
   if(flipped.length) G.b.forEach((c,t)=>{ if(c&&c.o!==side&&has(c,"avenge")) fight(G,t,c.o,ev,4,"avenge"); });
   // 成長：相手（こちら）が札を置いたので、相手の成長の札が育つ（勝負が全部終わってから）

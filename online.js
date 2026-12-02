@@ -83,6 +83,7 @@ function whyDim(k,st){
   if(k==="cheer") return "この手で働いた。この先は働かない";
   if(k==="awe"||k==="seal") return "置いたときに働いた。この先は働かない";
   if(k==="turn") return "置いたときに向きが決まった。この先は働かない";
+  if(k==="pinch") return "はさめる列が残っていない。この先は働かない";
   if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
@@ -295,8 +296,11 @@ function spent(c,cell,G){
   return q.filter(k=>ONPUT.includes(k)
     ||(FULLFIGHT.includes(k)&&shut&&!has(c,"avenge"))
     // 鉄壁は暗くしない：盾の辺が盤の外を向いていても、斜め撃（相手の一番小さい数字の辺と比べる）は防ぐので、まだ出番がある
+    ||(k==="pinch"&&!pinchOpen(cell,B))
     ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined)||k==="peek");   // 覗き見：盤に出たら役目は終わり（見えた札は、そのまま見える）
 }
+// 盤の挟撃：この札を端にした、たて・よこの列で、向こうの端がまだ空いているか（そこに味方を置けば、はさめる）。まん中の札は端になれないので、いつも false
+function pinchOpen(cell,B){ const y=Math.floor(cell/3), x=cell%3; return NB.some(([dy,dx])=>{ const fy=y+2*dy, fx=x+2*dx; return fy>=0&&fy<=2&&fx>=0&&fx<=2&&!B[fy*3+fx]; }); }
 // 執念で戻る途中（取られて、次の番に戻る）
 function waiting(c){ return c.rv&&c.rb!==undefined?["revive"]:[]; }
 // 手札で、条件が二度とそろわないスキル（真ん中・角取り・縁取り・先駆け）
@@ -307,6 +311,7 @@ function handDim(cid,G,me){
   if(q.includes("center")&&G.b[4]) d.push("center");
   if(q.includes("corner")&&CORNER.every(i=>G.b[i])) d.push("corner");
   if(q.includes("edge")&&[1,3,5,7].every(i=>G.b[i])) d.push("edge");
+  if(q.includes("pinch")&&!G.b[4]&&G.b.every((x,i)=>i===4||x)) d.push("pinch");
   return d;
 }
 // ---------- 画面：入口 ----------

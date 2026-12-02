@@ -41,6 +41,13 @@ function style(){ if(css) return; css=true; const s=document.createElement("styl
 .fxcmp b{color:#ffe08a}
 .fxban{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;pointer-events:none;font-size:30px;font-weight:900;letter-spacing:.12em;color:#ffe9a8;text-shadow:0 0 12px #ff9a20,0 2px 0 #000,-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000;animation:fxban .7s ease-out forwards;white-space:nowrap}
 @keyframes fxban{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.fxpin{position:absolute;box-sizing:border-box;height:6px;margin-top:-3px;border-radius:3px 0 0 3px;border:solid #7a5418aa;border-width:1px 0;z-index:6;pointer-events:none;transform-origin:0 50%;transform:rotate(var(--a));background:linear-gradient(90deg,#f0c050,#fff3c4);box-shadow:0 0 9px 2px #ffcf5acc;animation:fxpinin .26s cubic-bezier(.2,.7,.2,1) .1s backwards}
+@keyframes fxpinin{from{transform:rotate(var(--a)) scaleX(0)}to{transform:rotate(var(--a)) scaleX(1)}}
+.fxpinc{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;z-index:7;pointer-events:none;background:#fff6d8;box-shadow:0 0 0 1px #7a5418aa,0 0 10px 4px #ffcf5a;animation:fxpinc .3s ease-out .32s backwards}
+@keyframes fxpinc{from{transform:scale(0)}60%{transform:scale(1.5)}to{transform:scale(1)}}
+.fxpin.out,.fxpinc.out{animation:fxpinout .32s ease-in .12s forwards}
+@keyframes fxpinout{to{opacity:0}}
+@media (prefers-reduced-motion: reduce){.fxpin,.fxpinc{animation:none}}
 `; document.head.appendChild(s); }
 const SE=n=>{ try{ if(window.FX_SND) window.FX_SND(n); }catch(_){} };   // 音（友だち対戦のページだけ鳴る。無ければ何もしない）
 const QS=(then)=>{ SE("chain"); if(then==="flip") setTimeout(()=>SE(then),110); };   // スキルが発動したら、どのスキルも同じ音（数字の上がる・下がる音は鳴らさない）   // スキルが発動したら、どのスキルも同じ音。数字が動くときは、すぐあとに上がる・下がる音
@@ -62,6 +69,16 @@ function cmp(bd,a,b,html){ const ca=bd.querySelectorAll(".cell")[a], cb=bd.query
   if(Math.abs(ra.top-rb.top)<4) y-=ra.height*0.3;          // 横どうし：数字は真ん中の高さにあるので、少し上に
   else if(Math.abs(ra.left-rb.left)<4) x+=ra.width*0.3;     // 縦どうし：数字は真ん中にあるので、少し右に
   e.style.left=x+"px"; e.style.top=y+"px"; bd.appendChild(e); }
+// 挟撃：はさむ2枚（置いた札 d.from と、向こうの味方 d.far）のへりから、金色の線がまん中へ伸びて、はさまれた札（d.cell）の上でつながる
+// 線は自分の札のへりから出す（自分の数字にはかぶせない）。はさまれた札の数字の上を通る＝「数字に関係なく」。つながった所に小さな光
+// mode："in"＝伸びる（2枚を光らせる）／"out"＝つながったまま出して、消える
+function pin(bd,d,mode){ const cs=bd.querySelectorAll(".cell"), T=cs[d.cell]; if(!T||!cs[d.from]||!cs[d.far]) return;
+  const r=bd.getBoundingClientRect(), mid=e=>{ const q=e.getBoundingClientRect(); return [q.left+q.width/2-r.left,q.top+q.height/2-r.top]; }, t=mid(T);
+  [d.from,d.far].forEach(i=>{ const c=card(bd,i), p=mid(cs[i]), dx=t[0]-p[0], dy=t[1]-p[1], len=Math.hypot(dx,dy); if(!len) return;
+    const s=c?(Math.abs(dx)>Math.abs(dy)?c.offsetWidth:c.offsetHeight)/2:0;
+    const l=document.createElement("i"); l.className="fxpin"+(mode==="out"?" out":""); l.style.cssText=`left:${(p[0]+dx/len*s).toFixed(1)}px;top:${(p[1]+dy/len*s).toFixed(1)}px;width:${(len-s+1).toFixed(1)}px;--a:${Math.atan2(dy,dx).toFixed(4)}rad`; bd.appendChild(l);
+    if(mode!=="out"&&c) c.classList.add("fxglow"); });
+  const k=document.createElement("i"); k.className="fxpinc"+(mode==="out"?" out":""); k.style.cssText=`left:${t[0].toFixed(1)}px;top:${t[1].toFixed(1)}px`; bd.appendChild(k); }   // 2本がつながった所に、小さな光
 // 守護：ひとつ前の場面とくらべて、守護で上がった（下がった）札の数字を光らせる。上がったときは、守護の札に名前を出す
 // skip：自分で置いた札（重ねたときの予告で、もう見せている）
 function wardDiff(bd,a,b,skip){ if(!a||!b||typeof wb!=="function") return; const A={b:a}, B={b:b}, named=new Set();
@@ -107,13 +124,20 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   // 勝負：起きた順に、ひとかたまりずつ（1＝置いた札、3＝号令で動いた味方、4＝仇討ち、x.5＝その札の連鎖、x.75＝その札の吸収）
   // 修正版：中で動いた順に、勝負する札ごとに1つずつ見せる（st＝その札の、その番の勝負の番号）
   //   置いた札（上下左右と斜めは同時）→ 追撃の札が1枚ずつ → 吸収 → その札が取った祟り・道連れ（late）→ 号令の味方が1枚ずつ → 仇討ちの札が1枚ずつ
-  const ST=[...new Set(ev.filter(e=>e.st&&(e.t==="duel"||e.t==="miss"||e.t==="drain"||e.late)).map(e=>e.st))];
+  const ST=[...new Set(ev.filter(e=>e.st&&(e.t==="duel"||e.t==="miss"||e.t==="drain"||e.late||e.t==="pinch")).map(e=>e.st))];
   let cheerShown=false; const chainShown=new Set();
   const lateBeat=lt=>beats.push({snap:lt[lt.length-1].snap,wait:720,go(bd){ QS(lt.some(e=>e.t==="curse")?"down":null);
     lt.forEach(e=>{ const c=card(bd,e.cell); if(e.t==="curse"){ if(c) c.classList.add("fxpop"); lab(bd,e.cell,QN("curse")); bump(bd,e.cell,-1); }
       if(e.t==="spite"){ if(c) c.classList.add("fin"); lab(bd,e.cell,QN("spite")); } }); }});
   for(const st of ST){
     const grp=ev.filter(e=>e.st===st);
+    // 挟撃（置いた札の勝負が全部終わったあと。勝負ではないので、数字は光らせない）：はさむ2枚が光って金色の線がつながる →「挟撃」の字は持っている札の上（2枚とも持つときは置いた札）→ はさまれた札が返る → 線が消える
+    const pz=grp.filter(e=>e.t==="pinch");
+    if(pz.length){ const p0=pz[0].pre||pz[0].snap;
+      beats.push({snap:p0,wait:820,go(bd){ QS(); const nm=new Set(); pz.forEach(d=>{ const t=card(bd,d.cell); if(t) t.classList.add("lift"); pin(bd,d,"in"); nm.add(p0[d.from]&&has(p0[d.from],"pinch")?d.from:d.far); }); nm.forEach(i=>lab(bd,i,QN("pinch"))); },
+        out(bd){ pz.forEach(d=>{ SE("flip"); const c=card(bd,d.cell); if(c){ c.classList.remove("lift"); c.classList.add("fout"); } }); }});
+      beats.push({snap:pz[pz.length-1].snap,wait:620,go(bd){ pz.forEach(d=>{ const c=card(bd,d.cell); if(c) c.classList.add("fin"); pin(bd,d,"out"); }); }});
+      continue; }
     const drs=grp.filter(e=>e.t==="drain");
     if(drs.length){ beats.push({snap:drs[drs.length-1].snap,wait:650,go(bd){ QS("up"); drs.forEach(e=>{ const c=card(bd,e.cell); if(c) c.classList.add("fxpop","fxglow"); lab(bd,e.cell,QN("drain")); bump(bd,e.cell,1); }); }}); continue; }
     const lt=grp.filter(e=>e.late);
