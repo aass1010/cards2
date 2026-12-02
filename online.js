@@ -353,7 +353,7 @@ function showTut(){
 }
 // 部屋・CPUとの勝負から抜ける（タイトルとホームの両方で使う）
 function leave(){
-  stClear(); if(WNET&&R&&!R.spec) wPost("end"); wClose(); if(R&&R.spec) specStop();
+  stClear(); if(WNET&&R&&!R.spec&&wCount()) wPost("end"); wClose(); if(R&&R.spec) specStop();   // 「終わった」は、観ている人がいるときだけ送る
   if(NET){ try{ post("bye"); }catch(_){} NET.close(); NET=null; } if(R) clearInterval(R.ping); R=null; M=null; keep();
   history.replaceState(null,"",location.pathname+(LOCAL?"?local=1":""));
   SND.bgm("lobby");
@@ -434,10 +434,17 @@ function lbSt(){ if(!R) return ""; if(R.spec) return "watch"; if(R.cpu) return M
 const OP_GONE=window.FUDA_OPGONE||120000;   // FUDA_OPGONE：試すときだけ短くする
 function opLive(){ return !!(R&&R.room&&!R.cpu&&!R.spec&&R.peer&&Date.now()-(R.opSeen||0)<OP_GONE); }
 function inRoom(){ return !!(R&&R.room&&!R.cpu&&!R.spec&&R.peer); }   // 友だちの卓にいる（相手と一度つながった）
-function lbHere(hi){ const st=lbSt(); LB.st=st; lbPost("here",{nm:MY_NM,id:MY_ID,cpu:st==="cpu"?1:0,st,w:st==="cpu"?R.wroom:inRoom()?R.room:null,hi:hi?1:0}); }   // w：友だちの卓では、勝負のあとも部屋の印をつける（相手が「まだいる」と分かるように）
-function lbSync(){ if(LB.net&&lbSt()!==LB.st) lbHere(); }   // 様子が変わったときだけ、知らせ直す（勝負が終わった・次の勝負・相手がいなくなった／戻った）   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
+const lbW=st=>st==="cpu"?R.wroom:inRoom()?R.room:null;   // 「いるよ」に付ける部屋の印
+function lbHere(hi){ const st=lbSt(), w=lbW(st); LB.st=st; LB.w=w; lbPost("here",{nm:MY_NM,id:MY_ID,cpu:st==="cpu"?1:0,st,w,hi:hi?1:0}); }   // w：友だちの卓では、勝負のあとも部屋の印をつける（相手が「まだいる」と分かるように）
+const LB_CPUW=window.FUDA_CPUW||4000;   // CPUとの勝負を始めたことを、一覧に知らせるまでの間。その前に出たら、何も送らない（FUDA_CPUW：試し用）
+function lbSync(){ if(!LB.net) return; const st=lbSt(), w=lbW(st);
+  if(st==="cpu"&&(LB.st!=="cpu"||LB.w!==w)){   // CPUとの勝負を始めた：手札の引き直しで出入りするたびに、通信の回数（1日の上限がある）を使わないようにする
+    if(LB.cpuT&&LB.cpuW===w) return; clearTimeout(LB.cpuT); LB.cpuW=w;
+    LB.cpuT=setTimeout(()=>{ LB.cpuT=null; if(LB.net&&lbSt()==="cpu"&&lbW("cpu")===w&&(LB.st!=="cpu"||LB.w!==w)) lbHere(); },LB_CPUW); return; }
+  if(LB.cpuT){ clearTimeout(LB.cpuT); LB.cpuT=null; }
+  if(st!==LB.st||w!==LB.w) lbHere(); }   // 様子が変わったときだけ、知らせ直す（勝負が終わった・次の勝負・相手がいなくなった／戻った）   // hi：来たところ（いる人は、ひとこと返す）   // cpu：CPUと対戦中（誘える。受けると、CPUとの勝負はやめになる）
 function lbOpen(){
-  if(LB.net){ lbHere(); lbDraw(); return; }   // もうつながっている（CPUとの勝負から入口に戻ったなど）：今の様子を知らせ直す
+  if(LB.net){ lbSync(); lbDraw(); return; }   // もうつながっている（CPUとの勝負から入口に戻ったなど）：様子が変わっていたら、知らせ直す（変わっていなければ、60秒ごとの「いるよ」に任せる）
   LB.people={}; LB.n=0; LB.t0=Date.now(); LB.net=connect(LB_TOPIC,lbMsg,"2m",true); lbHere(true); lbInvRestore();
   LB.tick=setInterval(()=>{ if(!document.hidden&&++LB.n%6===0) lbHere(); opCheck(); lbInvCheck(); lbDraw(); },LB_BEAT/6);   // 10秒ごとに一覧を見直し、60秒ごとに「いるよ」
   lbDraw();
@@ -733,7 +740,7 @@ function lbJump(room,host,nm,sent){
   Promise.resolve(sent).then(once,once); setTimeout(once,8000);   // 返事が届いたら、すぐ進む。電波が悪いときは、8秒まで待つ（送り終わる前に読み直すと、返事が届かない）
 }
 // 友だちの卓を離れることを、相手（と観ている人）に知らせる
-function roomBye(){ if(!NET||!inRoom()) return null; const p=NET.send({r:R.room,u:ME_ID,n:++SEQ,t:"bye",sd:R.side,id:MY_ID}); if(WNET) wPost("end"); return p; }
+function roomBye(){ if(!NET||!inRoom()) return null; const p=NET.send({r:R.room,u:ME_ID,n:++SEQ,t:"bye",sd:R.side,id:MY_ID}); if(WNET&&wCount()) wPost("end"); return p; }
 const opSan=()=>{ const n=opName(); return n==="相手"?n:n+"さん"; };
 // 相手がいなくなった（2分ほど見えない）：知らせを出して、待つかホームに戻るかを選べるように。戻ってきたら、知らせを消す
 function opCheck(){
