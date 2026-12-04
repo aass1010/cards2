@@ -460,6 +460,24 @@ button.lbch{appearance:none;background:none;font-family:var(--ui);line-height:1.
 .hmbig{width:100%;height:56px;border-radius:8px;box-sizing:border-box;margin:0}
 .btn.gold.hmbig{font-size:18px;padding:0}
 .lbpill.wide.hmbig{padding:0 16px;font-size:15px}.lbpill.wide.hmbig b{font-size:20px}
+.hminv{display:contents}
+/* 開戦前の顔合わせ（友だち戦の1戦目）：上に相手（赤）・まん中にVS・下に自分（青） */
+.screen.vs0{justify-content:center;align-items:center;gap:26px;cursor:pointer;padding-bottom:40px}
+.vsp{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0}
+.vsn{font-family:var(--ui);font-size:34px;font-weight:800;letter-spacing:.06em;line-height:1.2}
+.vsp.op .vsn{color:var(--opL)}.vsp.me .vsn{color:var(--meL)}
+.vsr{min-height:30px;justify-content:center}.vsr.pop b{animation:vsPop .35s ease-out}
+.vsp.op{animation:vsInT .45s cubic-bezier(.2,.9,.3,1.15) .05s forwards}
+.vsp.me{animation:vsInB .45s cubic-bezier(.2,.9,.3,1.15) .2s forwards}
+.vsx{font-family:"Avenir Next",system-ui;font-weight:900;font-style:italic;font-size:72px;line-height:1;color:var(--gold);text-shadow:0 3px 0 #6b4a1b;opacity:0;animation:vsSlam .4s ease-out .5s forwards}
+html[data-theme=day] .vsx{text-shadow:0 3px 0 #e2c79a}
+@keyframes vsInT{from{opacity:0;transform:translateY(-70px)}to{opacity:1;transform:none}}
+@keyframes vsInB{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
+@keyframes vsSlam{0%{opacity:0;transform:scale(2.6)}65%{opacity:1;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes vsPop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.hmwait{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border:2px solid var(--gbB);background:#e8c27a12}
+.hmwait .t{flex:1;min-width:0;overflow:hidden;font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.02em;white-space:nowrap}
+.hmwait .hmcan{flex:none;font-size:13px;padding:8px 11px}
 /* ⑦ 手ざわり：押すと少し縮む／画面はふわっと出る／札がゆっくりゆれる */
 .btn,.hmme{transition:scale .08s ease-out}.btn:active,.hmme:active{scale:.97}
 .screen.enter{animation:scrIn .24s ease-out backwards}
@@ -579,7 +597,7 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 <script src="sound.js?v=15"></script>
 <script src="fx.js?v=21m1"></script>
 <script src="stage.js?v=11"></script>
-<script src="online.js?v=50w4"></script>
+<script src="online.js?v=50w5"></script>
 <script>/* 丸文字（Zen Maru Gothic）：iPhone・iPad・Mac は最初から丸ゴ（ヒラギノ丸ゴ）を持っているので読まない。ほかの機種は、画面を出してから読む（読み終わるまで画面を待たせない） */
 (function(){ if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"")) return;
   requestAnimationFrame(function(){ setTimeout(function(){ var l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"; document.head.appendChild(l); },0); }); })();</script>

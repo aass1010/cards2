@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="1.3";
+const APP_VER="1.4";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -237,7 +237,7 @@ function showPv(ghost,cid,cell){
 // R：部屋の様子。host＝部屋を作った人（盤では0の側）。G：盤と手札（0＝部屋を作った人、1＝入った人）
 let R=null, M=null;
 setTimeout(()=>{ try{ nmMe(); }catch(_){} },700);   // 開いたとき：自分の名前を記録係に聞く（通信・対戦は、これを待たない）
-function newRoom(room,host,saved,inv){
+function newRoom(room,host,saved,inv,first){   // first：リンクで誘ったあと、友だちが来た（その「来たよ」）。待つ画面を出さずに、すぐ始める
   if(LB.inv){ lbPost("cancel",{to:LB.inv.to,room:LB.inv.room}); LB.inv=null; } if(LB.got){ lbPost("ans",{to:LB.got.u,ok:0,room:LB.got.room}); LB.got=null; } document.querySelectorAll(".lbv").forEach(v=>v.remove());
   wClose(); if(NET) NET.close();
   R={room,host,side:host?0:1,peer:false,game:0,again:[false,false],first:0,seed:0,inv:inv||null,opNm:null};   // inv：ロビーで誘い合った相手の名前（対戦中の上の名前に出す）
@@ -246,9 +246,10 @@ function newRoom(room,host,saved,inv){
   NET=connect(room,onMsg); wOpen(room); lbOpen();   // 観戦の通り道・ロビー（「友だちを待っている」「対戦中」と知らせる）
   post("hi",{nm:MY_NM});
   history.replaceState(null,"",location.pathname+"?"+(host?"h=":"r=")+room+(LOCAL?"&local=1":""));   // 読み直しても、同じ部屋の同じ側に戻れるように
-  if(saved&&saved.m) resume(saved.m); else if(host) waitRoom(); else joining();
+  if(saved&&saved.m) resume(saved.m); else if(host){ if(!first) waitRoom(); } else joining();
   keep();
   clearInterval(R.ping); let pn=0; R.ping=setInterval(()=>{ if(R.peer) return; pn++; if(pn<=3||pn%6===0) post("hi",{nm:MY_NM}); },10000);   // 相手が来るまで、ときどき呼ぶ：はじめの30秒は10秒ごと、そのあとは1分ごと（通り道の1日の回数の上限を、待っているだけで使い切らないように）
+  if(first) onMsg(first);   // 来た友だちの「来たよ」を、この部屋の知らせとして受ける（いつもと同じ流れで始まる）
 }
 function code6(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<6;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
 function onMsg(m){
@@ -259,10 +260,17 @@ function onMsg(m){
     if(m.t==="hi"&&R.host&&!R.peer&&okId(m.id)&&m.id!==MY_ID&&MY_ID>m.id) newRoom(R.room,false);
     return; }
   // 相手は、最初につながった1台だけ（同じリンクを3人目が開いても、勝負に混ざらない）。3人目には「もう2人そろっている」と知らせる
-  if(okId(m.id)){ if(!R.opDev){ R.opDev=m.id; keep(); } else if(m.id!==R.opDev){ if(m.t==="hi") post("full",{to:m.id}); return; } }
+  if(okId(m.id)){ if(!R.opDev){ R.opDev=m.id; keep(); vsFetch(); } else if(m.id!==R.opDev){ if(m.t==="hi") post("full",{to:m.id}); return; } }
   if(m.t==="full"){ if(m.to===MY_ID){ const r0=R; toast("この卓は、もう2人そろっています",2600); setTimeout(()=>{ if(R===r0) home(); },1800); } return; }
   R.opSeen=Math.max(R.opSeen||0,Math.min(m._t||Date.now(),Date.now()));   // 相手から知らせが届いた＝いる
   if((m.t==="hi"||m.t==="start")&&ANIMALS.includes(m.nm)&&R.opNm!==m.nm){ R.opNm=m.nm; keep(); }   // 相手の動物の名前
+  // リンクで誘った人が、CPUとの勝負などをしていたとき（入る側だけ。to：この画面あて）
+  if(!R.host&&!M&&(m.t==="hold"||m.t==="later"||m.t==="go")&&m.to===ME_ID){
+    if(m.t==="hold"){ if(!R.peer){ R.peer=true; lbHere(); } joinHold(); }   // 誘った人が「勝負する」か「あとで」を選ぶまで、待つ
+    else if(m.t==="later"){ lobby(); toast("相手は、いま勝負中みたい",2200); }
+    else if(/^[A-Z0-9]{6}$/.test(m.room||"")) newRoom(m.room,false,null,ANIMALS.includes(m.nm)?m.nm:null);   // 「勝負する」：新しい部屋で始める（CPUとの勝負から来る人を、そこで待つ）
+    return; }
+  if(m.t==="close"&&!R.host&&!M){ lobby(); toast("このお誘いは、もう終わっています",2200); return; }   // 誘った人が取り消した・30分たった
   if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi",{nm:MY_NM}); lbHere(); if(R.host) setTimeout(()=>startGame(),300); } return; }
   if(m.t==="start"&&!R.host){ if(!R.peer){ R.peer=true; lbHere(); } if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
   if(m.t==="redraw"&&M&&m.game===M.game){ opRedraw(); return; }
@@ -401,7 +409,7 @@ function home(){
   // まん中：9マスの盤で、2人が札の勝負をする小さな場面（stage.js）。押すものは、親指の届く下のほうへ
   const stg=el("div","hmstage"); s.appendChild(stg); if(REC_URL&&NM_V2) stg.appendChild(rkBtn());   // ランキング：動く絵の左上のすみに重ねて置く（段は増やさない）
   const fr=el("div","panel hmsec hmfr");   // 友だち：「友だちを誘う」と「オンライン」の2つを、同じ大きさで
-  const inv=el("button","btn gold hmbig","友だちを誘う"); inv.onclick=()=>{ SND.se("tap"); inviteLink(); }; fr.appendChild(inv);
+  const inv=el("div","hminv"); invBtn(inv); fr.appendChild(inv);   // 友だちを誘う（誘っている間は「友だちを待っています［取り消す］」）
   const pl=lbPill(); pl.classList.add("wide","hmbig"); lbPillDraw(pl); fr.appendChild(pl);
   s.appendChild(fr);
   const cp=el("div","panel hmsec"); cp.appendChild(el("div","phead","<div>CPUと</div>"));
@@ -414,12 +422,85 @@ function home(){
 // リンクで誘う：部屋を作って、すぐにLINEなどの送り先を開く（押した手のまま開かないと、スマホが止めるため）
 // 友だちに送るリンク。openExternalBrowser=1：LINEの中で押しても、LINEの中の画面ではなく、Safariなど外のブラウザで開く（LINEの決まり）。LINEの中の画面はSafariと記録が別なので、名前と戦績が別の人になってしまうため
 function roomUrl(room){ return location.origin+location.pathname+"?r="+room+(LOCAL?"&local=1":"")+"&openExternalBrowser=1"; }
-function shareLink(room){
+function shareLink(room,cancel){   // cancel：送らなかった（共有の画面を、何も選ばずに閉じた）
   const url=roomUrl(room), text="札の卓で勝負しよう！リンクを開くと、すぐ始まるよ";
-  try{ if(navigator.share){ navigator.share({title:"札の卓",text,url}).catch(()=>{}); return; } }catch(_){}
-  try{ navigator.clipboard.writeText(text+"\n"+url).then(()=>toast("リンクをコピーした。LINEに貼ってね"),()=>{}); }catch(_){}
+  try{ if(navigator.share){ let away=false; const vis=()=>{ if(document.hidden) away=true; }; document.addEventListener("visibilitychange",vis);   // LINEなどへ移った＝送った（スマホによっては、送ったあとも「やめた」と返るため）
+    navigator.share({title:"札の卓",text,url}).then(()=>document.removeEventListener("visibilitychange",vis),e=>{ document.removeEventListener("visibilitychange",vis); if(cancel&&!away&&e&&e.name==="AbortError") cancel(); }); return; } }catch(_){}
+  try{ navigator.clipboard.writeText(text+"\n"+url).then(()=>toast("リンクをコピーした。LINEに貼ってね"),()=>{ if(cancel) cancel(); }); }catch(_){ if(cancel) cancel(); }
 }
-function inviteLink(){ const room=code6(); shareLink(room); newRoom(room,true); }
+// 友だちを誘う：リンクを送って、すぐホームに戻る（待つ画面にしない。CPUと勝負していてもよい）
+function inviteLink(){ const room=code6(); invOpen(room); shareLink(room,()=>{ if(INV&&INV.room===room) invEnd(); }); }
+// ---------- リンクで誘ったあと：友だちが来るまで、ほかのこと（CPUとの勝負など）をしていられる ----------
+// INV：リンクのお誘い。R・M とは別に持つ（CPUとの勝負も R・M を使うので、まぜない）。30分で終わる。画面を読み直しても続くように、この端末に覚えておく
+// 友だちが来たら：何もしていない（タイトル・ホーム）→ すぐ始める（今までどおり）
+//   CPUとの勝負・観戦・勝負のあと → 「〇〇さんが来た！［あとで］［勝負する］」（30秒たったら「あとで」）。選ぶ間、友だちは「相手の準備を待っています」
+//   友だちと対戦中・つないでいる途中 → じゃましない（友だちには「いま勝負中みたい」）
+// 部屋への知らせ（誘った側から）：hi（いるよ）・hold（いま選んでいる）・later（あとで）・go（勝負する。新しい部屋の合言葉）・close（取り消した・30分たった）
+const INV_SAVE=SAVE+"inv", LINK_LIFE=window.FUDA_LINKLIFE||30*60000, ASK_WAIT=window.FUDA_ASKWAIT||30000;   // FUDA_LINKLIFE・FUDA_ASKWAIT：試すときだけ短くする
+let INV=null;
+function invSend(g,t,extra={},sure){ if((t==="later"||t==="go")&&extra.to) g.done.add(extra.to); const m={r:g.room,u:ME_ID,n:++SEQ,t,sd:0,id:MY_ID,...extra}; return sure?g.net.sendSure(m):g.net.send(m); }
+function invSave(){ try{ if(INV) localStorage.setItem(INV_SAVE,JSON.stringify({room:INV.room,t0:INV.t0})); else localStorage.removeItem(INV_SAVE); }catch(_){} }
+function invOpen(room,t0){
+  invEnd();
+  const g=INV={room,t0:t0||Date.now(),ask:null,cand:null,done:new Set()};   // ask：「来た！」を出している友だち／cand：来たばかりの友だち（少しだけ様子を見る）／done：もう答えた友だち（画面の番号）
+  g.net=connect(room,invMsg);   // 部屋の通り道に、誘った側としてつなぐ（少し前の知らせも受け取る：ほかのアプリにいた間に、友だちが来ていたら）
+  invSend(g,"hi",{nm:MY_NM});
+  let pn=0; g.ping=setInterval(()=>{ if(INV!==g) return; if(Date.now()-g.t0>LINK_LIFE){ invEnd(true); return; } pn++; if(pn<=3||pn%6===0) invSend(g,"hi",{nm:MY_NM}); },10000);   // 「いるよ」：はじめの30秒は10秒ごと、そのあとは1分ごと（今までの待つ画面と同じ）
+  invSave(); invDraw();
+}
+function invStop(){ const g=INV; if(!g) return null; INV=null; clearInterval(g.ping); clearTimeout(g.askT); clearTimeout(g.candT); document.querySelectorAll(".lbv.lkask").forEach(v=>v.remove()); invSave(); invDraw(); return g; }
+function invEnd(close){ const g=invStop(); if(!g) return; if(close) invSend(g,"close"); g.net.close(); }   // close：取り消した・30分たった（あとでリンクを開いた友だちを、待たせない）
+// 読み直したとき：30分たっていなければ、お誘いを続ける（たっていたら、部屋に「終わった」と知らせて忘れる）
+function invRestore(){ let d=null; try{ d=JSON.parse(localStorage.getItem(INV_SAVE)); }catch(_){}
+  if(!d||(R&&R.room===d.room)) return false;   // 同じ部屋を、この画面で開いている
+  if(!/^[A-Z0-9]{6}$/.test(d.room||"")||!(Date.now()-d.t0<LINK_LIFE-5000)){ try{ localStorage.removeItem(INV_SAVE); }catch(_){}
+    if(/^[A-Z0-9]{6}$/.test(d.room||"")){ const n=connect(d.room,()=>{},"1s",true); n.send({r:d.room,u:ME_ID,n:++SEQ,t:"close",sd:0,id:MY_ID}).then(()=>n.close()); } return false; }
+  invOpen(d.room,d.t0); return true; }
+function invMsg(m){
+  const g=INV; if(!g) return;
+  if(m.sd===0){ if((m.t==="later"||m.t==="go")&&m.to){ g.done.add(m.to); invCand(g,m.to); } return; }   // 読み直す前の自分が、もう答えていた友だち
+  if(m.sd!==1) return;
+  if(m.t==="bye"){ invCand(g,m.u); if(g.ask&&g.ask.u===m.u){ const a=g.ask; invAskEnd(g); toast(`${a.nm?dn(a.id,a.nm)+"さん":"友だち"}が帰った`,2000); } return; }   // 友だちが「やめる」を押した
+  if(m.t!=="hi"||g.done.has(m.u)) return;
+  const id=okId(m.id)?m.id:null, same=x=>x&&(x.u===m.u||(id&&okId(x.id)&&x.id===id));
+  if(same(g.ask)){ if(g.ask.u!==m.u){ g.ask.u=m.u; invSend(g,"hold",{to:m.u}); } return; }   // 選んでいる途中に、友だちが画面を読み直した
+  if(same(g.cand)){ g.cand=m; return; }
+  if(g.ask||g.cand){ invSend(g,"later",{to:m.u}); return; }   // 2人目（同じリンクを、別の人も開いた）
+  g.cand=m; clearTimeout(g.candT);
+  g.candT=setTimeout(()=>{ const c=g.cand; g.cand=null; if(INV===g&&c) invCome(g,c); },400);   // 読み直したときは、少し前の知らせがまとめて届く。すぐあとに「帰った」「もう答えた」が続かないか、少しだけ見る
+}
+function invCand(g,u){ if(g.cand&&g.cand.u===u){ clearTimeout(g.candT); g.cand=null; } }
+function invCome(g,m){
+  if(!R){ invEnd(); newRoom(g.room,true,null,null,m); return; }   // 何もしていない：すぐ始める（今までどおり）
+  if(lbSt()==="match"||(R.room&&!R.peer)){ invSend(g,"later",{to:m.u}); return; }   // 友だちと対戦中・つないでいる途中：じゃましない
+  g.ask={u:m.u,id:okId(m.id)?m.id:null,nm:ANIMALS.includes(m.nm)?m.nm:null}; invSend(g,"hold",{to:m.u}); invAsk(g);
+}
+function invAsk(g){
+  const a=g.ask; document.querySelectorAll(".lbv.lkask").forEach(v=>v.remove());
+  const v=el("div","veil lbv lkask"), box=el("div","lbbox");
+  box.appendChild(el("div","lbt big2",a.nm?`${dnH(a.id,a.nm)}さんが<br>来た！`:"友だちが<br>来た！"));
+  if(R&&R.cpu&&!(M&&M.over)) box.appendChild(el("div","lbnone","勝負すると、CPUとの勝負はやめになります"));
+  else if(inRoom()) box.appendChild(el("div","lbnone",`勝負すると、${opSan()}との卓を離れます`));
+  const row=el("div","row"); row.style.cssText+="gap:10px";
+  const no=el("button","btn","あとで"); no.style.cssText+="width:110px"; no.onclick=()=>{ SND.se("tap"); if(INV===g&&g.ask===a){ invSend(g,"later",{to:a.u}); invAskEnd(g); } };
+  const ok=el("button","btn gold","勝負する"); ok.style.cssText+="width:110px"; ok.onclick=()=>{ SND.se("tap"); if(INV===g&&g.ask===a) invGo(g); };
+  row.appendChild(no); row.appendChild(ok); box.appendChild(row); v.appendChild(box); document.body.appendChild(v);
+  SND.se("stamp"); try{ navigator.vibrate&&navigator.vibrate(200); }catch(_){}
+  clearTimeout(g.askT); g.askT=setTimeout(()=>{ if(INV===g&&g.ask===a){ invSend(g,"later",{to:a.u}); invAskEnd(g); } },ASK_WAIT);   // 30秒たったら「あとで」
+}
+function invAskEnd(g){ g.ask=null; clearTimeout(g.askT); document.querySelectorAll(".lbv.lkask").forEach(v=>v.remove()); }
+// 「勝負する」：新しい部屋の合言葉を友だちに知らせて、その部屋へ。CPUとの勝負からは、画面を読み直して入る（ロビーで誘い合ったときと同じ）
+function invGo(g){
+  const a=g.ask; invStop(); const room=code6();
+  const sent=invSend(g,"go",{to:a.u,room,nm:MY_NM},true).then(ok=>invSend(g,"close",{},true).then(()=>{ g.net.close(); return ok; }));   // 古い部屋は閉じる（あとで同じリンクを開いた人を、待たせない）
+  if(R&&(R.cpu||R.spec)) lbJump(room,true,a.nm,sent); else if(inRoom()) lbJump(room,true,a.nm,Promise.all([sent,roomBye()])); else newRoom(room,true,null,a.nm);
+}
+// ホームの「友だちを誘う」の場所：誘っている間は「友だちを待っています［取り消す］」
+function invBtn(box){ box.innerHTML="";
+  if(!INV){ const b=el("button","btn gold hmbig","友だちを誘う"); b.onclick=()=>{ SND.se("tap"); inviteLink(); }; box.appendChild(b); return; }
+  const w=el("div","hmwait hmbig"); w.appendChild(el("span","t dots3","友だちを待っています"));
+  const x=el("button","btn hmcan","取り消す"); x.onclick=()=>{ SND.se("tap"); invEnd(true); }; w.appendChild(x); box.appendChild(w); }
+function invDraw(){ document.querySelectorAll(".hminv").forEach(invBtn); }
 // 相手の名前（CPU・動物の名前。分からないときは「相手」）
 function opName(){ if(R&&R.cpu) return "CPU"; const w=R&&ANIMALS.includes(R.opNm)?R.opNm:R&&ANIMALS.includes(R.inv)?R.inv:null; if(!w) return "相手";
   const id=R.opId||R.opDev||nmByWire(w); nmNeed(id); return dn(id,w); }   // 画面に出す相手の名前：番号が分かれば台帳の名前、なければ通信で来た動物の名前
@@ -918,6 +999,14 @@ function joining(){
   const r0=R; setTimeout(()=>{ if(R===r0&&!R.peer){ toast("部屋が見つからなかった"); setTimeout(()=>{ if(R===r0&&!R.peer) lobby(); },1300); } },25000);
 }
 
+// リンクを開いた友だち：誘った人がCPUとの勝負などをしていて、「勝負する」か「あとで」を選んでいる間
+function joinHold(){
+  const s=screen("join"); const box=el("div","lobby");
+  box.appendChild(el("div","lbt big2 dots3","相手の準備を待っています"));
+  const bk=el("button","btn","やめる"); bk.style.cssText+="width:230px"; bk.onclick=lobby; box.appendChild(bk);
+  s.appendChild(box);
+}
+
 // ---------- 画面：手札を配る（引き直しは1回） ----------
 // CPUの手札の支度：引き直すなら、その様子を見せてから「支度できた」に
 function cpuReady(rd){ const m0=M, ok=()=>M===m0&&!M.G;
@@ -929,9 +1018,39 @@ function beginDeal(seed,first,game){
   R.seed=seed; R.first=first; R.game=game; R.again=[false,false];
   M={game,mine:deal5(),redrawn:false,meReady:false,opReady:false,G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   if(R.cpu){ const d=cpuDeal(); M.cpu=d.h; M.cpuAll=M.cpu.slice(); cpuReady(d.rd); }
-  M.fresh=true; M.opFresh=true; stClear(); SND.bgm("lobby"); SND.se("deal"); keep(); drawDeal(); if(wCount()) wPost("phase",{g:game});
+  M.fresh=true; M.opFresh=true; stClear(); SND.bgm("lobby"); keep();
+  if(!R.cpu&&game===1) vsShow(); else { SND.se("deal"); drawDeal(); }   // 友だち戦の1戦目：配る前に、顔合わせ（名前と腕前）
+  if(wCount()) wPost("phase",{g:game});
 }
+// ---------- 開戦前の顔合わせ（友だち戦の1戦目だけ）：上に相手・まん中にVS・下に自分。名前と腕前だけ ----------
+// 約2秒（タップで飛ばせる）。そのあと、いつもの「札を配る」。見せるだけで、勝負の知らせ・決まりには触らない
+// 腕前は記録係から：相手とつながったらすぐ取りに行く。間に合わなければ「…」で出して、届いたら数字にする（少しだけ待つ。勝負は待たせない）
+let VSQ=null, VSM=null, VST=0;   // VSQ：取りに行った腕前 {room,op,r:{番号:腕前},fail}／VSM：顔合わせを出している勝負（M）
+function vsFetch(){
+  if(!REC_URL||!R||R.cpu||R.spec||!okId(R.opDev)||(VSQ&&VSQ.room===R.room&&VSQ.op===R.opDev)) return;
+  const q=VSQ={room:R.room,op:R.opDev,r:null,fail:false};
+  fetch(recUrl("ids="+MY_ID+","+q.op)).then(x=>x.json()).then(j=>{ if(!(j&&j.ok&&j.p)) throw 0; q.r={}; [MY_ID,q.op].forEach(id=>{ const p=j.p[id]; q.r[id]=p?Math.round(p.rate||0):0; }); q.at=Date.now(); vsPaint(); }).catch(()=>{ q.fail=true; vsPaint(); });
+}
+function vsShow(){
+  vsFetch(); if(VSQ&&VSQ.room!==R.room) VSQ=null; VSM=M; const m0=M, t0=Date.now();
+  const s=screen("vs"); s.classList.add("vs0"); s.onclick=()=>vsEnd(m0);
+  const w=ANIMALS.includes(R.opNm)?R.opNm:ANIMALS.includes(R.inv)?R.inv:null, oid=R.opId||R.opDev;
+  const blk=(cls,nmH,id)=>{ const b=el("div","vsp "+cls); b.appendChild(el("div","vsn",nmH)); if(REC_URL&&okId(oid)){ const r=el("div","rsrate vsr"); r.dataset.id=id; b.appendChild(r); } return b; };
+  s.appendChild(blk("op",w&&okId(oid)?dnH(oid,w):opName(),oid));
+  s.appendChild(el("div","vsx","VS"));
+  s.appendChild(blk("me",dnH(MY_ID,MY_NM),MY_ID));
+  vsPaint(); setTimeout(()=>{ if(VSM===m0) SND.se("drum"); },560);   // VS が落ちた瞬間に、太鼓
+  // 2.2秒で終わり。腕前がまだ届いていなければ、届いて少し見えるまで（長くても3.6秒）
+  const tick=()=>{ if(VSM!==m0) return; const e=Date.now()-t0, q=VSQ, got=!REC_URL||!q||q.fail||(q.r&&q.at);
+    if(e>=3600||(e>=2200&&got&&(!q||!q.at||Date.now()-q.at>=800))) vsEnd(m0); else VST=setTimeout(tick,100); };
+  clearTimeout(VST); VST=setTimeout(tick,2200);
+}
+function vsPaint(){ document.querySelectorAll(".vs0 .vsr").forEach(e=>{ const q=VSQ, v=q&&q.r?q.r[e.dataset.id]:undefined;
+  const h=v!==undefined?`腕前 <b class="${rateCls(v)}">${fmtRate(v)}</b>`:q&&q.fail?"":"腕前 <b>…</b>";
+  if(e.innerHTML!==h){ e.innerHTML=h; if(v!==undefined) e.classList.add("pop"); } }); }
+function vsEnd(m0){ if(VSM!==m0) return; VSM=null; clearTimeout(VST); if(!M||M!==m0) return; SND.se("deal"); drawDeal(); }
 function drawDeal(){
+  if(VSM&&VSM===M) return;   // 顔合わせの途中
   const s=screen("deal");
   const bar=el("div","bar"), lt=el("div",""); lt.style.cssText="display:flex;align-items:center;gap:12px"; lt.appendChild(el("div","title","手札")); lt.appendChild(tutBtn()); bar.appendChild(lt); const x=el("button","btn back","✕"); x.onclick=()=>{ if(confirm("卓を離れる？")) home(); }; const rt=el("div",""); rt.style.cssText="display:flex;gap:8px"; rt.appendChild(sndBtn()); rt.appendChild(x); bar.appendChild(rt); s.appendChild(bar);
   // 札の大きさ：横は3枚、縦は2人分の2段ずつが、ボタンまでに収まる大きさ
@@ -1303,5 +1422,6 @@ function resume(m){
   const w=ANIMALS.includes(Q.get("w"))?Q.get("w"):null;   // CPUと勝負中に誘い合って、読み直したとき：相手の名前
   if(sv) newRoom(sv.room,sv.host,sv);                 // 同じ部屋の続き
   else if(h.length===6) newRoom(h,true,null,w);       // 作った部屋（記録が古いときは、待ち直す）
-  else if(r.length===6) newRoom(r,false,null,w); else lobby();
+  else if(r.length===6) newRoom(r,false,null,w);
+  if(invRestore()&&!R) home(); else if(!R) lobby();   // リンクで誘っている途中に、画面が読み直された：ホームで「友だちを待っています」から
   setTimeout(recFlush,3000); })();   // 送れていなかった友だち戦の結果を、送り直す
