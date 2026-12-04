@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="1.4";
+const APP_VER="1.5";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -1375,11 +1375,11 @@ function drawResult(){
   document.querySelector(".screen").appendChild(v);
   const tR=1550, tG=2500, tEnd=I.geko?4700:2350; M.resDur=first?tEnd:0;
   if(!first){ setTimeout(()=>SND.bgm("lobby"),0); return; }
-  // ここから、はじめて結果を出すときの演出（画面をさわると、最後まで飛ばす）
+  // ここから、はじめて結果を出すときの演出（画面をさわると、最後まで飛ばす。下克上のときだけは飛ばさない）
   M.resAnim=true; [big,sc,rt].forEach(e=>e&&e.classList.add("hide")); if(badge) badge.classList.add("hide"); bx.classList.add("hide");
   const done=()=>{ T.forEach(clearTimeout); M.resAnim=false; v.classList.remove("anim"); v.querySelectorAll(".hide").forEach(e=>e.classList.remove("hide")); const gb=v.querySelector(".gkban"); if(gb) gb.remove();
     if(sv){ sv[0].textContent=I.ms; sv[1].textContent=I.os; } SND.bgm("lobby"); if(M.resDirty){ M.resDirty=false; drawResult(); } };
-  v.addEventListener("pointerdown",e=>{ if(M.resAnim&&!e.target.closest("button")){ e.preventDefault(); done(); } });
+  v.addEventListener("pointerdown",e=>{ if(M.resAnim&&!e.target.closest("button")){ e.preventDefault(); if(!I.geko) done(); } });   // 下克上・大下克上は、めったにないので飛ばさない（最後まで見せる）
   if(sv){ sv[0].textContent="0"; sv[1].textContent="0"; const N=18;
     for(let k=1;k<=N;k++) at(250+k*50,()=>{ sv[0].textContent=Math.round(I.ms*k/N); sv[1].textContent=Math.round(I.os*k/N); if(k%3===0) SND.se("tick"); });
     at(250+N*50+60,()=>{ SND.se("starhit"); v.querySelector(".rsx").classList.add("set"); }); }
