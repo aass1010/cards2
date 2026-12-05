@@ -1,31 +1,51 @@
-/* 3枚ならべ：ルールの正解。試作（3mai-narabe_prototype.html）の 188〜273 行目を、1文字も変えずに写したもの。ここは直さない */
+/* 3枚ならべ：ルールの正解。試作（3mai-narabe_prototype.html）の 188〜273 行目を写したもの。
+   v1.9（ユーザー了承）：素質を「いつ・だれに・どうする」の部品の組み合わせにした（問題ごとに変わる）。ほかの決まり（働く順番・式・点・問題のえらび方・CPU）は写したまま */
 window.R3 = (() => {
-// ---- abilities: picture (3 boxes = places 1-3, 2 boxes = neighbour) + one plain sentence ----
+// ---- 素質：いつ（1〜3番なら／どこでも）＋だれに（この札・〇番の札・右の札・左の札）＋どうする（×2・×3・＋2〜＋10） ----
+// 素質の印（札の a）：「いつ.だれに.どうする」。例 "1.me.x3"＝1番ならこの札×3、"1.3.+10"＝1番なら3番の札+10、"*.R.+3"＝どこでも右の札+3
+// 前の7種は、この形で書ける（1.me.x3・2.me.x2・3.me.x2・1.3.+10・3.1.x2・*.R.+3・*.L.x2）
 const AB = {
-  p1x3: {pic: {n: 3, me: 0, lab: [[0, "×3"]]}, long: "1番に置くと、この札が3倍", k: "seat", f: (v, me) => { if (me === 0) v[0] *= 3; }},
-  p2x2: {pic: {n: 3, me: 1, lab: [[1, "×2"]]}, long: "2番（真ん中）に置くと、この札が2倍", k: "seat", f: (v, me) => { if (me === 1) v[1] *= 2; }},
-  p3x2: {pic: {n: 3, me: 2, lab: [[2, "×2"]]}, long: "3番に置くと、この札が2倍", k: "seat", f: (v, me) => { if (me === 2) v[2] *= 2; }},
-  c13: {pic: {n: 3, me: 0, lab: [[2, "+10"]]}, long: "1番に置くと、3番の札に10を足す", k: "seat", f: (v, me) => { if (me === 0) v[2] += 10; }},
-  c31: {pic: {n: 3, me: 2, lab: [[0, "×2"]]}, long: "3番に置くと、1番の札を2倍", k: "seat", f: (v, me) => { if (me === 2) v[0] *= 2; }},
-  r3: {pic: {n: 2, me: 0, lab: [[1, "+3"]]}, long: "どこでも、右どなりの札に3を足す", k: "near", f: (v, me) => { if (me < 2) v[me + 1] += 3; }},
-  lx2: {pic: {n: 2, me: 1, lab: [[0, "×2"]]}, long: "どこでも、左どなりの札を2倍", k: "near", f: (v, me) => { if (me > 0) v[me - 1] *= 2; }},
-  none: {pic: null, long: "素質なし（そのかわり数が大きい）", k: "plain", f: () => {}},
+  none: {pic: null, long: "素質なし（そのかわり数が大きい）", k: "plain", f: () => {}, say: null},
 };
-const AB_IDS = Object.keys(AB).filter(k => k !== "none");
+const KEY = /^([123*])\.(me|[123]|R|L)\.([x+])(\d{1,2})$/;
+// 印から素質を作る（作ったものは AB に覚える）。決まった形でなければ null
+function abil(key) {
+  if (typeof key !== "string") return null;
+  if (Object.prototype.hasOwnProperty.call(AB, key)) return AB[key];
+  const m = KEY.exec(key); if (!m) return null;
+  const w = m[1], who = m[2], op = m[3], val = +m[4];
+  if (w === "*" ? !(who === "R" || who === "L") : (who === "R" || who === "L" || who === w)) return null;   // 「どこでも」はとなりだけ。「〇番なら」は、この札か、ほかの番の札
+  if (op === "x" ? !(val === 2 || val === 3) : !(val >= 2 && val <= 10)) return null;
+  const pos = w === "*" ? -1 : +w - 1, lab = (op === "x" ? "×" : "+") + val;
+  const tName = who === "me" ? "この札" : who === "R" ? "右の札" : who === "L" ? "左の札" : who + "番の札";
+  const verb = op === "x" ? (who === "me" ? `が${val}倍` : `を${val}倍`) : `に${val}を足す`;
+  const long = (w === "*" ? `どこでも、${who === "R" ? "右" : "左"}どなりの札` : `${w}番に置くと、${tName}`) + verb;
+  const f = (v, me) => { if (pos >= 0 && me !== pos) return;
+    const j = who === "me" ? me : who === "R" ? me + 1 : who === "L" ? me - 1 : +who - 1; if (j < 0 || j > 2) return;
+    v[j] = op === "x" ? v[j] * val : v[j] + val; };
+  return AB[key] = {pic: {lab: [[0, lab]]}, long, k: w === "*" ? "near" : "seat", f, say: [w === "*" ? null : w + "番なら", tName + lab]};
+}
+// でたらめに1つ作る。となり（どこでも）は 2/7、「〇番なら」は 5/7（そのうち この札 3/5）。×（2か3）は55%、＋（2〜10）は45%
+function randAb() {
+  const near = Math.random() < 2 / 7, w = near ? "*" : String(1 + Math.floor(Math.random() * 3));
+  const who = near ? pick(["R", "L"]) : Math.random() < 0.6 ? "me" : pick(["1", "2", "3"].filter(x => x !== w));
+  const x = Math.random() < 0.55, val = x ? pick([2, 3]) : 2 + Math.floor(Math.random() * 9);
+  const key = `${w}.${who}.${x ? "x" : "+"}${val}`; abil(key); return key;
+}
 const K = 0.005, FLOOR = 0.75, LIMIT = 50, ROUNDS = 5, FLIP_GAP = 3000, BEEPS = 3;
 const mult = t => Math.max(FLOOR, 1 - K * t);
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
 const rnd = (a, b) => a + Math.random() * (b - a);
-const pick = a => a[Math.floor(Math.random() * a.length)];
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---- rule: abilities fire from place 1 to 3 (each sees earlier changes), then the formula ----
 function fire(order, log) {
   const v = order.map(c => c.n);
   order.forEach((c, me) => {
-    const before = v.slice(); AB[c.a].f(v, me);
+    const before = v.slice(); abil(c.a).f(v, me);
     if (log) { const ch = v.map((x, k) => x !== before[k] ? `${k + 1}番 ${before[k]}→${x}` : "").filter(Boolean);
-      if (ch.length) log.push(`${me + 1}番の ${c.n}（${AB[c.a].long}）：${ch.join("、")}`); }
+      if (ch.length) log.push(`${me + 1}番の ${c.n}（${abil(c.a).long}）：${ch.join("、")}`); }
   });
   return v;
 }
@@ -49,7 +69,8 @@ const table = P => PERMS.map(p => formula(fire(p.map(i => P.cards[i])), P.signs,
 
 // ---- problems (same filter as three.py) ----
 function makeTry() {
-  const ab = shuffle(AB_IDS).slice(0, 2); let third = pick(AB_IDS.concat(["none", "none"]));
+  const ab = [randAb()]; let b = randAb(); while (b === ab[0]) b = randAb(); ab.push(b);   // 素質のある札2枚（同じ素質は出さない）
+  let third = Math.random() < 4 / 9 ? "none" : randAb();   // 3枚目：素質なしは 4/9（前と同じ割合）
   if (ab.includes(third)) third = "none"; ab.push(third);
   const cards = shuffle(ab).map(a => ({a, n: a === "none" ? 10 + Math.floor(Math.random() * 11) : 1 + Math.floor(Math.random() * 9)}));
   const signs = [pick("+−×"), pick("+−×")]; if (!signs.includes("×")) signs[Math.floor(Math.random() * 2)] = "×";
@@ -86,5 +107,5 @@ function planCpu(P, lv) {
   t = Math.min(LIMIT, t + rnd(...L.conf));
   return {t, i: hist.filter(h => h[0] <= t).pop()[1]};
 }
-return {AB, AB_IDS, K, FLOOR, LIMIT, ROUNDS, FLIP_GAP, BEEPS, mult, f1, rnd, pick, shuffle, fire, flat, formula, formulaText, PERMS, PIDX, SW, table, makeTry, study, genMatch, LEVELS, planCpu};
+return {AB, abil, randAb, K, FLOOR, LIMIT, ROUNDS, FLIP_GAP, BEEPS, mult, f1, rnd, pick, shuffle, fire, flat, formula, formulaText, PERMS, PIDX, SW, table, makeTry, study, genMatch, LEVELS, planCpu};
 })();

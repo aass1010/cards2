@@ -1,9 +1,10 @@
 /* 3枚ならべ：画面と演出。ルールと数値は rules.js（試作の写し）だけを使い、ここでは変えない */
 {
-const APP_VER = "1.8";
+const APP_VER = "1.9";
 const R = window.R3;
 const S = window.FUDA_SND || {se() {}, bgm() {}, jingle() {}, toggle() { return false; }, isOn() { return false; }};
-const {AB, PERMS, PIDX, SW, mult, f1, LIMIT, ROUNDS, FLIP_GAP, BEEPS, K} = R;
+const {PERMS, PIDX, SW, mult, f1, LIMIT, ROUNDS, FLIP_GAP, BEEPS, K} = R;
+const A = a => R.abil(a) || R.AB.none;   // 札の素質（v1.9：問題ごとに部品の組み合わせ。rules.js の abil）
 const $ = s => document.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,15 +14,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;",
 $("#ver").textContent = "v" + APP_VER;
 
 // ---------- 札を描く ----------
-// 札に書く素質の言葉（表記だけ。働き方は rules.js の AB のまま）
-// 置く場所で働く素質＝「〇番なら」＋「どの札に何が起きるか」。となりに働く素質＝「どの札に何が起きるか」だけ。素質なし＝何も書かない
-const SAY = {p1x3: ["1番なら", "この札×3"], p2x2: ["2番なら", "この札×2"], p3x2: ["3番なら", "この札×2"], c13: ["1番なら", "3番の札+10"], c31: ["3番なら", "1番の札×2"],
-  r3: [null, "右の札+3"], lx2: [null, "左の札×2"], none: null};
-const sayHTML = a => { const w = SAY[a]; return !w ? "" : `<span class="say ${AB[a].k}">${w[0] ? `<b>${w[0]}</b>` : ""}<span>${w[1]}</span></span>`; };
+// 札に書く素質の言葉：置く場所で働く素質＝「〇番なら」＋「どの札に何が起きるか」。となりに働く素質＝「どの札に何が起きるか」だけ。素質なし＝何も書かない
+const sayHTML = a => { const w = A(a).say; return !w ? "" : `<span class="say ${A(a).k}">${w[0] ? `<b>${w[0]}</b>` : ""}<span>${w[1]}</span></span>`; };
 const faceHTML = c => `<span class="no">${c.n}</span><span class="art" aria-hidden="true"></span>${sayHTML(c.a)}`;
-function setFace(el, c) { el.className = `card ${AB[c.a].k}`; el.innerHTML = faceHTML(c); el.setAttribute("aria-label", `${c.n}。${AB[c.a].long}`); }
+function setFace(el, c) { el.className = `card ${A(c.a).k}`; el.innerHTML = faceHTML(c); el.setAttribute("aria-label", `${c.n}。${A(c.a).long}`); }
 function rowHTML(P, order, o = {}) {
-  return order.map((ci, k) => `<div class="card ${o.back ? "back" : AB[P.cards[ci].a].k}" data-c="${ci}"${o.back ? ` aria-label="裏向きの札"` : ` aria-label="${P.cards[ci].n}。${AB[P.cards[ci].a].long}"`}>${o.back ? "" : faceHTML(P.cards[ci])}</div>`
+  return order.map((ci, k) => `<div class="card ${o.back ? "back" : A(P.cards[ci].a).k}" data-c="${ci}"${o.back ? ` aria-label="裏向きの札"` : ` aria-label="${P.cards[ci].n}。${A(P.cards[ci].a).long}"`}>${o.back ? "" : faceHTML(P.cards[ci])}</div>`
     + (k < 2 ? `<span class="sign${o.signs ? " on" : ""}">${P.signs[k]}</span>` : "")).join("");
 }
 function tableHTML(extra) {
@@ -47,10 +45,18 @@ function moveRow(row, P, order, o = {}) {
 }
 function show(id) { $$(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
 // 素質の一覧
-$("#abList").innerHTML = Object.keys(AB).map(a => `<span class="lg">${a === "none" ? `<span class="say plain"><span>（何も書いていない）</span></span>` : sayHTML(a)}</span><span>${AB[a].long}</span>`).join("");
+const PARTS = [["1.me.x3", "「〇番なら」：その場所に置いたときだけ働く"], ["2.3.+5", "「〇番の札」：その場所の札に働く"], ["*.R.x2", "「右の札」「左の札」：どこに置いても、となりの札に働く"], ["none", "素質なし（そのかわり数が大きい）"]];
+const lgHTML = a => `<span class="lg">${a === "none" ? `<span class="say plain"><span>（何も書いていない）</span></span>` : sayHTML(a)}</span>`;
+function abListFill() {
+  const P = probs[qi], open = P && $("#vPlay").classList.contains("on");
+  const seen = open ? [...slots.filter(x => x !== null), ...hand.filter((x, j) => x !== null && faceUp[j])] : [];   // この問題で表になっている札（卓の1番から、次に手元の左から）
+  $("#abNow").hidden = !seen.length; $("#abList").hidden = !!seen.length; $("#abNum").hidden = !!seen.length;   // 勝負中は、この問題の札だけ（部品の説明はタイトルの一覧で）
+  $("#abNowList").innerHTML = seen.map(ci => lgHTML(P.cards[ci].a) + `<span>${esc(A(P.cards[ci].a).long)}</span>`).join("");
+  $("#abList").innerHTML = PARTS.map(([a, t]) => lgHTML(a) + `<span>${t}</span>`).join("");
+}
 
 // ---------- 見本の問題（依頼書 8.1 の例1） ----------
-const DEMO = (() => { const P = {cards: [{n: 1, a: "p1x3"}, {n: 7, a: "p2x2"}, {n: 6, a: "lx2"}], signs: ["×", "+"], br: null};
+const DEMO = (() => { const P = {cards: [{n: 1, a: "1.me.x3"}, {n: 7, a: "2.me.x2"}, {n: 6, a: "*.L.x2"}], signs: ["×", "+"], br: null};
   P.sc = R.table(P); P.B = Math.max(...P.sc); P.best = P.sc.indexOf(P.B); return P; })();
 $("#tDemo").innerHTML = tableHTML(false);
 $("#tDemo .row").innerHTML = rowHTML(DEMO, [0, 1, 2], {signs: true});
@@ -104,7 +110,7 @@ function setClock(t, label) {
 // 手元のはじめの並びは、問題の「最初の弱い並び」。左から順にはめると、その弱い並びになる
 let slots = [null, null, null], hand = [0, 1, 2], faceUp = [false, false, false], signsOn = false;
 const tray = $("#tray");
-const oneCard = (P, ci, back) => `<div class="card ${back ? "back" : AB[P.cards[ci].a].k}" data-c="${ci}" aria-label="${back ? "裏向きの札" : `${P.cards[ci].n}。${esc(AB[P.cards[ci].a].long)}`}">${back ? "" : faceHTML(P.cards[ci])}</div>`;
+const oneCard = (P, ci, back) => `<div class="card ${back ? "back" : A(P.cards[ci].a).k}" data-c="${ci}" aria-label="${back ? "裏向きの札" : `${P.cards[ci].n}。${esc(A(P.cards[ci].a).long)}`}">${back ? "" : faceHTML(P.cards[ci])}</div>`;
 const full = () => slots.every(x => x !== null);
 const nowIdx = () => full() ? PIDX.get(slots.join("")) : -1;
 function renderPlay(P, anim) {
@@ -130,7 +136,8 @@ function bigCount(txt, go) {
   const tr = tPlay.getBoundingClientRect(), r = pk.getBoundingClientRect();
   const el = document.createElement("span"); el.className = "cdn" + (go ? " go" : ""); el.textContent = txt; el.setAttribute("aria-hidden", "true");
   el.style.left = (r.left - tr.left + r.width / 2) + "px"; el.style.top = (r.top - tr.top + r.height / 2) + "px";
-  tPlay.appendChild(el); setTimeout(() => el.remove(), go ? 800 : 900);
+  let box = tPlay.querySelector(".cdbox"); if (!box) { box = document.createElement("span"); box.className = "cdbox"; tPlay.appendChild(box); }   // 卓の中に閉じこめる（大きく飛び出しても、画面が横にはみ出さない）
+  box.appendChild(el); setTimeout(() => el.remove(), go ? 800 : 900);
 }
 function startProblem() {
   stopAll();
@@ -341,7 +348,7 @@ function sideFinal(sd, P, it, win) {
   emptySide(sd, P, it);
   const ord = PERMS[it.i], v = ord.map(ci => P.cards[ci].n);
   const cards = ord.map((ci, k) => { const pk = sd.row.querySelectorAll(".pk")[k]; pk.classList.add("full"); pk.insertAdjacentHTML("beforeend", oneCard(P, ci, false)); return pk.querySelector(".card"); });
-  ord.forEach((ci, k) => { const before = v.slice(), ab = AB[P.cards[ci].a]; ab.f(v, k); [0, 1, 2].forEach(j => { if (v[j] !== before[j]) { const no = cards[j].querySelector(".no"); no.textContent = v[j]; no.classList.remove("cs", "cn"); no.classList.add(ab.k === "near" ? "cn" : "cs"); } }); });
+  ord.forEach((ci, k) => { const before = v.slice(), ab = A(P.cards[ci].a); ab.f(v, k); [0, 1, 2].forEach(j => { if (v[j] !== before[j]) { const no = cards[j].querySelector(".no"); no.textContent = v[j]; no.classList.remove("cs", "cn"); no.classList.add(ab.k === "near" ? "cn" : "cs"); } }); });
   resEnd(sd, P, it, false, win);
 }
 // 何段かを同時に再生する。list = [{sd, it, win}]
@@ -364,7 +371,7 @@ async function playSides(P, list, lab, my) {
     st.forEach(s => {
       const c = P.cards[s.ord[k]], el = s.cards[k];
       if (c.a === "none") return;                         // 素質なしの札は、何も出さない
-      const ab = AB[c.a], before = s.v.slice(); ab.f(s.v, k);
+      const ab = A(c.a), before = s.v.slice(); ab.f(s.v, k);
       const ch = [0, 1, 2].filter(j => s.v[j] !== before[j]);
       el.classList.add("act");
       if (!ch.length) { idle = true; el.classList.add("idle"); const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = "働かない"; el.appendChild(tg); return; }
@@ -440,7 +447,7 @@ function finishProblem() {
     const need = P.sc[mine.i] > 0 ? (1 - cp / (100 * P.sc[mine.i] / P.B)) / K : -1;
     if (need >= firstHeld && need > 0) tip = `この並びのまま${Math.floor(need * 10) / 10}秒までに出せば勝ち（あと${f1(mine.t - need)}秒早く）。`;
     else if (peak[1] && peak[0] > cp) tip = `${f1(peak[1][0])}秒の時点の並び（答え ${P.sc[peak[1][1]]}）で出していれば勝ち。`;
-    else { const tb = (1 - cp / 100) / K; tip = tb > 0 ? `最善の並び（答え ${P.B}）を${Math.floor(tb * 10) / 10}秒までに出せば勝ち。` : `${OP()}が速すぎました。`; }
+    else { const tb = Math.min(LIMIT, (1 - cp / 100) / K); tip = tb > 0 ? `最善の並び（答え ${P.B}）を${Math.floor(tb * 10) / 10}秒までに出せば勝ち。` : `${OP()}が速すぎました。`; }
   }
   $("#tip").innerHTML = (win ? "" : `<b>${OP()}の勝ち。</b>`) + esc(tip);   // 勝ったときの文には、もう「勝ち」が入っている
   $("#nextBtn").textContent = qi < ROUNDS - 1 ? "次の問題へ" : "結果を見る"; $("#nextBtn").disabled = false;
@@ -509,8 +516,8 @@ $("#mRulesClose").addEventListener("click", () => $("#mRules").classList.remove(
 $("#howBack").addEventListener("click", () => { runId++; show("vTitle"); });
 
 // ---------- 小窓 ----------
-$("#listBtn").addEventListener("click", () => { $("#mListNote").style.display = "none"; $("#mList").classList.add("on"); });
-$("#helpBtn").addEventListener("click", () => { $("#mListNote").style.display = ""; $("#mList").classList.add("on"); });
+$("#listBtn").addEventListener("click", () => { abListFill(); $("#mListNote").style.display = "none"; $("#mList").classList.add("on"); });
+$("#helpBtn").addEventListener("click", () => { abListFill(); $("#mListNote").style.display = ""; $("#mList").classList.add("on"); });
 $("#mListClose").addEventListener("click", () => $("#mList").classList.remove("on"));
 $("#quitBtn").addEventListener("click", () => $("#mQuit").classList.add("on"));
 $("#quitNo").addEventListener("click", () => $("#mQuit").classList.remove("on"));
@@ -531,7 +538,7 @@ const pack = P => ({c: P.cards.map(c => [c.a, c.n]), s: P.signs.slice(), b: P.br
 // 届いた問題を確かめて、元の形に戻す（だれでも書きこめる通り道なので、決まった形のものだけ使う）。答えの表は、ここで計算し直す
 function unpack(x) {
   if (!x || !Array.isArray(x.c) || x.c.length !== 3 || !Array.isArray(x.s) || x.s.length !== 2) return null;
-  const cards = x.c.map(c => Array.isArray(c) && typeof c[0] === "string" && own(AB, c[0]) && Number.isInteger(c[1]) && c[1] >= 1 && c[1] <= 20 ? {a: c[0], n: c[1]} : null);
+  const cards = x.c.map(c => Array.isArray(c) && typeof c[0] === "string" && R.abil(c[0]) && Number.isInteger(c[1]) && c[1] >= 1 && c[1] <= 20 ? {a: c[0], n: c[1]} : null);
   if (cards.includes(null) || !x.s.every(g => g === "+" || g === "−" || g === "×")) return null;
   const bs = JSON.stringify(x.b === undefined ? null : x.b), br = bs === "null" ? null : bs === "[0,1]" ? [0, 1] : bs === "[1,2]" ? [1, 2] : 0;
   if (br === 0 || !Number.isInteger(x.st) || x.st < 0 || x.st > 5) return null;

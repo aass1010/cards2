@@ -242,6 +242,9 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
 @keyframes ban{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}12%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:0}}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));z-index:95;transform:translateX(-50%);max-width:min(92vw,460px);width:max-content;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:10px 16px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+/* 素質の一覧（v1.9）：文は「、」のところで折り返す */
+#abList>span:not(.lg),#abNowList>span:not(.lg){word-break:keep-all;overflow-wrap:anywhere}
+.cdbox{position:absolute;inset:0;z-index:6;overflow:hidden;border-radius:20px;pointer-events:none}
 /* 開始の合図（v1.8）：2番のポケットに大きく 3・2・1、最後に朱の「スタート！」。さわっても止まらない */
 .cdn{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:400 calc(var(--cw)*1.15)/1 "Dela Gothic One",sans-serif;color:var(--shu);font-variant-numeric:tabular-nums;
   text-shadow:0 0 0 #fff,3px 0 0 #fff6dc,-3px 0 0 #fff6dc,0 3px 0 #fff6dc,0 -3px 0 #fff6dc,2px 2px 0 #fff6dc,-2px 2px 0 #fff6dc,2px -2px 0 #fff6dc,-2px -2px 0 #fff6dc,0 8px 14px rgba(40,20,5,.45);animation:cdn .9s ease-out both}
@@ -327,14 +330,16 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
 
 <div class="modal" id="mList"><div class="panel">
   <h2>素質の一覧</h2>
+  <div id="abNow" hidden><div class="legend" id="abNowList"></div></div>
   <div class="legend" id="abList"></div>
+  <p class="lead" id="abNum">数（×2・×3、＋2〜＋10）は問題ごとに変わる。</p>
   <p class="lead" id="mListNote">勝負の途中でも、時間は止まりません。</p>
   <button class="btn" id="mListClose">閉じる</button>
 </div></div>
 <div class="modal" id="mRules"><div class="panel">
   <h2>決まり</h2>
   <div class="legend small">
-    <b>札</b><span>左上が数。下の言葉が素質。何も書いていない札は、素質がないかわりに数が大きい。</span>
+    <b>札</b><span>左上が数。下の言葉が素質（問題ごとに変わる）。何も書いていない札は、素質がないかわりに数が大きい。</span>
     <span class="lg"><span class="say seat"><b>1番なら</b><span>この札×3</span></span></span><span>「〇番なら」：その場所に置いたときだけ働く</span>
     <span class="lg"><span class="say near"><span>右の札+3</span></span></span><span>「右の札」「左の札」：どこに置いても、となりの札に働く</span>
     <b>順番</b><span>1番の札から順に素質が働く（前の結果に重なる）→ 式を計算 → 時間の倍率をかける</span>
@@ -361,9 +366,10 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
   <button class="btn" id="mMsgOk">タイトルへ</button>
 </div></div>
 
-<script src="sound.js"></script>
-<script src="rules.js"></script>
-<script src="net.js"></script>
-<script src="game.js"></script>
+<!-- 読み込むファイルの ?v= は、プッシュのたびに版に合わせて変える（スマホが古いファイルを使わないように） -->
+<script src="sound.js?v=19"></script>
+<script src="rules.js?v=19"></script>
+<script src="net.js?v=19"></script>
+<script src="game.js?v=19"></script>
 </body>
 </html>
