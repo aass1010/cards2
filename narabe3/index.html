@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3枚ならべ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  早押しクイズと将棋の秒読み。考えている間は静かな卓、答え合わせで一気に動く
+   IDEA   将棋盤のような木の卓に、和紙の札が3枚。札の間に墨の記号、上に対局時計のような倍率
+   PICTURE 卓そのもの（3枚の札と記号）。いつも画面のまん中で、いちばん大きく
+   COLOUR 木 #dfbd80、和紙 #fbf6ea、墨 #2b2117、朱 #d4402a（置く場所の素質）、藍 #2d4ea6（となりの素質）。夜は同じ卓を暗い木で
+   TYPE   数・記号・名前は Dela Gothic One、文は Zen Kaku Gothic New
+   LAYOUT 縦1列（スマホ縦持ち、幅360pxまで）：上の帯 → 時計 → 卓 → ひとこと → 回答ボタン */
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe4cb,#15120e);--ink:light-dark(#2b2117,#f3ead9);--sub:light-dark(#6f5d45,#bba98c);
+  --wood:light-dark(#e2c084,#4d3622);--wood2:light-dark(#d0a666,#382716);--edge:light-dark(#9c703d,#1c130b);
+  --lab:light-dark(#6a4823,#dcc6a2);--sign:light-dark(#2a1d10,#f6ead6);
+  --panel:light-dark(#f8f0dd,#221b14);--line:light-dark(rgba(90,60,25,.2),rgba(255,235,210,.16));
+  --paper:#fbf6ea;--paper2:#ece1ca;--cink:#1f1b17;--shu:#d4402a;--shu2:#a52e1b;--ai:#2d4ea6;--ai2:#1f3878;
+  --cw:min(24vw,124px);--sg:clamp(22px,7.5vw,40px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+p{margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:12px max(10px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-bottom,0px))}
+.view{display:none;flex-direction:column;gap:12px}
+.view.on{display:flex}
+#vPlay{--cw:min(24vw,124px,calc((100dvh - 430px)/2.95));min-height:calc(100dvh - 28px)}
+#vPlay #tPlay{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+#vPlay .trayw,#vPlay .wait{flex:1 0 auto;justify-content:center}
+#vTitle,#vCheck,#vHow,#vFinal{min-height:calc(100dvh - 28px)}
+#vTitle{--cw:min(24vw,124px,calc((100dvh - 540px)/1.46))}
+#vHow{--cw:min(24vw,124px,calc((100dvh - 470px)/1.46))}
+#vCheck{--cw:min(24vw,124px,calc((100dvh - 425px)/2.92))}
+#vTitle #tDemo,#vCheck #tCheck,#vHow #tHow{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+html,body{overscroll-behavior:none}
+/* 答え合わせ：上がCPU（向かい）、下があなた（手前）。1番の札から2人同時に進む */
+.duo{padding:6px 0 8px}
+.duo .labels span{border-radius:999px;transition:background .2s,color .2s}
+.duo .labels span.on{background:var(--sign);color:var(--wood)}
+.side .who2{display:flex;justify-content:space-between;align-items:baseline;width:calc(var(--cw)*3 + var(--sg)*2);margin:0 auto 4px;font:400 16px/1.2 "Dela Gothic One",sans-serif;color:var(--sign)}
+.side .who2 small{font:700 13px "Zen Kaku Gothic New",sans-serif;color:var(--lab)}
+.fx.res{min-height:40px;margin:6px 8px 0;gap:2px 8px;font-size:clamp(19px,5.8vw,25px)}
+.res .ans{padding:2px 10px;border-width:2.5px}
+.res .pv2{font:400 clamp(19px,5.8vw,24px)/1.2 "Dela Gothic One",sans-serif}
+.res .pv2 small{font:700 14px "Zen Kaku Gothic New",sans-serif;margin-left:2px}
+.res .best2{display:inline-block;color:var(--shu);border:2px solid var(--shu);border-radius:7px;padding:1px 7px;font:400 14px/1.3 "Dela Gothic One",sans-serif;transform:rotate(-4deg);animation:stampin .35s ease-out}
+.res .win2{color:var(--shu)}
+/* 下の段（あなた）は、上から 点 → 札 → 名前 の順。2人の点がまん中でとなり合う */
+.side.bot{display:flex;flex-direction:column-reverse}
+.side.bot .who2{margin:4px auto 0}
+.res .val{font:400 clamp(26px,8vw,34px)/1.1 "Dela Gothic One",sans-serif;color:var(--sign);font-variant-numeric:tabular-nums}
+.res .val.pop{animation:pop .35s ease-out}
+.pend{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:3;font:700 15px/1 "Zen Kaku Gothic New",sans-serif;color:#fff;background:var(--shu);padding:4px 8px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.25);animation:fadein .25s ease-out;white-space:nowrap}
+.pend.near{background:var(--ai)}
+.sep{height:1px;background:var(--lab);opacity:.3;margin:2px 16px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+#vCheck .tip{font-size:15px;padding:10px 12px;font-weight:500}
+#vCheck .tip b{font-weight:700}
+.res .vst{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:3px solid var(--shu);color:var(--shu);font:400 15px "Dela Gothic One",sans-serif;transform:rotate(-10deg);animation:stampin .4s ease-out}
+.row3 .btn{padding:0 6px;font-size:15px}
+.btn{min-height:52px;border:0;border-radius:14px;background:var(--shu);color:#fff;font-weight:700;font-size:18px;padding:0 18px;box-shadow:0 3px 0 var(--shu2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shu2)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.sub{background:transparent;color:var(--ink);border:1.5px solid var(--line);box-shadow:none;font-size:16px;min-height:46px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.lead{color:var(--sub)}
+.note{color:var(--sub);font-size:14px;text-align:center}
+/* title */
+.ttl{display:flex;flex-direction:column;gap:6px;padding:4px 4px 0}
+h1{margin:0;font:400 clamp(38px,11vw,52px)/1.05 "Dela Gothic One",sans-serif;letter-spacing:-.02em}
+h1 .nm{position:relative}
+h1 .ver{position:absolute;left:100%;bottom:.3em;margin-left:.3em;font:700 13px/1 "Zen Kaku Gothic New",sans-serif;color:var(--sub);white-space:nowrap;letter-spacing:.04em}
+h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--panel);border:1px solid var(--line);padding:5px;border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lab{font-weight:700;font-size:15px;color:var(--sub);margin:4px 4px -4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:15px;align-items:center}
+.legend>b{white-space:nowrap}
+.legend.small{font-size:14px;gap:7px 10px;line-height:1.45}
+.modal{padding:max(14px,env(safe-area-inset-top,0px)) 12px 14px}
+/* the table (wood) */
+.table{position:relative;border-radius:20px;padding:16px 0 18px;
+  background:repeating-linear-gradient(93deg,rgba(0,0,0,.035) 0 2px,transparent 2px 17px,rgba(255,255,255,.05) 17px 18px,transparent 18px 31px),linear-gradient(180deg,var(--wood),var(--wood2));
+  box-shadow:inset 0 0 0 2px var(--edge),inset 0 10px 26px rgba(0,0,0,.13),0 6px 16px rgba(70,45,15,.16)}
+.table.go{animation:go .7s ease-out}
+@keyframes go{0%{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 0 rgba(212,64,42,.0)}30%{box-shadow:inset 0 0 0 3px #fff3d6,0 0 0 6px rgba(212,64,42,.35)}100%{box-shadow:inset 0 0 0 2px var(--edge),inset 0 10px 26px rgba(0,0,0,.13),0 6px 16px rgba(70,45,15,.16)}}
+.labels,.row{display:flex;justify-content:center;align-items:center}
+.labels span{width:var(--cw);text-align:center}
+.labels i{width:var(--sg);flex:none}
+.labels span{font:400 14px "Dela Gothic One",sans-serif;color:var(--lab);margin-bottom:8px}
+.row{position:relative}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sign{width:var(--sg);flex:none;text-align:center;font:400 clamp(26px,8vw,38px)/1 "Dela Gothic One",sans-serif;color:var(--sign);opacity:0}
+.sign.on{opacity:1}
+.sign.drop{animation:drop .42s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes drop{from{transform:translateY(-34px) scale(1.7);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.grp{position:absolute;top:-12px;bottom:-12px;border:0;border-left:3px solid var(--sign);border-right:3px solid var(--sign);border-radius:22px/50%;pointer-events:none;opacity:.75}
+.grp.draw{animation:grp .45s ease-out both}
+@keyframes grp{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:.75}}
+/* cards (washi; the same in day and night: they are real objects on the table) */
+.card{position:relative;flex:none;width:var(--cw);aspect-ratio:5/7.3;border-radius:10px;background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--cink);box-shadow:0 2px 0 #c4b38f,0 7px 12px rgba(40,25,10,.3);touch-action:none;user-select:none;-webkit-user-select:none;transition:filter .2s}
+.card .no{position:absolute;left:8%;top:3%;font:400 calc(var(--cw)*.3)/1 "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums}
+.card .no.cs{color:var(--shu)}
+.card .no.cn{color:var(--ai)}
+.card .art{position:absolute;left:50%;top:44%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:12px}
+.card.seat .art{background:radial-gradient(circle at 40% 35%,rgba(212,64,42,.16),rgba(212,64,42,.07))}
+.card.near .art{background:radial-gradient(circle at 40% 35%,rgba(45,78,166,.16),rgba(45,78,166,.07))}
+.card.plain .art{background:radial-gradient(circle at 40% 35%,rgba(110,95,70,.14),rgba(110,95,70,.06))}
+.card.back{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.12) 0 18%,transparent 19%),repeating-linear-gradient(45deg,#24438f 0 6px,#1d3878 6px 12px);box-shadow:0 2px 0 #142851,0 7px 12px rgba(20,20,40,.35)}
+.card.back::after{content:"";position:absolute;inset:8%;border:2px solid rgba(235,225,200,.55);border-radius:6px}
+/* pockets on the table and the hand tray (v1.3) */
+.pk,.hs{position:relative;flex:none;width:var(--cw);aspect-ratio:5/7.3;border-radius:10px}
+.pk:not(.full)::before,.hs:not(.full)::before{content:"";position:absolute;inset:0;border:2.5px dashed var(--lab);opacity:.5;border-radius:10px}
+.pk:not(.full){background:rgba(255,255,255,.1)}
+.pk.hot,.hs.hot{box-shadow:0 0 0 4px #fff6dc,0 0 22px 8px rgba(255,205,120,.95)}
+.pk.hot .card,.hs.hot .card{transform:scale(.93);transition:transform .12s}
+.trayw{display:flex;flex-direction:column;gap:6px}
+.trayl{text-align:center;font-size:13px;font-weight:700;color:var(--sub)}
+.tray{display:flex;justify-content:center;gap:calc(var(--sg)*.55);padding:12px 0;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.card.dim{opacity:.3}
+.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;opacity:.94;transform:scale(1.08) rotate(-3deg);box-shadow:0 18px 26px rgba(30,20,5,.45)}
+.playing #tPlay .card,.playing #tray .card{cursor:grab}
+.row.locked .card{filter:saturate(.55) brightness(.96)}
+.lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font:400 clamp(22px,7vw,30px)/1 "Dela Gothic One",sans-serif;color:var(--shu);border:3px solid var(--shu);border-radius:10px;padding:6px 12px;background:rgba(251,246,234,.86);pointer-events:none;animation:stamp .3s ease-out both}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-8deg) scale(2);opacity:0}to{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}}
+/* ability words on the card: 置く場所で働く素質＝「〇番なら」＋効果、となりに働く素質＝効果だけ、素質なし＝何も書かない */
+.say{position:absolute;left:6%;right:6%;bottom:6%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:calc(var(--cw)*.36);padding:4px 1px 3px;border-radius:6px;border-top:3px solid var(--k);background:rgba(255,255,255,.6);white-space:nowrap}
+.say b{font:700 13px/1.2 "Zen Kaku Gothic New",sans-serif;color:var(--k)}
+.say span{font:700 clamp(13px,calc(var(--cw)*.155),17px)/1.2 "Zen Kaku Gothic New",sans-serif;color:#1f1b17;letter-spacing:-.02em}
+.say.seat{--k:#c23a24}.say.near{--k:#2d4ea6}.say.plain{--k:#8d8571}
+.say.plain span{color:#6b6556;font-size:13px}
+.say.new{animation:fadein .35s ease-out}
+/* answer-check marks on cards */
+.card.act{z-index:2;transform:translateY(-8px);box-shadow:0 0 0 3px #fff6dc,0 12px 18px rgba(40,25,10,.35);transition:transform .2s,box-shadow .2s}
+.card.act .say{animation:blink .5s ease-in-out 2}
+@keyframes blink{50%{transform:scale(1.1)}}
+.card.idle{background:linear-gradient(180deg,#e9e4da,#dcd5c8)}
+.card.idle .say,.card.idle .art{filter:grayscale(1);opacity:.45}
+.card .tag{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:700 13px/1.2 "Zen Kaku Gothic New",sans-serif;background:#5d554a;color:#fff;border-radius:8px;padding:4px 7px;white-space:nowrap}
+.fly{position:fixed;z-index:80;pointer-events:none;font:700 17px/1 "Zen Kaku Gothic New",sans-serif;padding:5px 9px;border-radius:999px;color:#fff;background:var(--shu);box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.fly.near{background:var(--ai)}
+/* play screen */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;font-size:15px;color:var(--sub);padding:0 4px}
+.top b{color:var(--ink)}
+.pips{display:inline-flex;gap:5px;vertical-align:middle;margin-left:6px}
+.pips i{width:11px;height:11px;border-radius:50%;border:2px solid var(--line)}
+.pips i.cur{border-color:var(--ink)}
+.pips i.w{background:var(--shu);border-color:var(--shu)}
+.pips i.l{background:var(--sub);border-color:var(--sub)}
+.chip{padding:3px 10px;border-radius:999px;border:1.5px solid var(--line);white-space:nowrap;font-weight:700;font-size:14px}
+.chip.done{background:var(--ink);color:var(--bg);border-color:var(--ink);animation:chip .5s ease-out}
+@keyframes chip{30%{transform:scale(1.15)}}
+.quit{border:0;background:transparent;color:var(--sub);font-size:14px;padding:6px 4px;text-decoration:underline}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 14px;min-height:62px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.mult{font:400 clamp(32px,9.5vw,42px)/1 "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums;min-width:3.7ch}
+.mult.late{color:var(--shu)}
+.mult.cd{animation:cd .9s ease-out}
+@keyframes cd{0%{transform:scale(1.5);opacity:.3}25%{transform:scale(1);opacity:1}}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);border-radius:99px}
+.bar i.late{background:var(--shu)}
+.sec{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap;font-weight:700}
+.hint{color:var(--sub);font-size:14px;text-align:center;min-height:24px;padding:0 6px}
+.act2{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px}
+.qbtn{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:transparent;font-weight:700;font-size:18px}
+.wait{display:none;text-align:center;gap:8px;flex-direction:column;align-items:center}
+.wait.on{display:flex}
+.wait .big{font:400 22px "Dela Gothic One",sans-serif}
+/* answer check */
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;padding:0 4px}
+.who{font:400 22px/1.2 "Dela Gothic One",sans-serif}
+.who small{font:700 14px "Zen Kaku Gothic New",sans-serif;color:var(--sub);margin-left:6px}
+.steps3{display:flex;gap:6px;font-size:14px;color:var(--sub);font-weight:700}
+.steps3 span{padding:2px 8px;border-radius:999px;border:1.5px solid var(--line)}
+.steps3 span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps3 span.skip{opacity:.4;text-decoration:line-through}
+.fx{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 4px;min-height:52px;margin:12px 8px 0;font:400 clamp(22px,7vw,30px)/1.2 "Dela Gothic One",sans-serif;color:var(--sign)}
+.fx .tk{padding:2px 3px;border-radius:8px}
+.fx .hl{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:10px;background:#fff6dc;color:var(--cink);box-shadow:0 0 0 2.5px var(--shu)}
+.fx .tk.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(1.6)}to{transform:none}}
+.fx .ans{display:inline-flex;align-items:baseline;gap:8px;padding:4px 14px;border:3px solid var(--sign);border-radius:12px;animation:stampin .35s ease-out}
+.fx .ans small{font:700 15px "Zen Kaku Gothic New",sans-serif}
+@keyframes stampin{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+.stepl{min-height:2.9em;margin:8px 12px 0;text-align:center;font-size:15px;line-height:1.45;color:var(--lab);font-weight:700}
+.score{min-height:72px;text-align:center;margin-top:4px}
+.score .sa{font-size:15px;color:var(--lab);font-weight:700}
+.score .pts{font:400 clamp(30px,9vw,38px)/1.15 "Dela Gothic One",sans-serif;color:var(--sign)}
+.score .pts small{font:700 16px "Zen Kaku Gothic New",sans-serif;margin-left:4px}
+.score .best{display:inline-block;margin-top:4px;color:var(--shu);border:2.5px solid var(--shu);border-radius:8px;padding:2px 10px;font:400 18px "Dela Gothic One",sans-serif;transform:rotate(-4deg);animation:stampin .35s ease-out}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sum{display:none;flex-direction:column;gap:12px}
+.sum.on{display:flex;animation:fadein .4s ease-out}
+.verdict{display:flex;align-items:center;gap:12px;padding:0 4px;font:400 clamp(24px,7.5vw,32px)/1.2 "Dela Gothic One",sans-serif}
+.verdict small{display:block;font:700 15px/1.3 "Zen Kaku Gothic New",sans-serif;color:var(--sub)}
+.vstamp{flex:none;display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;border:4px solid var(--shu);color:var(--shu);font-size:24px;transform:rotate(-10deg);animation:stampin .4s ease-out}
+.vstamp.lose{border-color:var(--sub);color:var(--sub)}
+.tip{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-weight:700}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp th{color:var(--sub);font-weight:700}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--sub);font-weight:500}
+.cmp tr.tot td{font:400 22px "Dela Gothic One",sans-serif;color:var(--ink);border-bottom:0}
+.cmp td.win{color:var(--shu)}
+.cmp tr.row-in{animation:fadein .35s ease-out both}
+.figlab{font-size:14px;color:var(--sub);margin-bottom:8px;font-weight:700}
+.fig{position:relative;height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px "Zen Kaku Gothic New",sans-serif;fill:var(--sub);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+/* final */
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+.stats b{display:block;font:400 30px/1.2 "Dela Gothic One",sans-serif}
+.stats span{font-size:14px;color:var(--sub);font-weight:700}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,14,8,.72);display:none;z-index:90;overflow:auto;padding:20px 14px}
+.modal.on{display:block}
+.modal .panel{max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.lg{position:relative;display:block;width:112px;--cw:100px}
+.lg .say{position:static}
+/* 友だち対戦（v1.7）：タイトルの2つのボタン・URLで開いた人の「勝負する」・待つ画面・「友だちが回答！」 */
+[hidden]{display:none!important}
+#vTitle.join .cpuOnly{display:none}
+#vTitle:not(.join) .joinOnly{display:none}
+#vRoom{--cw:min(22vw,110px,calc((100dvh - 470px)/1.46));min-height:calc(100dvh - 28px)}
+#vRoom #tRoom{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+.roomt{text-align:center;display:flex;flex-direction:column;gap:4px;padding:0 6px}
+.roomt .big{font:400 22px/1.3 "Dela Gothic One",sans-serif}
+.roomsh{display:flex;flex-direction:column;gap:8px}
+.url{font:700 14px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;text-align:center;background:var(--panel);border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;user-select:all;-webkit-user-select:all}
+.opban{display:none;position:fixed;left:50%;top:40%;z-index:70;pointer-events:none;white-space:nowrap;font:400 clamp(28px,9vw,38px)/1 "Dela Gothic One",sans-serif;color:var(--shu);background:rgba(251,246,234,.96);border:4px solid var(--shu);border-radius:14px;padding:12px 20px;box-shadow:0 10px 28px rgba(40,20,5,.35);transform:translate(-50%,-50%) rotate(-6deg)}
+.opban.on{display:block;animation:ban 1.8s ease-out both}
+@keyframes ban{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}12%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:0}}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));z-index:95;transform:translateX(-50%);max-width:min(92vw,460px);width:max-content;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:10px 16px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="view on" id="vTitle">
+  <div class="ttl">
+    <h1><span class="nm">3枚ならべ<span class="ver" id="ver"></span></span></h1>
+    <p class="lead">手元の3枚を式のポケットにはめて、答えを大きくした方の勝ち。早く出すほど倍率が高い。</p>
+  </div>
+  <div class="table" id="tDemo"></div>
+  <p class="lab cpuOnly">CPUの強さ</p>
+  <div class="seg cpuOnly" id="lvSeg"><button data-lv="0">弱い</button><button data-lv="1">ふつう</button><button data-lv="2">強い</button></div>
+  <div class="row2 cpuOnly"><button class="btn" id="startBtn">CPUと勝負</button><button class="btn" id="friendBtn">友だちと勝負</button></div>
+  <p class="lab joinOnly">友だちからのお誘い</p>
+  <button class="btn joinOnly" id="joinBtn">勝負する（5問）</button>
+  <button class="btn sub" id="howBtn">遊び方を見る（答え合わせの見本）</button>
+  <div class="row2"><button class="btn sub" id="listBtn">素質の一覧</button><button class="btn sub" id="sndBtn" aria-pressed="true">音：オン</button></div>
+</section>
+
+<section class="view" id="vHow">
+  <div class="rhead"><span class="who">遊び方</span><button class="quit" id="howBack">タイトルへ</button></div>
+  <p class="lead" style="padding:0 4px">手元の3枚を、式のポケットにはめる。札は1番から順に働いて数を変え、そのあと式を計算。答えが大きいほど勝ち。</p>
+  <div class="table" id="tHow"></div>
+  <div class="row3"><button class="btn sub" id="howAgain">もう一度</button><button class="btn sub" id="howRules">決まり</button><button class="btn" id="howStart">勝負する</button></div>
+</section>
+
+<section class="view" id="vPlay">
+  <div class="top">
+    <span>問題 <b id="qNo">1</b>/5<span class="pips" id="pips"></span></span>
+    <span class="chip" id="opChip">CPU 準備中</span>
+  </div>
+  <div class="top" style="font-size:14px"><span>合計　あなた <b id="totMe">0.0</b>・<span id="opLab">CPU</span> <b id="totOp">0.0</b></span><button class="quit" id="quitBtn">やめる</button></div>
+  <div class="clock"><span class="mult" id="mult">×1.00</span><div class="bar"><i id="barI"></i></div><span class="sec" id="sec">0秒</span></div>
+  <div class="table" id="tPlay"></div>
+  <p class="hint" id="hint"></p>
+  <div class="trayw" id="trayw"><p class="trayl">手元の札</p><div class="tray" id="tray"></div></div>
+  <div class="wait" id="wait"></div>
+  <div class="act2" id="actRow"><button class="btn" id="ansBtn" disabled>回答する</button><button class="qbtn" id="helpBtn" aria-label="素質の一覧">？</button></div>
+</section>
+
+<section class="view" id="vCheck">
+  <div class="top"><span>問題 <b id="cNo">1</b>/5 の答え合わせ<span class="pips" id="cPips"></span></span><button class="quit" id="cQuit" hidden>やめる</button></div>
+  <div class="table duo" id="tCheck">
+    <div class="labels" id="cLabels"><span>1番</span><i></i><span>2番</span><i></i><span>3番</span></div>
+    <div class="side" id="sTop"><div class="who2"><b class="nm"></b><small class="tm"></small></div><div class="row"></div><div class="res fx"></div></div>
+    <div class="sep"></div>
+    <div class="side bot" id="sBot"><div class="who2"><b class="nm"></b><small class="tm"></small></div><div class="row"></div><div class="res fx"></div></div>
+  </div>
+  <div class="ctl" id="ctl"><button class="btn sub" id="ffBtn" aria-pressed="false">早送り</button><button class="btn sub" id="skipBtn">とばす</button></div>
+  <div class="sum" id="sum">
+    <div class="tip" id="tip"></div>
+    <div class="row3"><button class="btn sub" id="againView">もう一度</button><button class="btn sub" id="chartBtn">グラフ</button><button class="btn" id="nextBtn">次の問題へ</button></div>
+  </div>
+</section>
+
+<section class="view" id="vFinal">
+  <h2 style="padding:0 4px">勝負の結果</h2>
+  <div class="verdict" id="fVerdict"></div>
+  <table class="cmp"><thead><tr><th></th><th>あなた</th><th id="fOpTh">CPU</th></tr></thead><tbody id="fBody"></tbody></table>
+  <div class="stats" id="fStats"></div>
+  <button class="btn" id="againBtn">もう一回（同じ強さ）</button>
+  <button class="btn sub" id="titleBtn">タイトルへ</button>
+</section>
+
+<section class="view" id="vRoom">
+  <div class="rhead"><span class="who">友だちと勝負</span><button class="quit" id="roomQuit">やめる</button></div>
+  <div class="table" id="tRoom"><div class="row" id="roomRow"></div></div>
+  <div class="roomt"><p class="big" id="roomMsg"></p><p class="lead" id="roomSub"></p></div>
+  <div class="roomsh" id="roomShare"><p class="url" id="roomUrl"></p><div class="row2"><button class="btn" id="shareBtn">URLを送る</button><button class="btn sub" id="copyBtn">コピー</button></div></div>
+  <button class="btn sub" id="roomBack" hidden>タイトルへ</button>
+</section>
+</div>
+<div class="opban" id="opBan" aria-live="assertive">友だちが回答！</div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="mList"><div class="panel">
+  <h2>素質の一覧</h2>
+  <div class="legend" id="abList"></div>
+  <p class="lead" id="mListNote">勝負の途中でも、時間は止まりません。</p>
+  <button class="btn" id="mListClose">閉じる</button>
+</div></div>
+<div class="modal" id="mRules"><div class="panel">
+  <h2>決まり</h2>
+  <div class="legend small">
+    <b>札</b><span>左上が数。下の言葉が素質。何も書いていない札は、素質がないかわりに数が大きい。</span>
+    <span class="lg"><span class="say seat"><b>1番なら</b><span>この札×3</span></span></span><span>「〇番なら」：その場所に置いたときだけ働く</span>
+    <span class="lg"><span class="say near"><span>右の札+3</span></span></span><span>「右の札」「左の札」：どこに置いても、となりの札に働く</span>
+    <b>順番</b><span>1番の札から順に素質が働く（前の結果に重なる）→ 式を計算 → 時間の倍率をかける</span>
+    <b>式</b><span>かけ算が先。かっこがあれば、かっこの中が先。</span>
+    <b>点</b><span>答え ÷ 最善の答え × 倍率 × 100。答え合わせまで見えない。</span>
+    <b>倍率</b><span>×1.00 から10秒で0.05ずつ下がる。50秒で×0.75になり、自動で回答。</span>
+  </div>
+  <button class="btn" id="mRulesClose">閉じる</button>
+</div></div>
+<div class="modal" id="mChart"><div class="panel">
+  <h2>出しどきグラフ</h2>
+  <p class="lead">その時に出していたら、何点だったか</p>
+  <div class="fig"><svg id="chart"></svg></div>
+  <button class="btn" id="mChartClose">閉じる</button>
+</div></div>
+<div class="modal" id="mQuit"><div class="panel">
+  <h2>勝負をやめますか？</h2>
+  <p class="lead">ここまでの点は残りません。</p>
+  <div class="row2"><button class="btn sub" id="quitNo">続ける</button><button class="btn" id="quitYes">やめる</button></div>
+</div></div>
+
+<div class="modal" id="mMsg"><div class="panel">
+  <h2 id="mMsgT">友だちがやめました</h2>
+  <button class="btn" id="mMsgOk">タイトルへ</button>
+</div></div>
+
+<script src="sound.js"></script>
+<script src="rules.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
