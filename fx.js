@@ -95,7 +95,23 @@ function orbit(bd,cell,r,delay,dur){ const c=card(bd,cell); if(!c||!r) return fa
   ns.forEach((e,i)=>{ const pts=[]; for(let t=0;t<=r;t++){ const a=P[(i-r+t+4)%4]; if(t){ const b=P[(i-r+t-1+4)%4]; pts.push([0.7071*(a[0]+b[0]),0.7071*(a[1]+b[1])]); } pts.push(a); }
     e.animate(pts.map(([x,y])=>({transform:`translate(${(x-P[i][0]).toFixed(1)}px,${(y-P[i][1]).toFixed(1)}px)`})),{duration:dur,delay,easing:"cubic-bezier(.5,0,.25,1)",fill:"backwards"}); });
   return true; }
-window.FX={ css:style, bumpN, run(ev,render,done,pre0){
+// 結界・罠の印（盤の画面 online.js と、演出で同じものを使う）
+//   結界＝光の壁（六角の網目のバリア）：そこには置けない。罠＝開いたトラバサミ：置けるが、踏むと数字が下がる。字は札の名前で分かるので、印には書かない
+const TEETH=(cx,cy,rx,ry,k,len)=>{ let d=""; for(let j=0;j<k;j++){ const a=j/k*Math.PI*2, a1=a-Math.PI/k*0.55, a2=a+Math.PI/k*0.55, p=(t,r)=>[(cx+Math.cos(t)*rx*r).toFixed(1),(cy+Math.sin(t)*ry*r).toFixed(1)];
+  const [x1,y1]=p(a1,1),[x2,y2]=p(a2,1),[x3,y3]=p(a,1-len); d+=`M${x1} ${y1}L${x3} ${y3}L${x2} ${y2}Z`; } return d; };
+const TRAP_OPEN=`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="43" rx="30" ry="10" fill="#00000059"/>
+<path d="M9 38C4 38 1 35 1 31M55 38c5 0 8-3 8-7" fill="none" stroke="#15171d" stroke-width="6" stroke-linecap="round"/><path d="M9 38C4 38 1 35 1 31M55 38c5 0 8-3 8-7" fill="none" stroke="#c3cbd9" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="32" cy="37" rx="24" ry="13" fill="#2a2e38" stroke="#15171d" stroke-width="8"/><ellipse cx="32" cy="37" rx="24" ry="13" fill="none" stroke="#d3dae6" stroke-width="4.5"/>
+<path d="${TEETH(32,37,22,11.4,10,0.5)}" fill="#ffffff" stroke="#15171d" stroke-width="1.3" stroke-linejoin="round"/>
+<ellipse cx="32" cy="38" rx="8" ry="4" fill="#d23a2e" stroke="#15171d" stroke-width="1.6"/><ellipse cx="30.5" cy="37" rx="3.2" ry="1.3" fill="#ffb0a3" opacity=".85"/>
+<path d="M50 47c3 2 4 5 2 8M47 55c-2 2-2 5 1 7" fill="none" stroke="#15171d" stroke-width="4" stroke-linecap="round"/><path d="M50 47c3 2 4 5 2 8M47 55c-2 2-2 5 1 7" fill="none" stroke="#a9b2c4" stroke-width="2" stroke-linecap="round"/></svg>`;
+const JAW=(up)=>{ const y=32, ys=up?-1:1; let t=""; for(let x=9;x<=55;x+=6.6){ const o=up?0:3.3, xx=x+o; if(xx>56) break; t+=`M${(xx-2.6).toFixed(1)} ${y}L${xx.toFixed(1)} ${y-ys*7}L${(xx+2.6).toFixed(1)} ${y}Z`; }
+  return `<g class="jaw ${up?"up":"dn"}"><path d="M4 ${y}Q32 ${y+ys*30} 60 ${y}" fill="none" stroke="#15171d" stroke-width="8" stroke-linecap="round"/><path d="M4 ${y}Q32 ${y+ys*30} 60 ${y}" fill="none" stroke="#d3dae6" stroke-width="4.5" stroke-linecap="round"/><path d="${t}" fill="#e9edf5" stroke="#15171d" stroke-width="1"/></g>`; };
+const TRAP_SHUT=`<svg viewBox="0 0 64 64" aria-hidden="true">${JAW(true)}${JAW(false)}</svg>`;
+function mark(kind,pick){ const e=document.createElement("div"); e.className=(kind==="trap"?"trapm":"barm")+(pick?" pick":""); if(kind==="trap") e.innerHTML=TRAP_OPEN; return e; }
+// 罠が働いた：踏んだ札の上で、トラバサミが閉じる（赤く光って、揺れる）
+function snapTrap(bd,i){ const ce=bd.querySelectorAll(".cell")[i]; if(!ce) return; const e=document.createElement("div"); e.className="fxtrap"; e.innerHTML=TRAP_SHUT; ce.appendChild(e); const c=card(bd,i); if(c) c.classList.add("fxtrapd"); }
+window.FX={ css:style, bumpN, mark, run(ev,render,done,pre0){
   style();
   const beats=[];
   const put=ev.find(e=>e.t==="put");
@@ -119,6 +135,9 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
       if(k===ti&&orbit(bd,put.cell,tr,tD,tT)){ setTimeout(()=>{ QS("up"); lab(bd,put.cell,bonusText([sh])); },tD); return; }
       QS("up"); lab(bd,put.cell,bonusText([sh])); if(sh[0]!=="turn") bump(bd,put.cell,1); }}); });
     if(wn.length) beats.push({snap:put.snap,wait:750,go(bd){ QS("up"); const c=card(bd,put.cell); if(c) c.classList.add("fxglow"); wn.forEach(t=>{ const e=card(bd,t); if(e) e.classList.add("fxpop"); }); }}); }   // 数字の↑と「守護」の字は、wardDiff が出す
+  // 罠：置いた札が、相手の罠のマスだった（置く瞬間のスキルのあと、威圧・封印の前）。「罠」の字は罠の札の上、トラバサミは踏んだ札の上
+  const tp=ev.find(e=>e.t==="trap");
+  if(tp) beats.push({snap:tp.snap,wait:1150,go(bd){ QS("down"); const s=card(bd,tp.from); if(s) s.classList.add("fxglow"); lab(bd,tp.from,QN("trap")); snapTrap(bd,tp.cell); setTimeout(()=>bump(bd,tp.cell,-1),420); }});   // 数字が下がるのは、トラバサミが閉じて消えかけてから（数字が隠れないように）
   // 置いたときのスキル（励まし・威圧・封印）
   const on=ev.filter(e=>e.lv===1&&(e.t==="buff"||e.t==="debuff"||e.t==="seal"));
   [...new Set(on.map(e=>e.q))].forEach(qk=>{ const g=on.filter(e=>e.q===qk);
@@ -182,7 +201,10 @@ window.FX={ css:style, bumpN, run(ev,render,done,pre0){
   if(bk.length) beats.push({snap:bk[bk.length-1].snap,wait:700,go(bd){ QS("flip"); bk.forEach(e=>{ const c=card(bd,e.cell); if(c) c.classList.add("fin"); lab(bd,e.cell,QN("revive")); bump(bd,e.cell,1); }); }});
   // 結界：手がぜんぶ終わったら、結界の札が光って、選んだマスに結界の印が出る（相手は次の1手だけ、そこに置けない）
   const br=ev.find(e=>e.t==="barrier");
-  if(br) beats.push({snap:br.snap,wait:900,go(bd){ QS(); const c=card(bd,br.from); if(c) c.classList.add("fxglow","fxpop"); lab(bd,br.from,QN("barrier")); const ce=bd.querySelectorAll(".cell")[br.cell]; if(ce){ const m=document.createElement("div"); m.className="barm"; m.textContent=QN("barrier"); ce.appendChild(m); } }});
+  if(br) beats.push({snap:br.snap,wait:900,go(bd){ QS(); const c=card(bd,br.from); if(c) c.classList.add("fxglow","fxpop"); lab(bd,br.from,QN("barrier")); const ce=bd.querySelectorAll(".cell")[br.cell]; if(ce) ce.appendChild(mark("barrier")); }});
+  // 罠を張った：罠の札が光る。罠のマスの印は、張った人と観ている人にだけ出す（相手には「罠」の字だけ。どこかは分からない）
+  const ts=ev.find(e=>e.t==="trapset");
+  if(ts){ const vis=window.FX_ME===-1||window.FX_ME===ts.side; beats.push({snap:ts.snap,wait:vis?900:700,go(bd){ QS(); const c=card(bd,ts.from); if(c) c.classList.add("fxglow","fxpop"); lab(bd,ts.from,QN("trap")); if(vis){ const ce=bd.querySelectorAll(".cell")[ts.cell]; if(ce) ce.appendChild(mark("trap")); } }}); }
   let i=0, bd=null, last=pre0;
   const mine=put&&window.FX_ME!==undefined&&put.side===window.FX_ME?put.cell:-1;
   const next=()=>{ if(i>=beats.length){ done(); return; } const b=beats[i++];

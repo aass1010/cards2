@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="1.6";
+const APP_VER="1.7";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -87,6 +87,7 @@ function whyDim(k,st){
   if(k==="turn") return "置いたときに向きが決まった。この先は働かない";
   if(k==="pinch") return "はさめる列が残っていない。この先は働かない";
   if(k==="barrier") return "結界は1手だけ。この先は働かない";
+  if(k==="trap") return "罠は1手だけ。この先は働かない";
   if(ONPUT.includes(k)) return "置いたときに働いた（上がった数字はそのまま）。この先は働かない";
   return "この先は働かない";
 }
@@ -203,8 +204,8 @@ const SAVE="fudaOnline2"+(window.FUDA_NS||""), skey=(room,host)=>SAVE+":"+room+"
 function keep(){ lbSync(); try{ if(R&&(R.cpu||R.spec)) return; if(!R){ const k=localStorage.getItem(SAVE+"last"); if(k) localStorage.removeItem(k); localStorage.removeItem(SAVE+"last"); return; }
   const k=skey(R.room,R.host); localStorage.setItem(SAVE+"last",k);
   localStorage.setItem(k,JSON.stringify({room:R.room,host:R.host,side:R.side,peer:R.peer,game:R.game,seed:R.seed,first:R.first,again:R.again,opNm:R.opNm,opId:R.opId||null,opDev:R.opDev||null,
-    m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over,rate:M.rate||null}:null,t:Date.now()})); }catch(_){} }
-function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000) return null; return d; }catch(_){ return null; } }
+    v:APP_VER,m:M?{game:M.game,mine:M.mine,redrawn:M.redrawn,opRedrawn:M.opRedrawn,pkOut:M.pkOut,pkIn:M.pkIn,peekOn:M.peekOn,meReady:M.meReady,opReady:M.opReady,opStars:M.opStars,jk:M.jk,log:M.log||[],over:M.over,rate:M.rate||null}:null,t:Date.now()})); }catch(_){} }
+function restore(key){ try{ const d=JSON.parse(localStorage.getItem(key||localStorage.getItem(SAVE+"last"))); if(!d||Date.now()-d.t>40*60*1000||d.v!==APP_VER) return null; return d; }catch(_){ return null; } }
 
 // 札を持ってマスの上に重ねたら、そこに置いたときの数字を、持っている札の上に見せる（角取り・群れ・逆境などで変わる数字）
 function clearPvn(){ document.querySelectorAll(".pvn").forEach(e=>e.remove()); document.querySelectorAll(".n.pushed").forEach(e=>{ e.classList.remove("pushed"); e.style.transform=""; }); }
@@ -244,11 +245,11 @@ function newRoom(room,host,saved,inv,first){   // first：リンクで誘った�
   if(saved){ Object.assign(R,{peer:saved.peer,game:saved.game,seed:saved.seed,first:saved.first,again:saved.again||[false,false],opNm:saved.opNm||null,opId:okId(saved.opId)?saved.opId:null,opDev:okId(saved.opDev)?saved.opDev:null}); }
   R.opSeen=saved&&Date.now()-saved.t>60000?Date.now()-OP_GONE+20000:Date.now();   // 相手を最後に見た時刻。しばらく閉じていた部屋に戻ったときは、20秒だけ待って相手がいるか確かめる
   NET=connect(room,onMsg); wOpen(room); lbOpen();   // 観戦の通り道・ロビー（「友だちを待っている」「対戦中」と知らせる）
-  post("hi",{nm:MY_NM});
+  post("hi",{nm:MY_NM,v:APP_VER});
   history.replaceState(null,"",location.pathname+"?"+(host?"h=":"r=")+room+(LOCAL?"&local=1":""));   // 読み直しても、同じ部屋の同じ側に戻れるように
   if(saved&&saved.m) resume(saved.m); else if(host){ if(!first) waitRoom(); } else joining();
   keep();
-  clearInterval(R.ping); let pn=0; R.ping=setInterval(()=>{ if(R.peer) return; pn++; if(pn<=3||pn%6===0) post("hi",{nm:MY_NM}); },10000);   // 相手が来るまで、ときどき呼ぶ：はじめの30秒は10秒ごと、そのあとは1分ごと（通り道の1日の回数の上限を、待っているだけで使い切らないように）
+  clearInterval(R.ping); let pn=0; R.ping=setInterval(()=>{ if(R.peer) return; pn++; if(pn<=3||pn%6===0) post("hi",{nm:MY_NM,v:APP_VER}); },10000);   // 相手が来るまで、ときどき呼ぶ：はじめの30秒は10秒ごと、そのあとは1分ごと（通り道の1日の回数の上限を、待っているだけで使い切らないように）
   if(first) onMsg(first);   // 来た友だちの「来たよ」を、この部屋の知らせとして受ける（いつもと同じ流れで始まる）
 }
 function code6(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<6;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
@@ -262,6 +263,9 @@ function onMsg(m){
   // 相手は、最初につながった1台だけ（同じリンクを3人目が開いても、勝負に混ざらない）。3人目には「もう2人そろっている」と知らせる
   if(okId(m.id)){ if(!R.opDev){ R.opDev=m.id; keep(); vsFetch(); } else if(m.id!==R.opDev){ if(m.t==="hi") post("full",{to:m.id}); return; } }
   if(m.t==="full"){ if(m.to===MY_ID){ const r0=R; toast("この卓は、もう2人そろっています",2600); setTimeout(()=>{ if(R===r0) home(); },1800); } return; }
+  // 版がちがう相手とは始めない（札やスキルがちがうと、配る札も勝負の結果も、2人で食いちがう）
+  if((m.t==="hi"||m.t==="start")&&m.v!==APP_VER){ verBad(m); return; }
+  if(R.verShown&&(m.t==="hi"||m.t==="start")){ R.verShown=false; document.querySelectorAll(".lbv.verv").forEach(v=>v.remove()); }   // 相手が読み直して、同じ版になった
   R.opSeen=Math.max(R.opSeen||0,Math.min(m._t||Date.now(),Date.now()));   // 相手から知らせが届いた＝いる
   if((m.t==="hi"||m.t==="start")&&ANIMALS.includes(m.nm)&&R.opNm!==m.nm){ R.opNm=m.nm; keep(); }   // 相手の動物の名前
   // リンクで誘った人が、CPUとの勝負などをしていたとき（入る側だけ。to：この画面あて）
@@ -271,7 +275,7 @@ function onMsg(m){
     else if(/^[A-Z0-9]{6}$/.test(m.room||"")) newRoom(m.room,false,null,ANIMALS.includes(m.nm)?m.nm:null);   // 「勝負する」：新しい部屋で始める（CPUとの勝負から来る人を、そこで待つ）
     return; }
   if(m.t==="close"&&!R.host&&!M){ lobby(); toast("このお誘いは、もう終わっています",2200); return; }   // 誘った人が取り消した・30分たった
-  if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi",{nm:MY_NM}); lbHere(); if(R.host) setTimeout(()=>startGame(),300); } return; }
+  if(m.t==="hi"){ if(!R.peer){ R.peer=true; post("hi",{nm:MY_NM,v:APP_VER}); lbHere(); if(R.host) setTimeout(()=>startGame(),300); } return; }
   if(m.t==="start"&&!R.host){ if(!R.peer){ R.peer=true; lbHere(); } if(M&&m.game<=M.game) return; beginDeal(m.seed,m.first,m.game); return; }   // もう配った勝負の知らせ（読み直しで、また届いたもの）は無視
   if(m.t==="redraw"&&M&&m.game===M.game){ opRedraw(); return; }
   if(m.t==="pk"&&M&&m.game===M.game&&Array.isArray(m.c)){ const u=new Set(), c=m.c.filter(x=>Array.isArray(x)&&x[0]>=0&&x[0]<5&&CARDS[x[1]]&&!u.has(x[0])&&u.add(x[0])).slice(0,5); if(c.length&&!M.pkIn){ M.pkIn=c; keep(); pkReveal(); } return; }
@@ -285,10 +289,23 @@ function onMsg(m){
   if(m.t==="stamp"){ if(M&&M.G&&m.game===M.game&&STAMPS[m.s]&&Math.abs(Date.now()-(m.at||0))<20000) showStamp("op",m.s); return; }   // 読み直しで届く古いスタンプは出さない
   if(m.t==="bye"){ R.peer=false; toast(opName()+"が卓を離れた"); setTimeout(()=>home(),1400); }
 }
+// 版がちがう：v1.7より前の相手は版を知らないので、こちらから卓を離れてもらう（相手の画面はホームに戻る）。v1.7からの相手は、古いほうが「読み直す」
+const verNum=v=>parseFloat(v)||0;
+function verBad(m){
+  if(R.verShown) return; R.verShown=true; const newer=m.v&&verNum(m.v)>verNum(APP_VER);
+  if(!m.v) post("bye");
+  document.querySelectorAll(".lbv.verv").forEach(v=>v.remove());
+  const v=el("div","veil lbv verv"), box=el("div","lbbox");
+  if(newer){ box.appendChild(el("div","lbt","新しい版が出ています")); box.appendChild(el("div","st","読み直すと、遊べます")); }
+  else { box.appendChild(el("div","lbt",`${opSan()}の札の卓が<br>前の版みたい`)); box.appendChild(el("div","st",m.v?`${opSan()}に、ページを読み直してもらってね`:`${opSan()}に、ページを読み直してもらって<br>もう一度誘ってね`)); }
+  const b=el("button","btn gold",newer?"読み直す":"ホームへ"); b.style.cssText+="width:150px"; b.onclick=()=>{ SND.se("tap"); v.remove(); if(newer) reloadFresh(); else home(); };
+  box.appendChild(b); v.appendChild(box); document.body.appendChild(v);
+}
+function reloadFresh(){ const q=location.search.replace(/[?&]fv=\d+/g,"").replace(/^&/,"?"); location.replace(location.pathname+(q?q+"&":"?")+"fv="+Date.now()); }   // 前に読んだページを使わずに、新しく読む
 function startGame(){ // 部屋を作った人が、そろえた乱数の種と先攻を決めて知らせる
   R.game++; R.again=[false,false];
   const seed=Math.floor(Math.random()*2**31), first=Math.random()<0.5?0:1;
-  post("start",{seed,first,game:R.game,nm:MY_NM}); beginDeal(seed,first,R.game);
+  post("start",{seed,first,game:R.game,nm:MY_NM,v:APP_VER}); beginDeal(seed,first,R.game);
 }
 
 // ---------- 名前を暗くする決まり（修正版） ----------
@@ -309,6 +326,7 @@ function spent(c,cell,G){
     // 鉄壁は暗くしない：盾の辺が盤の外を向いていても、斜め撃（相手の一番小さい数字の辺と比べる）は防ぐので、まだ出番がある
     ||(k==="pinch"&&!pinchOpen(cell,B))
     ||(k==="barrier"&&!(G.bar&&G.bar.f===cell))   // 結界：相手が置けない1手のあいだだけ明るい
+    ||(k==="trap"&&!(G.trap&&G.trap.f===cell))   // 罠：相手の次の1手のあいだだけ明るい（相手にも「どこかに罠がある」ことだけは分かる）
     ||(k==="guard"&&!c.g)||(k==="spite"&&!c.sp)||(k==="revive"&&!c.rv&&c.rb===undefined)||k==="peek");   // 覗き見：盤に出たら役目は終わり（見えた札は、そのまま見える）
 }
 // 盤の挟撃：この札を端にした、たて・よこの列で、向こうの端がまだ空いているか（そこに味方を置けば、はさめる）。まん中の札は端になれないので、いつも false
@@ -325,6 +343,7 @@ function handDim(cid,G,me){
   if(q.includes("edge")&&[1,3,5,7].every(i=>G.b[i])) d.push("edge");
   if(q.includes("pinch")&&!G.b[4]&&G.b.every((x,i)=>i===4||x)) d.push("pinch");
   if(q.includes("barrier")&&9-next-1<2) d.push("barrier");   // 結界：自分の最後の1枚（置いたあとの空きが1マス以下）では、選べるマスがない
+  if(q.includes("trap")&&9-next-1<2) d.push("trap");   // 罠：結界と同じ
   return d;
 }
 // ---------- 画面：入口 ----------
@@ -421,7 +440,7 @@ function home(){
 }
 // リンクで誘う：部屋を作って、すぐにLINEなどの送り先を開く（押した手のまま開かないと、スマホが止めるため）
 // 友だちに送るリンク。openExternalBrowser=1：LINEの中で押しても、LINEの中の画面ではなく、Safariなど外のブラウザで開く（LINEの決まり）。LINEの中の画面はSafariと記録が別なので、名前と戦績が別の人になってしまうため
-function roomUrl(room){ return location.origin+location.pathname+"?r="+room+(LOCAL?"&local=1":"")+"&openExternalBrowser=1"; }
+function roomUrl(room){ return location.origin+location.pathname+"?r="+room+"&v="+APP_VER+(LOCAL?"&local=1":"")+"&openExternalBrowser=1"; }
 function shareLink(room,cancel){   // cancel：送らなかった（共有の画面を、何も選ばずに閉じた）
   const url=roomUrl(room), text="札の卓で勝負しよう！リンクを開くと、すぐ始まるよ";
   try{ if(navigator.share){ let away=false; const vis=()=>{ if(document.hidden) away=true; }; document.addEventListener("visibilitychange",vis);   // LINEなどへ移った＝送った（スマホによっては、送ったあとも「やめた」と返るため）
@@ -444,8 +463,8 @@ function invOpen(room,t0){
   invEnd();
   const g=INV={room,t0:t0||Date.now(),ask:null,cand:null,done:new Set()};   // ask：「来た！」を出している友だち／cand：来たばかりの友だち（少しだけ様子を見る）／done：もう答えた友だち（画面の番号）
   g.net=connect(room,invMsg);   // 部屋の通り道に、誘った側としてつなぐ（少し前の知らせも受け取る：ほかのアプリにいた間に、友だちが来ていたら）
-  invSend(g,"hi",{nm:MY_NM});
-  let pn=0; g.ping=setInterval(()=>{ if(INV!==g) return; if(Date.now()-g.t0>LINK_LIFE){ invEnd(true); return; } pn++; if(pn<=3||pn%6===0) invSend(g,"hi",{nm:MY_NM}); },10000);   // 「いるよ」：はじめの30秒は10秒ごと、そのあとは1分ごと（今までの待つ画面と同じ）
+  invSend(g,"hi",{nm:MY_NM,v:APP_VER});   // 版も付ける（入る側は、版がちがう「来たよ」では始めない）
+  let pn=0; g.ping=setInterval(()=>{ if(INV!==g) return; if(Date.now()-g.t0>LINK_LIFE){ invEnd(true); return; } pn++; if(pn<=3||pn%6===0) invSend(g,"hi",{nm:MY_NM,v:APP_VER}); },10000);   // 「いるよ」：はじめの30秒は10秒ごと、そのあとは1分ごと（今までの待つ画面と同じ）
   invSave(); invDraw();
 }
 function invStop(){ const g=INV; if(!g) return null; INV=null; clearInterval(g.ping); clearTimeout(g.askT); clearTimeout(g.candT); document.querySelectorAll(".lbv.lkask").forEach(v=>v.remove()); invSave(); invDraw(); return g; }
@@ -877,7 +896,7 @@ function wCntDraw(){ const n=wCount(); let e=document.querySelector(".opbar .wcn
   if(!o) return; if(!n){ if(e) e.remove(); return; } if(!e){ e=el("span","wcnt"); o.appendChild(e); } e.textContent=`観戦 ${n}人`; }
 // 対戦する人：今の勝負のようす（自分の手札と、これまでの手）。CPUとの勝負は、CPUの手札も
 function wSnap(){ if(!M||!M.G||!M.jk||!M.jk.done) { if(M) wPost("phase",{g:M.game}); return; }
-  wPost("snap",{g:M.game,seed:R.seed,first:R.first,side:R.side,hand:M.mine,ohand:R.cpu?M.cpuAll:null,log:M.log,nm:MY_NM,onm:R.cpu?"CPU（"+CPU_LV[R.lv]+"）":null}); }
+  wPost("snap",{v:APP_VER,g:M.game,seed:R.seed,first:R.first,side:R.side,hand:M.mine,ohand:R.cpu?M.cpuAll:null,log:M.log,nm:MY_NM,onm:R.cpu?"CPU（"+CPU_LV[R.lv]+"）":null}); }
 function wMsgPlayer(m){
   if(m.t==="watch"||m.t==="still"){ const fresh=!WATCH[m.u]||Date.now()-WATCH[m.u]>W_LIVE; WATCH[m.u]=Date.now(); wCntDraw(); if(m.t==="watch"||fresh) wSnap(); return; }
   if(m.t==="unwatch"){ delete WATCH[m.u]; wCntDraw(); return; }
@@ -895,7 +914,7 @@ function specWait(t){ const s=screen("spec"); const box=el("div","lobby"); box.a
   const bk=el("button","btn","やめる"); bk.style.cssText+="width:230px"; bk.onclick=home; box.appendChild(bk); s.appendChild(box); }
 function wMsgSpec(m){
   if(!R||!R.spec||!S) return;
-  if(m.t==="snap"){ if(m.g<S.game) return;
+  if(m.t==="snap"){ if(m.v!==APP_VER){ if(!M) specWait(verNum(m.v)>verNum(APP_VER)?"新しい版が出ています。読み直すと観られます":"前の版の札の卓なので、観られません"); return; } if(m.g<S.game) return;
     if(m.g>S.game){ S.game=m.g; S.hands=[null,null]; S.nm=["",""]; S.log=[]; M=null; S.cheer=0; }
     S.seed=m.seed; S.first=m.first; const sd=m.side===1?1:0;
     if(Array.isArray(m.hand)&&m.hand.length===5&&m.hand.every(c=>CARDS[c])) S.hands[sd]=m.hand.slice();
@@ -1257,12 +1276,13 @@ function drawMatch(fx,bo){ // bo：演出の途中の盤（無ければ今の盤
     const c=G.b[i];
     if(c){ const full=CARDS[c.cid].q||[]; const e=cardEl(c.cid,c.o===me?"me":"op",D.cw-4,D.ch-4,{n:c.n.map(v=>v+wb(G,i,c.o)),shield:c.g,q:full,sealed:full.length&&!c.q.length,w:c.w,dim:spent(c,i,G),wait:waiting(c)}); if(fx&&fx[i]) e.classList.add(fx[i]); e.onclick=()=>{ if(!EAT) detail(c.cid,e._st); }; ce.appendChild(e); }
     else if(!bo&&M.pend&&M.pend.cell===i){ const p=M.pend, w=wb(M.G,i,me), e=cardEl(p.cid,"me",D.cw-4,D.ch-4,{n:eff(p.cid,i,M.G,me,false,[]).map(v=>v+w)}); e.classList.add("pend"); e.appendChild(el("div","pendx","✕")); e.onclick=()=>{ if(M.pend!==p) return; M.pend=null; SND.se("tap"); drawMatch(); }; ce.appendChild(e); }   // 結界のマスを選んでいる間：置こうとした札（さわると置き直し）
-    else if(!bo&&M.pend&&M.pend.cs.includes(i)){ const p=M.pend; ce.classList.add("barc"); ce.appendChild(el("div","barm pick",QK.barrier.nm)); ce.onclick=()=>{ if(M.pend!==p) return; myPlay(p.hi,p.cell,i); }; }   // 選べるマス
-    else if(!bo&&G.bar&&G.bar.c===i) ce.appendChild(el("div","barm",QK.barrier.nm));   // 結界：相手が次の1手だけ置けないマス（中に印があるので、札を重ねても置けない）
+    else if(!bo&&M.pend&&M.pend.cs.includes(i)){ const p=M.pend; ce.classList.add("barc"); ce.appendChild(FX.mark(p.k,true)); ce.onclick=()=>{ if(M.pend!==p) return; myPlay(p.hi,p.cell,i); }; }   // 選べるマス
+    else if(!bo&&G.bar&&G.bar.c===i) ce.appendChild(FX.mark("barrier"));   // 結界：相手が次の1手だけ置けないマス（中に印があるので、札を重ねても置けない）
+    else if(!bo&&G.trap&&G.trap.c===i&&(R.spec||G.trap.s!==me)) ce.appendChild(FX.mark("trap"));   // 罠：張った人と観ている人にだけ見える（相手には見せない）
     bd.appendChild(ce);
   }
   s.appendChild(bd);
-  const tt=R.spec?specTurn(G):M.turn<0?"":!bo&&M.pend?"結界を張るマスを選ぶ":M.turn===me?"あなたの番":"相手の番", tb=el("div","turnbar "+(M.turn===me?"me":"op")+(!tt||(R.spec&&M.over)?" none":""),tt); if(!R.spec&&M.turn!==me&&M.turn>=0) tb.classList.add("dots3"); s.appendChild(tb);   // 番の札：自分は青、相手は赤（観戦の終わりは、色なし）
+  const tt=R.spec?specTurn(G):M.turn<0?"":!bo&&M.pend?(M.pend.k==="trap"?"罠を張るマスを選ぶ":"結界を張るマスを選ぶ"):M.turn===me?"あなたの番":"相手の番", tb=el("div","turnbar "+(M.turn===me?"me":"op")+(!tt||(R.spec&&M.over)?" none":""),tt); if(!R.spec&&M.turn!==me&&M.turn>=0) tb.classList.add("dots3"); s.appendChild(tb);   // 番の札：自分は青、相手は赤（観戦の終わりは、色なし）
   const mr=el("div","row handrow"); mr.style.minHeight="88px";
   const canGo=()=>M&&M.G&&!M.busy&&!M.over&&M.turn===me&&!M.pend;
   if(!bo){ const cur=(G.lost||[0,0])[me]; if(cur>(M.rageSeen||0)&&!M.rageT){ M.rageT=Date.now(); M.rageFrom=M.rageSeen||0; setTimeout(()=>{ if(M){ M.rageSeen=cur; M.rageT=0; } },1200); } }
@@ -1285,15 +1305,16 @@ function animate(ev,done,pre){
   const put=ev.find(e=>e.t==="put"); ANIM=put&&pre?{cell:put.cell,pre}:null;   // 修正版：この手の演出が終わるまで、置いた札の「置いたときのスキル」は明るいまま
   const m0=M; FX.run(ev,b=>{ if(M!==m0||!M) return el("div","board"); drawMatch(null,b); return document.querySelector(".board"); },()=>{ ANIM=null; if(M!==m0||!M) return; drawMatch(); done(); },pre);   // 途中で画面が変わったら（観戦の追いつき直しなど）、演出だけ止める
 }
-// 結界の札を置いた：となりの空きマスから、結界を張るマスを選ぶ（置いたあとの空きが1マスだけのときは、選べない＝そのまま置く）
+// 結界・罠の札を置いた：となりの空きマスから、張るマスを選ぶ（置いたあとの空きが1マスだけのときは、選べない＝そのまま置く）
 function barChoices(cell){ const G=M.G; if(G.b.filter(x=>!x).length-1<2) return []; return adj(cell).map(([t])=>t).filter(t=>!G.b[t]); }
 function place(hi,cell){
   const cid=M.G.h[R.side][hi];
-  if((CARDS[cid].q||[]).includes("barrier")){ const cs=barChoices(cell); if(cs.length){ M.pend={hi,cell,cid,cs}; SND.se("put"); drawMatch(); return; } }
+  const q=CARDS[cid].q||[], k=q.includes("barrier")?"barrier":q.includes("trap")?"trap":null;   // 結界・罠：張るマスを選ぶ（1枚の札が両方を持つことはない）
+  if(k){ const cs=barChoices(cell); if(cs.length){ M.pend={hi,cell,cid,cs,k}; SND.se("put"); drawMatch(); return; } }
   myPlay(hi,cell);
 }
 // 自分の番：置いた札と場所を知らせてから、盤に置く（相手の端末でも、同じ順に同じことが起きる）
-// bar：結界を張るマス（結界の札だけ）
+// bar：結界・罠を張るマス（その札だけ）
 function myPlay(hi,cell,bar){
   const me=R.side, cid=M.G.h[me][hi]; M.pend=null;
   M.busy=true; M.sel=null; post("mv",bar!==undefined?{game:M.game,k:M.k,hi,cid,cell,bar}:{game:M.game,k:M.k,hi,cid,cell});
@@ -1302,12 +1323,17 @@ function myPlay(hi,cell,bar){
 // 相手の手：届いた順ではなく、手の番号の順に置く
 function pump(){
   if(!M||!M.G||M.busy||M.turn!==1-R.side) return;
-  if(R.cpu){ M.busy=true; const g=M.game; setTimeout(()=>{ if(!M||M.game!==g||!R||!R.cpu||M.turn!==1||M.over) return; const [hi,cell]=cpuMove(), cid=M.cpu[hi]; M.cpu=M.cpu.slice(); M.cpu[hi]=null; apply(1,hi,cid,cell); },700); return; }
+  if(R.cpu){ M.busy=true; const g=M.game; setTimeout(()=>{ if(!M||M.game!==g||!R||!R.cpu||M.turn!==1||M.over) return; const [hi,cell]=cpuMove(), cid=M.cpu[hi], tp=cpuTrap(hi,cell); M.cpu=M.cpu.slice(); M.cpu[hi]=null; apply(1,hi,cid,cell,false,tp); },700); return; }
   const m=M.inbox[M.k]; if(!m) return; delete M.inbox[M.k];
   M.busy=true; apply(1-R.side,m.hi,m.cid,m.cell,false,m.bar);
 }
+// CPUの罠：いつも弱い辺の前だと読まれるので、半分はほかのとなりの空きマス（結界は、決まりの選び方のまま）
+function cpuTrap(hi,cell){ const cid=M.cpu[hi]; if(!(CARDS[cid].q||[]).includes("trap")) return undefined;
+  const cs=barChoices(cell); if(!cs.length) return undefined;
+  const g={b:M.G.b,h:[M.G.h[0],M.cpu],lost:M.G.lost}; play(g,1,hi,cell,null,false);   // 先読みと同じ（そろえた乱数を使わない） const weak=g.trap?g.trap.c:cs[0], rest=cs.filter(t=>t!==weak);
+  return rest.length&&Math.random()<0.5?rest[Math.floor(Math.random()*rest.length)]:weak; }
 function apply(side,hi,cid,cell,quiet,bar){
-  bar=typeof bar==="number"?bar:null;   // 結界を張るマス（無ければ null。CPU は決まりの選び方で選ぶ）
+  bar=typeof bar==="number"?bar:null;   // 結界・罠を張るマス（無ければ null。CPU の結界は決まりの選び方で選ぶ）
   M.G.h[side]=M.G.h[side].slice(); M.G.h[side][hi]=cid; M.k++; M.log.push([side,hi,cid,cell,bar]); keep();
   if(!quiet&&wCount()&&(R.cpu||side===R.side)) wPost("wmv",{g:M.game,k:M.log.length-1,e:[side,hi,cid,cell,bar]});   // 観ている人がいれば、置いた手を知らせる
   if(quiet){ play(M.G,side,hi,cell,null,true,bar); return; }
@@ -1407,7 +1433,7 @@ function burst(host,n,cols){ for(let k=0;k<n;k++){ const p=el("i","pt"), a=Math.
 function resume(m){
   M={game:m.game,mine:m.mine,redrawn:m.redrawn,opRedrawn:m.opRedrawn,pkOut:m.pkOut,pkIn:m.pkIn,peekOn:m.peekOn,meReady:m.meReady,opReady:m.opReady,opStars:m.opStars,rate:m.rate||null,jk:m.jk||{done:true},G:null,turn:-1,sel:null,busy:true,inbox:{},k:0,over:false,log:[]};
   // 読み直す前に送った知らせが、電波のせいで相手に届いていないかもしれない。いまの様子を、もう一度だけ知らせる（相手は、同じ知らせが2回来ても無視する）
-  if(!(m.log||[]).length){ if(R.host) post("start",{seed:R.seed,first:R.first,game:R.game,nm:MY_NM}); if(M.meReady) post("ready",{game:M.game,st:handStars(M.mine),id:MY_ID}); }
+  if(!(m.log||[]).length){ if(R.host) post("start",{seed:R.seed,first:R.first,game:R.game,nm:MY_NM,v:APP_VER}); if(M.meReady) post("ready",{game:M.game,st:handStars(M.mine),id:MY_ID}); }
   if(!(M.meReady&&M.opReady)){ drawDeal(); return; }
   const me=R.side, op=1-me, h=[null,null]; h[me]=M.mine.slice(); h[op]=["?","?","?","?","?"];
   M.G={b:Array(9).fill(null),h,lost:[0,0]}; window.RULE_RNG=mulberry(R.seed);

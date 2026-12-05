@@ -127,15 +127,30 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 /* board */
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;margin:0 auto}
 .cell{border-radius:6px;background:#00000040;box-shadow:0 0 0 1px #7a5a3e80 inset;position:relative;display:flex;align-items:center;justify-content:center}
-/* 結界：相手が次の1手だけ置けないマス／結界を張るマスを選んでいるとき */
-.cell .barm{position:absolute;inset:3px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:.12em;color:#ffe9a8;background:repeating-linear-gradient(45deg,#f0c05030 0 6px,#f0c05010 6px 12px);border:2px solid #f0c050;box-shadow:inset 0 0 12px #ffcf5a66,0 0 8px #ffcf5a55;text-shadow:0 1px 0 #000,0 0 5px #000;pointer-events:none;animation:barin .35s ease-out}
+/* 結界：相手が次の1手だけ置けないマス＝光の壁（六角の網目のバリア）。罠：張った人と観る人にだけ見える、開いたトラバサミ。どちらも、張るマスを選んでいる間は点滅 */
+.cell .barm{position:absolute;inset:3px;border-radius:7px;overflow:hidden;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13.86' height='24' viewBox='0 0 13.86 24'%3E%3Cpath d='M6.93 0L13.86 4V12M6.93 0L0 4V12L6.93 16L13.86 12M6.93 16V24' fill='none' stroke='%23c4f0ff' stroke-opacity='.85' stroke-width='1.3'/%3E%3C/svg%3E") center/13.86px 24px,radial-gradient(ellipse at 50% 40%,#7fd4ff26 0%,#4fb8ff40 55%,#3aa0ff80 100%);border:2px solid #b0e9ff;box-shadow:inset 0 0 18px #4fb8ffdd,0 0 12px #4fb8ffaa;animation:barin .35s ease-out}
+.cell .barm::after{content:"";position:absolute;inset:-2px;background:linear-gradient(110deg,transparent 35%,#e6f7ff70 48%,transparent 62%);background-size:300% 100%;animation:barsw 2.6s linear infinite}
+.cell .trapm{position:absolute;inset:3px;border-radius:7px;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(ellipse at 50% 58%,#ff3b2a5e 0%,#ff3b2a1e 50%,transparent 75%);box-shadow:inset 0 0 0 1.5px #ff6b5a80,inset 0 0 14px #ff3b2a55;animation:barin .35s ease-out}
+.cell .trapm svg{width:90%;height:auto;filter:drop-shadow(0 1px 0 #000a)}
 .cell.barc{cursor:pointer}
-.cell.barc .barm{animation:barpick .9s ease-in-out infinite alternate}
+.cell.barc .barm,.cell.barc .trapm{animation:barpick .9s ease-in-out infinite alternate}
 @keyframes barin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@keyframes barpick{from{opacity:.4}to{opacity:1}}
+@keyframes barpick{from{opacity:.35}to{opacity:1}}
+@keyframes barsw{from{background-position:130% 0}to{background-position:-130% 0}}
+/* 罠が働いた：踏んだ札の上でトラバサミが閉じる（上下のあごが、はさむように閉じる）→ 札が赤く光って揺れる */
+.cell .fxtrap{position:absolute;left:50%;top:50%;width:90%;transform:translate(-50%,-50%);z-index:9;pointer-events:none;animation:trapout 1s ease-in forwards}
+.cell .fxtrap svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 2px 2px #000c)}
+.fxtrap .jaw{transform-box:fill-box;transform-origin:50% 50%}
+.fxtrap .jaw.up{animation:jawup .2s cubic-bezier(.7,0,.9,.5) both}
+.fxtrap .jaw.dn{animation:jawdn .2s cubic-bezier(.7,0,.9,.5) both}
+@keyframes jawup{from{transform:translateY(-55%) scaleY(.35)}to{transform:none}}
+@keyframes jawdn{from{transform:translateY(55%) scaleY(.35)}to{transform:none}}
+@keyframes trapout{0%,40%{opacity:1}68%,100%{opacity:0}}
+.card.fxtrapd{animation:trapshake .42s ease-in-out .16s;box-shadow:0 0 0 2px #ff5a4a,0 0 18px 6px #ff3b2aaa}
+@keyframes trapshake{0%,100%{transform:none}20%{transform:translateX(-4px) rotate(-2deg)}40%{transform:translateX(4px) rotate(2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .card.pend{outline:2px dashed #f0c050;outline-offset:2px;cursor:pointer}
 .card.pend .pendx{position:absolute;right:-7px;top:-7px;width:20px;height:20px;border-radius:50%;background:#3a2a1a;color:#ffe9a8;border:1.5px solid #f0c050;font-size:12px;line-height:17px;text-align:center;z-index:5}
-@media (prefers-reduced-motion: reduce){.cell .barm,.cell.barc .barm{animation:none}}
+@media (prefers-reduced-motion: reduce){.cell .barm,.cell .barm::after,.cell .trapm,.cell.barc .barm,.cell.barc .trapm,.cell .fxtrap,.fxtrap .jaw,.card.fxtrapd{animation:none}}
 .cell.can{box-shadow:0 0 0 2px #ffe08a inset;background:#ffe08a14}
 .score{display:flex;align-items:center;justify-content:space-between;font-size:15px}
 .score b{font-family:"Avenir Next",system-ui,sans-serif;font-size:24px}
@@ -495,7 +510,8 @@ html[data-theme=day] .phead{color:#6b4e3a}
 html[data-theme=day] .frame{background:linear-gradient(#fffaf1,#f7eddc);box-shadow:0 0 0 2px #ffffff99 inset,0 3px 0 #c9b29299}
 html[data-theme=day] .frame.board{background:linear-gradient(#e6d7bd,#d8c6a6);border-color:#b48a5a;box-shadow:0 0 0 2px #ffffff55 inset,0 3px 0 #b48a5a66}
 html[data-theme=day] .cell{background:#0000000f;box-shadow:0 0 0 1px #b48a5a80 inset}
-html[data-theme=day] .cell .barm{color:#7a4f12;background:repeating-linear-gradient(45deg,#f0c05038 0 6px,#f0c05014 6px 12px);border-color:#c9963f;box-shadow:inset 0 0 10px #f0c05055;text-shadow:0 1px 0 #fff8}
+html[data-theme=day] .cell .barm{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13.86' height='24' viewBox='0 0 13.86 24'%3E%3Cpath d='M6.93 0L13.86 4V12M6.93 0L0 4V12L6.93 16L13.86 12M6.93 16V24' fill='none' stroke='%232c86c9' stroke-opacity='.55' stroke-width='1.1'/%3E%3C/svg%3E") center/13.86px 24px,radial-gradient(ellipse at 50% 40%,#bfe8ff26 0%,#6cc0ff38 60%,#3a9be060 100%);border-color:#3a9be0;box-shadow:inset 0 0 12px #3a9be088,0 0 8px #3a9be066}
+html[data-theme=day] .cell .trapm{background:radial-gradient(circle at 50% 60%,#e0402a30 0%,#e0402a0e 45%,transparent 72%);box-shadow:inset 0 0 0 1.5px #d0503f66}
 html[data-theme=day] .cell.can{box-shadow:0 0 0 2px #e0a92e inset;background:#ffd36b3a}
 html[data-theme=day] .cell.hov{box-shadow:0 0 0 3px #d99a1f inset!important;background:#ffd36b66!important}
 /* 上にかぶさる画面（札の説明・勝ち負け・一覧など）：うすいクリーム */
@@ -592,12 +608,12 @@ html[data-theme=day] .cheerfx{background:#fffaf1f0;color:#7a4f22;border-color:#c
 </head>
 <body>
 <div id="app"></div>
-<script src="cards-data.js?v=27b5"></script>
-<script src="rules.js?v=18m2"></script>
+<script src="cards-data.js?v=28t1"></script>
+<script src="rules.js?v=19t1"></script>
 <script src="sound.js?v=15"></script>
-<script src="fx.js?v=21m1"></script>
+<script src="fx.js?v=22t1"></script>
 <script src="stage.js?v=11"></script>
-<script src="online.js?v=50w7"></script>
+<script src="online.js?v=51t1"></script>
 <script>/* 丸文字（Zen Maru Gothic）：iPhone・iPad・Mac は最初から丸ゴ（ヒラギノ丸ゴ）を持っているので読まない。ほかの機種は、画面を出してから読む（読み終わるまで画面を待たせない） */
 (function(){ if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"")) return;
   requestAnimationFrame(function(){ setTimeout(function(){ var l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"; document.head.appendChild(l); },0); }); })();</script>

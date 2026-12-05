@@ -1,7 +1,8 @@
-// ---------- 勝負の決まり（32のスキル） ----------
+// ---------- 勝負の決まり（33のスキル） ----------
 // 盤の札： {cid,o:持ち主,n:[上,右,下,左],q:[癖],g:踏ん張り,w:鉄壁の辺,gr:成長した数,sp:道連れ,rv:執念,rb:戻る先,home}
-// G = {b:[9], h:[[自分の手札],[相手の手札]], lost:[取られた数,取られた数], bar:結界}
+// G = {b:[9], h:[[自分の手札],[相手の手札]], lost:[取られた数,取られた数], bar:結界, trap:罠}
 // 結界 G.bar = {c:置けないマス, s:置けない側, f:結界の札のマス}（次の1手だけ。その手が終わると消える）
+// 罠 G.trap = {c:罠のマス, s:かかる側, f:罠の札のマス}（次の1手だけ。相手には見せない。CPUの先読みにも渡さない）
 const NB=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]]; // [dy,dx,自分の辺,相手の辺]  上・右・下・左
 const DG=[[-1,-1],[-1,1],[1,-1],[1,1]];
 const CORNER=[0,2,6,8];
@@ -155,14 +156,18 @@ function barCells(G,cell){ if(G.b.filter(x=>!x).length<2) return []; return adj(
 // 選ばなかったとき（CPU・先読み）：この札のいちばん小さい数字の辺の前をふさぐ（同じなら 上→右→下→左 の順で先のほう）
 // 鉄壁の盾の辺は、もう取られないので、ほかに選べるマスがあれば外す
 function pickBar(G,cell,cs){ const me=G.b[cell], w=(me&&me.w)||[]; let best=cs[0], bv=1e9; for(const [t,mi] of adj(cell)){ if(!cs.includes(t)) continue; const v=val(G,cell,mi)+(w.includes(mi)?100:0); if(v<bv){ bv=v; best=t; } } return best; }
+// bar：結界・罠を張るマス（その札だけ。1枚の札が両方を持つことはない）
 function play(G,side,hi,cell,ev,real,bar){
-  G.b=G.b.slice(); G.h=[G.h[0],G.h[1]]; G.lost=(G.lost||[0,0]).slice(); G.bar=undefined;   // 前の手の結界は、この手で消える
+  const tr=G.trap;
+  G.b=G.b.slice(); G.h=[G.h[0],G.h[1]]; G.lost=(G.lost||[0,0]).slice(); G.bar=undefined; G.trap=undefined;   // 前の手の結界・罠は、この手で消える
   const cid=G.h[side][hi]; G.h[side]=G.h[side].slice(); G.h[side][hi]=null;
   const q=qs(cid), info=[]; let n=eff(cid,cell,G,side,real,info);
   const tie=q.includes("tie")||q.includes("king"), rev=q.includes("rev");
   if(q.includes("turn")){ let best=n,bk=-1,br=0; for(let r=0;r<4;r++){ const m=[0,1,2,3].map(i=>n[(i-r+4)%4]); const k=countFlips(G,cell,side,m,tie,rev,q.includes("pinch")); if(k>bk){ bk=k; best=m; br=r; } } if(br) info.push(["turn",br]); n=best; }   // 回ったときだけ「回転」。br：時計回りに何個ぶん回ったか（1〜3。見せるときの、数字が回る動きに使う）
   const pc={cid,o:side,n,q:q.slice(),g:q.includes("guard"),w:q.includes("wall")?n.map((v,i)=>v===Math.min(...n)?i:-1).filter(i=>i>=0):[],sp:q.includes("spite"),rv:q.includes("revive"),home:side};
   setc(G,cell,pc); E(ev,G,{t:"put",cell,side,info});
+  // 罠：置く瞬間のスキル（上がる → 回転）で数字・向き・盾が決まったあと、威圧・封印より前に下がる（踏んだ瞬間）。盾の辺は変わらない
+  if(tr&&tr.s===side&&tr.c===cell){ setc(G,cell,{...G.b[cell],n:G.b[cell].n.map(v=>cl(v-3))}); E(ev,G,{t:"trap",cell,from:tr.f,side,lv:1}); }
   // 置いた瞬間のスキル：札に書いてある順（左から）に1つずつ働く（威圧・封印）
   let flipped=[];
   for(const k of q){
@@ -185,6 +190,8 @@ function play(G,side,hi,cell,ev,real,bar){
   if(G.b.some(x=>!x)) G.b.forEach((c,t)=>{ if(c&&c.rb===1-side&&c.o===side){ setc(G,t,{...c,o:1-side,rb:undefined,rv:false,n:c.n.map(v=>v+1)}); E(ev,G,{t:"back",cell:t,side:1-side,lv:5}); } });
   // 結界：手が全部終わったとき、結界の札がまだ自分の物なら、選んだマスに、相手は次の1手だけ置けない（選べるマスがなければ、働かない）
   const bc=G.b[cell]; if(bc&&bc.o===side&&has(bc,"barrier")){ const cs=barCells(G,cell); if(cs.length){ const b=cs.includes(bar)?bar:pickBar(G,cell,cs); G.bar={c:b,s:1-side,f:cell}; E(ev,G,{t:"barrier",cell:b,from:cell,side,lv:6}); } }
+  // 罠：結界と同じ選び方・同じ時機で張る（手が全部終わったとき、罠の札がまだ自分の物なら）。選ばなかったとき（先読み）は、いちばん小さい数字の辺の前
+  if(bc&&bc.o===side&&has(bc,"trap")){ const cs=barCells(G,cell); if(cs.length){ const b=cs.includes(bar)?bar:pickBar(G,cell,cs); G.trap={c:b,s:1-side,f:cell}; E(ev,G,{t:"trapset",cell:b,from:cell,side,lv:6}); } }
   return flipped.length;
 }
 
