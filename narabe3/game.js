@@ -1,6 +1,6 @@
 /* 3枚ならべ：画面と演出。ルールと数値は rules.js（試作の写し）だけを使い、ここでは変えない */
 {
-const APP_VER = "1.9";
+const APP_VER = "2.0";
 const R = window.R3;
 const S = window.FUDA_SND || {se() {}, bgm() {}, jingle() {}, toggle() { return false; }, isOn() { return false; }};
 const {PERMS, PIDX, SW, mult, f1, LIMIT, ROUNDS, FLIP_GAP, BEEPS, K} = R;
@@ -43,7 +43,8 @@ function moveRow(row, P, order, o = {}) {
     if (!r0 || (r0.left === r1.left && r0.top === r1.top)) return;
     el.animate([{transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px)`}, {transform: "none"}], {duration: o.dur || 260, easing: "ease-out"}); });
 }
-function show(id) { $$(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
+function show(id) { $$(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0);
+  const ub = document.getElementById("updBar"); if (ub) ub.hidden = !(ub.dataset.on === "1" && id === "vTitle"); }   // 「新しい版があります」はタイトルでだけ
 // 素質の一覧
 const PARTS = [["1.me.x3", "「〇番なら」：その場所に置いたときだけ働く"], ["2.3.+5", "「〇番の札」：その場所の札に働く"], ["*.R.x2", "「右の札」「左の札」：どこに置いても、となりの札に働く"], ["none", "素質なし（そのかわり数が大きい）"]];
 const lgHTML = a => `<span class="lg">${a === "none" ? `<span class="say plain"><span>（何も書いていない）</span></span>` : sayHTML(a)}</span>`;
@@ -550,8 +551,8 @@ function frSend(t, extra, once) { if (FR && FR.net) FR.net.send(t, Object.assign
 function toast(t, ms) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.tm); toast.tm = setTimeout(() => el.classList.remove("on"), ms || 2600); }
 function frWarn(k) { if (Date.now() - (frWarn.at || 0) < 20000) return; frWarn.at = Date.now(); toast(k === "cap" ? "きょうの通信の上限に来たみたい。Wi-Fiを切りかえると直ることがあります" : "つながりが悪い…", k === "cap" ? 6000 : 2600); }
 // 待つ画面（部屋）。msg：大きい字／sub：小さい字／url：送るURLを出すか／back：「タイトルへ」を出すか
-function roomView(msg, sub, url, back) {
-  $("#roomMsg").textContent = msg; $("#roomSub").textContent = sub || ""; $("#roomShare").hidden = !url; $("#roomBack").hidden = !back; $("#roomQuit").hidden = !!back;
+function roomView(msg, sub, url, back, reload) {
+  $("#roomMsg").textContent = msg; $("#roomSub").textContent = sub || ""; $("#roomShare").hidden = !url; $("#roomBack").hidden = !back; $("#roomQuit").hidden = !!back; $("#roomReload").hidden = !reload;
   show("vRoom");
 }
 function frOpen(room, host) {
@@ -559,9 +560,11 @@ function frOpen(room, host) {
   FR = {room, host, net: null, opU: null, mid: null, opR: new Set(), opA: {}, opAgain: new Set(), meR: new Set(), started: -1, goQ: new Set(), goT: 0, againMe: false, startMsg: null, hiIv: 0, waitT: 0};
   FR.net = NET.connect(room, frMsg, frWarn);
 }
-function frClose() { if (!FR) return; clearInterval(FR.hiIv); clearTimeout(FR.waitT); clearTimeout(FR.goT); try { FR.net.close(); } catch (_) {} FR = null; }
+// 「やめた」を知らせる。h：誘った人の印（入る人は、誘った人の「やめた」だけを「お誘いは終わった」と受け取る。読み直した別の画面の「やめた」とまちがえない）
+function frBye() { if (FR && FR.net) FR.net.bye({t: "bye", mid: FR.mid, h: FR.host ? 1 : 0}); }
+function frClose() { if (!FR) return; clearTimeout(FR.hiIv); clearTimeout(FR.waitT); clearTimeout(FR.goT); try { FR.net.close(); } catch (_) {} FR = null; }
 // 友だちと勝負：部屋を作って、URLを送る
-const roomUrl = room => location.origin + location.pathname + "?r=" + room + (NET.LOCAL ? "&local=1" : "") + "&openExternalBrowser=1";   // openExternalBrowser：LINEの中で押しても、Safariなど外のブラウザで開く
+const roomUrl = room => location.origin + location.pathname + "?r=" + room + "&v=" + APP_VER + (NET.LOCAL ? "&local=1" : "") + "&openExternalBrowser=1";   // v：版（スマホが覚えている古いページではなく、新しいページを開くように）／openExternalBrowser：LINEの中で押しても、Safariなど外のブラウザで開く
 function frHost() {
   frOpen(NET.code6(), true); S.bgm(null);
   $("#roomUrl").textContent = roomUrl(FR.room);
@@ -578,13 +581,13 @@ function frCopy() { if (!FR) return; const url = roomUrl(FR.room);
 function frJoin() {
   if (!JOIN) return; frOpen(JOIN, false); S.bgm(null);
   roomView("つないでいます…", "", false, false);
-  const hi = () => FR && !FR.mid && FR.net.send("hi", {}, true);
-  hi(); FR.hiIv = setInterval(hi, 3000);
+  let n = 0; const hi = () => { if (!FR || FR.mid || FR.verNg) return; FR.net.send("hi", {v: APP_VER}, true); n++; FR.hiIv = setTimeout(hi, n < 10 ? 3000 : 8000); };
+  hi();
   FR.waitT = setTimeout(() => { if (FR && !FR.mid) roomView("つないでいます…", "友だちがこの画面に戻ると始まります", false, false); }, 12000);
 }
 // 友だち対戦をやめる（タイトルへ）。友だちには「やめた」を知らせる
 function frLeave() {
-  if (FR && FR.net) FR.net.bye({t: "bye", mid: FR.mid});
+  if (FR && FR.net) frBye();
   frClose(); stopAll(); $("#mMsg").classList.remove("on");
   if (JOIN) try { history.replaceState(null, "", location.pathname + (NET.LOCAL ? "?local=1" : "")); } catch (_) {}
   titleMode(false); opNames(); show("vTitle"); S.bgm("lobby");
@@ -597,18 +600,20 @@ function frMsg(m) {
   if (!FR) return;
   if (FR.host) {
     if (m.t === "hi") {
+      if (m.v !== APP_VER) { if (!FR.opU) frVerHost(m); return; }   // 版がちがう：始めない（止まったままにしない）
       if (!FR.opU) { FR.opU = m.u; frNewMatch(); }
       else if (m.u === FR.opU) { if (FR.startMsg && !FR.opR.has(FR.mid + ":0")) FR.net.send("start", FR.startMsg, true); }   // 「始める」がまだ届いていないみたい：送り直す
       else FR.net.send("full", {to: m.u}, true);
       return;
     }
   } else {
+    if ((m.t === "ver" || (m.t === "start" && m.v !== APP_VER)) && m.to === NET.ME && !FR.mid) { frVerGuest(m.v); return; }
     if (m.t === "start" && m.to === NET.ME && m.mid !== FR.mid && (!FR.mid || FR.againMe)) {
       const ps = Array.isArray(m.ps) && m.ps.length === ROUNDS ? m.ps.map(unpack) : null; if (!ps || ps.includes(null) || typeof m.mid !== "string") return;
-      FR.opU = m.u; clearInterval(FR.hiIv); clearTimeout(FR.waitT); frBegin(ps, m.mid); return;
+      FR.opU = m.u; clearTimeout(FR.hiIv); clearTimeout(FR.waitT); frBegin(ps, m.mid); return;
     }
     if (m.t === "full" && m.to === NET.ME && !FR.mid) { frClose(); roomView("この勝負は、もう始まっています", "", false, true); return; }
-    if (m.t === "bye" && !FR.opU) { frClose(); roomView("このお誘いは、もう終わっています", "", false, true); return; }
+    if (m.t === "bye" && m.h === 1 && !FR.opU) { frClose(); roomView("このお誘いは、もう終わっています", "", false, true); return; }
   }
   if (FR.opU && m.u === FR.opU && m.t === "bye") { frGone(); return; }
   if (!FR.opU || m.u !== FR.opU || typeof m.mid !== "string") return;
@@ -621,10 +626,37 @@ function frMsg(m) {
   if (m.t === "again") { FR.opAgain.add(m.mid); if (m.mid === FR.mid) frAgainTry(); return; }
   if (m.t === "go" && !FR.host && Number.isInteger(m.q) && m.q >= 0 && m.q < ROUNDS && Number.isFinite(m.at) && m.mid === FR.mid && FR.meR.has(m.q)) frGoAt(m.q, m.at);
 }
+// ---- 版のちがい（v2.0）：2人の版がちがうと、問題や素質の形が合わずに止まるので、始めずに知らせる ----
+const verNum = v => { const g = /^(\d+)\.(\d+)$/.exec(String(v || "")); return g ? +g[1] * 1000 + +g[2] : 0; };   // 版がない（v1.9 まで）は 0＝いちばん古い
+function freshUrl() { const u = new URL(location.href); u.searchParams.set("u", Date.now().toString(36)); return u.toString(); }   // 覚えているページを使わずに読み直す
+function reloadFresh() { if (FR && FR.net) frBye(); location.replace(freshUrl()); }
+function frVerHost(m) {
+  if (FR.verSent && FR.verSent.has(m.u)) return; (FR.verSent = FR.verSent || new Set()).add(m.u);
+  FR.net.send("ver", {to: m.u, v: APP_VER}, true);
+  if (verNum(m.v) > verNum(APP_VER)) { frClose(); roomView("新しい版があります", "読み直してから、もう一度誘ってください", false, false, true); }   // こちらが古い
+  else $("#roomSub").textContent = "友だちのページが古い版です。読み直してもらってください";   // 友だちが古い：待ち続ける（読み直して入り直せば始まる）
+}
+function frVerGuest(v) {
+  if (!FR || FR.verNg) return; FR.verNg = true; clearTimeout(FR.hiIv); clearTimeout(FR.waitT);
+  if (verNum(v) > verNum(APP_VER)) roomView("新しい版があります", "読み直すと始まります", false, false, true);   // こちらが古い：読み直せば、同じURLで入り直せる
+  else { frClose(); roomView("友だちのページが古い版です", "友だちに読み直して、もう一度誘ってもらってください", false, true); }
+}
+// タイトル：新しい版が出ていたら知らせる（開いたとき・画面に戻ったとき。5分に1回まで）
+const MY_SV = (() => { const el = document.querySelector('script[src*="game.js"]'), g = el && /[?&]v=(\d+)/.exec(el.getAttribute("src") || ""); return g ? +g[1] : 0; })();
+let updAt = 0;
+function updCheck() {
+  if (!MY_SV || Date.now() - updAt < 300000 || navigator.onLine === false) return; updAt = Date.now();
+  fetch(location.pathname + "?u=" + Date.now().toString(36), {cache: "no-store"}).then(r => r.ok ? r.text() : "").then(t => {
+    const g = /game\.js\?v=(\d+)/.exec(t || ""); if (!g || +g[1] <= MY_SV) return;
+    const ub = $("#updBar"); ub.dataset.on = "1"; ub.hidden = !$("#vTitle").classList.contains("on"); }).catch(() => {});
+}
+setTimeout(updCheck, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) updCheck(); });
+$("#updBtn").addEventListener("click", reloadFresh);
+$("#roomReload").addEventListener("click", reloadFresh);
 // 作る人：5問を決めて送る（1回目も「もう一回」も）
 function frNewMatch() {
   const ps = R.genMatch().map(pack), mid = NET.code6();
-  FR.startMsg = {to: FR.opU, mid, ps}; FR.net.send("start", FR.startMsg);
+  FR.startMsg = {to: FR.opU, mid, ps, v: APP_VER}; FR.net.send("start", FR.startMsg);
   frBegin(ps.map(unpack), mid);
 }
 function frBegin(ps, mid) {
@@ -685,7 +717,7 @@ $("#roomQuit").addEventListener("click", frLeave);
 $("#roomBack").addEventListener("click", frLeave);
 $("#mMsgOk").addEventListener("click", frLeave);
 $("#cQuit").addEventListener("click", () => $("#mQuit").classList.add("on"));
-window.addEventListener("pagehide", () => { if (FR && FR.net) FR.net.bye({t: "bye", mid: FR.mid}); });
+window.addEventListener("pagehide", () => { if (FR && FR.net) frBye(); });
 
 window.__narabe = {R, reduceSteps, fr: () => FR, st: () => ({qi, ps: probs.map(pack), mine, op: cpu, totals: totals.slice(), goWall}), force(P) { P.sc = R.table(P); P.B = Math.max(...P.sc); P.best = P.sc.indexOf(P.B); P.start = P.sc.indexOf(Math.min(...P.sc)); forced = P; }};
 }

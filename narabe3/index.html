@@ -244,6 +244,9 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
 .toast.on{opacity:1}
 /* 素質の一覧（v1.9）：文は「、」のところで折り返す */
 #abList>span:not(.lg),#abNowList>span:not(.lg){word-break:keep-all;overflow-wrap:anywhere}
+/* 新しい版の知らせ（v2.0）：タイトルの下に浮かべる（画面の高さは変えない） */
+.updbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:85;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:94vw;padding:6px 6px 6px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.updbar button{min-height:44px;border:0;border-radius:999px;background:var(--shu);color:#fff;font-weight:700;font-size:15px;padding:0 16px}
 .cdbox{position:absolute;inset:0;z-index:6;overflow:hidden;border-radius:20px;pointer-events:none}
 /* 開始の合図（v1.8）：2番のポケットに大きく 3・2・1、最後に朱の「スタート！」。さわっても止まらない */
 .cdn{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:400 calc(var(--cw)*1.15)/1 "Dela Gothic One",sans-serif;color:var(--shu);font-variant-numeric:tabular-nums;
@@ -322,11 +325,13 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
   <div class="table" id="tRoom"><div class="row" id="roomRow"></div></div>
   <div class="roomt"><p class="big" id="roomMsg"></p><p class="lead" id="roomSub"></p></div>
   <div class="roomsh" id="roomShare"><p class="url" id="roomUrl"></p><div class="row2"><button class="btn" id="shareBtn">URLを送る</button><button class="btn sub" id="copyBtn">コピー</button></div></div>
+  <button class="btn" id="roomReload" hidden>読み直す</button>
   <button class="btn sub" id="roomBack" hidden>タイトルへ</button>
 </section>
 </div>
 <div class="opban" id="opBan" aria-live="assertive">友だちが回答！</div>
 <div class="toast" id="toast" role="status"></div>
+<div class="updbar" id="updBar" hidden><span>新しい版があります</span><button id="updBtn">読み直す</button></div>
 
 <div class="modal" id="mList"><div class="panel">
   <h2>素質の一覧</h2>
@@ -367,9 +372,9 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
 </div></div>
 
 <!-- 読み込むファイルの ?v= は、プッシュのたびに版に合わせて変える（スマホが古いファイルを使わないように） -->
-<script src="sound.js?v=19"></script>
-<script src="rules.js?v=19"></script>
-<script src="net.js?v=19"></script>
-<script src="game.js?v=19"></script>
+<script src="sound.js?v=20"></script>
+<script src="rules.js?v=20"></script>
+<script src="net.js?v=20"></script>
+<script src="game.js?v=20"></script>
 </body>
 </html>
