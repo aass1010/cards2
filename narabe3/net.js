@@ -17,7 +17,7 @@ function connect(room, onMsg, warn) {
     const from = Date.now() - 9e5;
     const feed = e => { if (closed || document.hidden || !e || !e.m) return; handle(e.m); };
     const replay = () => rd().filter(e => e.t >= from).forEach(feed);
-    const bc = new BroadcastChannel("narabe3-" + room); bc.onmessage = ev => feed(ev.data);
+    const bc = new BroadcastChannel("narabe3-" + room); bc.onmessage = ev => { const g = +window.N3_LAG || 0; if (g > 0) setTimeout(() => feed(ev.data), g); else feed(ev.data); };   // N3_LAG：試し用（届くまでの遅れを作る）
     setTimeout(replay, 0); document.addEventListener("visibilitychange", () => { if (!document.hidden && !closed) replay(); });
     raw = m => { if (window.N3_NOSEND) return Promise.reject(0);   // 試すときだけ「送れない」を作る
       const e = {t: Date.now(), m}; try { const log = rd().filter(x => e.t - x.t < 36e5).slice(-300); log.push(e); localStorage.setItem(key, JSON.stringify(log)); } catch (_) {} try { bc.postMessage(e); } catch (_) {} return Promise.resolve(); };

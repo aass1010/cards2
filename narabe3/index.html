@@ -242,6 +242,12 @@ h2{margin:0;font:400 24px/1.15 "Dela Gothic One",sans-serif}
 @keyframes ban{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}12%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:0}}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));z-index:95;transform:translateX(-50%);max-width:min(92vw,460px);width:max-content;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:10px 16px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+/* 開始の合図（v1.8）：2番のポケットに大きく 3・2・1、最後に朱の「スタート！」。さわっても止まらない */
+.cdn{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:400 calc(var(--cw)*1.15)/1 "Dela Gothic One",sans-serif;color:var(--shu);font-variant-numeric:tabular-nums;
+  text-shadow:0 0 0 #fff,3px 0 0 #fff6dc,-3px 0 0 #fff6dc,0 3px 0 #fff6dc,0 -3px 0 #fff6dc,2px 2px 0 #fff6dc,-2px 2px 0 #fff6dc,2px -2px 0 #fff6dc,-2px -2px 0 #fff6dc,0 8px 14px rgba(40,20,5,.45);animation:cdn .9s ease-out both}
+.cdn.go{font-size:clamp(34px,11vw,50px);color:#fff;background:var(--shu);border:3px solid #fff6dc;border-radius:14px;padding:8px 18px;white-space:nowrap;text-shadow:none;box-shadow:0 10px 24px rgba(40,20,5,.4);animation:cdgo .8s ease-out both}
+@keyframes cdn{0%{transform:translate(-50%,-50%) scale(1.9);opacity:0}16%{transform:translate(-50%,-50%) scale(1);opacity:1}78%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.85);opacity:0}}
+@keyframes cdgo{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}18%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}72%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1.12);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>

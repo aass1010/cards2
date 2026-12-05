@@ -1,6 +1,6 @@
 /* 3枚ならべ：画面と演出。ルールと数値は rules.js（試作の写し）だけを使い、ここでは変えない */
 {
-const APP_VER = "1.7";
+const APP_VER = "1.8";
 const R = window.R3;
 const S = window.FUDA_SND || {se() {}, bgm() {}, jingle() {}, toggle() { return false; }, isOn() { return false; }};
 const {AB, PERMS, PIDX, SW, mult, f1, LIMIT, ROUNDS, FLIP_GAP, BEEPS, K} = R;
@@ -122,6 +122,16 @@ function playHint() {
   $("#hint").textContent = full() ? "札どうしの入れかえもできる。決まったら回答" : "手元の札を、上のポケットへドラッグ";
   $("#ansBtn").disabled = !full();
 }
+// 開始の合図（v1.8）：卓のまん中（2番のポケット）に、大きく 3・2・1 → スタート！。式の記号と手元の札は隠さない
+let goWall = 0;   // スタートした時刻（試し用：2人が同時に始まったかを見る）
+function bigCount(txt, go) {
+  $$(".cdn", tPlay).forEach(e => e.remove());
+  const pk = pRow.querySelectorAll(".pk")[1]; if (!pk) return;
+  const tr = tPlay.getBoundingClientRect(), r = pk.getBoundingClientRect();
+  const el = document.createElement("span"); el.className = "cdn" + (go ? " go" : ""); el.textContent = txt; el.setAttribute("aria-hidden", "true");
+  el.style.left = (r.left - tr.left + r.width / 2) + "px"; el.style.top = (r.top - tr.top + r.height / 2) + "px";
+  tPlay.appendChild(el); setTimeout(() => el.remove(), go ? 800 : 900);
+}
 function startProblem() {
   stopAll();
   const P = probs[qi];
@@ -159,9 +169,9 @@ function startProblem() {
     if (k === 2) $("#hint").textContent = "合図まで札は動かせません。";
   }, FLIP_AT + k * FLIP_GAP));
   // 3) ピッ・ピッ・ピッ（9・10・11秒）、4) ポーンでスタート（12秒）
-  for (let k = 0; k < BEEPS; k++) later(() => { setClock(0, String(BEEPS - k)); const m = $("#mult"); m.classList.remove("cd"); void m.offsetWidth; m.classList.add("cd"); se("pi"); }, t1 + 800 + k * 1000);
+  for (let k = 0; k < BEEPS; k++) later(() => { setClock(0, String(BEEPS - k)); const m = $("#mult"); m.classList.remove("cd"); void m.offsetWidth; m.classList.add("cd"); se("pi"); bigCount(String(BEEPS - k), false); vib(15); }, t1 + 800 + k * 1000);
   later(() => {
-    se("go"); playing = true; t0 = performance.now(); myHist = [[0, -1]];   // -1 ＝ ポケットがまだ空いている（点が決まらない）
+    se("go"); bigCount("スタート！", true); vib(40); playing = true; t0 = performance.now(); goWall = Date.now(); myHist = [[0, -1]];   // -1 ＝ ポケットがまだ空いている（点が決まらない）
     $("#vPlay").classList.add("playing"); if (!cpuShown) chip.textContent = OP() + " 考え中";
     tPlay.classList.remove("go"); void tPlay.offsetWidth; tPlay.classList.add("go");
     playHint();
@@ -539,10 +549,10 @@ function roomView(msg, sub, url, back) {
 }
 function frOpen(room, host) {
   stopAll(); if (FR) frClose();
-  FR = {room, host, net: null, opU: null, mid: null, opR: new Set(), opA: {}, opAgain: new Set(), meR: new Set(), started: -1, againMe: false, startMsg: null, hiIv: 0, waitT: 0};
+  FR = {room, host, net: null, opU: null, mid: null, opR: new Set(), opA: {}, opAgain: new Set(), meR: new Set(), started: -1, goQ: new Set(), goT: 0, againMe: false, startMsg: null, hiIv: 0, waitT: 0};
   FR.net = NET.connect(room, frMsg, frWarn);
 }
-function frClose() { if (!FR) return; clearInterval(FR.hiIv); clearTimeout(FR.waitT); try { FR.net.close(); } catch (_) {} FR = null; }
+function frClose() { if (!FR) return; clearInterval(FR.hiIv); clearTimeout(FR.waitT); clearTimeout(FR.goT); try { FR.net.close(); } catch (_) {} FR = null; }
 // 友だちと勝負：部屋を作って、URLを送る
 const roomUrl = room => location.origin + location.pathname + "?r=" + room + (NET.LOCAL ? "&local=1" : "") + "&openExternalBrowser=1";   // openExternalBrowser：LINEの中で押しても、Safariなど外のブラウザで開く
 function frHost() {
@@ -601,7 +611,8 @@ function frMsg(m) {
     if (m.mid === FR.mid && m.q === qi && FR.started === qi && $("#vPlay").classList.contains("on")) frOpAns();
     return;
   }
-  if (m.t === "again") { FR.opAgain.add(m.mid); if (m.mid === FR.mid) frAgainTry(); }
+  if (m.t === "again") { FR.opAgain.add(m.mid); if (m.mid === FR.mid) frAgainTry(); return; }
+  if (m.t === "go" && !FR.host && Number.isInteger(m.q) && m.q >= 0 && m.q < ROUNDS && Number.isFinite(m.at) && m.mid === FR.mid && FR.meR.has(m.q)) frGoAt(m.q, m.at);
 }
 // 作る人：5問を決めて送る（1回目も「もう一回」も）
 function frNewMatch() {
@@ -610,13 +621,26 @@ function frNewMatch() {
   frBegin(ps.map(unpack), mid);
 }
 function frBegin(ps, mid) {
-  FR.mid = mid; FR.started = -1; FR.againMe = false; FR.meR = new Set(); FR.ps = ps;
+  FR.mid = mid; FR.started = -1; FR.goQ = new Set(); FR.againMe = false; FR.meR = new Set(); FR.ps = ps;
   roomView("始まります", "", false, false);
   frReady(0);
 }
 function frReady(q) { if (!FR) return; FR.meR.add(q); frSend("rdy", {q}); frTry(q); }
+// 2人とも準備できたら、作った人が「この時刻に始める」（今から1.5秒後）を決めて送る。2人とも、その時刻に始める（スマホの時計はふつう、ほぼそろっている）
+// 時計が大きくずれているときは、届いたらすぐ始める（いままでと同じ）
+const GO_LEAD = 1500;
 function frTry(q) {
-  if (!FR || FR.started >= q || !FR.meR.has(q) || !FR.opR.has(FR.mid + ":" + q)) return;
+  if (!FR || !FR.host || FR.started >= q || FR.goQ.has(q) || !FR.meR.has(q) || !FR.opR.has(FR.mid + ":" + q)) return;
+  const at = Date.now() + GO_LEAD; frSend("go", {q, at}); frGoAt(q, at);
+}
+function frGoAt(q, at) {
+  if (!FR || FR.started >= q || FR.goQ.has(q)) return; FR.goQ.add(q);
+  if (q > 0) { const b = $("#nextBtn"); b.disabled = true; b.textContent = "始まります"; }
+  const ms = Math.min(3000, Math.max(0, at - Date.now()));
+  FR.goT = setTimeout(() => frStart(q), ms);
+}
+function frStart(q) {
+  if (!FR || FR.started >= q) return;
   FR.started = q;
   if (q === 0) { beginMatch(FR.ps); return; }
   runId++; skipping = true; wakeAll(); qi = q; startProblem();
@@ -656,5 +680,5 @@ $("#mMsgOk").addEventListener("click", frLeave);
 $("#cQuit").addEventListener("click", () => $("#mQuit").classList.add("on"));
 window.addEventListener("pagehide", () => { if (FR && FR.net) FR.net.bye({t: "bye", mid: FR.mid}); });
 
-window.__narabe = {R, reduceSteps, fr: () => FR, st: () => ({qi, ps: probs.map(pack), mine, op: cpu, totals: totals.slice()}), force(P) { P.sc = R.table(P); P.B = Math.max(...P.sc); P.best = P.sc.indexOf(P.B); P.start = P.sc.indexOf(Math.min(...P.sc)); forced = P; }};
+window.__narabe = {R, reduceSteps, fr: () => FR, st: () => ({qi, ps: probs.map(pack), mine, op: cpu, totals: totals.slice(), goWall}), force(P) { P.sc = R.table(P); P.B = Math.max(...P.sc); P.best = P.sc.indexOf(P.B); P.start = P.sc.indexOf(Math.min(...P.sc)); forced = P; }};
 }
