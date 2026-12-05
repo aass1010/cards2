@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="1.5";
+const APP_VER="1.6";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -644,7 +644,8 @@ function recGet(id){ if(!REC_URL||!okId(id)) return Promise.resolve(null);
   const c=REC_CACHE[id]; if(c&&Date.now()-c.at<20000) return Promise.resolve(c.r);
   return fetch(REC_URL+(REC_URL.includes("?")?"&":"?")+"ids="+id).then(x=>x.json()).then(j=>{ const r=j&&j.ok&&j.p&&j.p[id]; if(!r) return null; REC_CACHE[id]={at:Date.now(),r}; return r; }).catch(()=>null); }
 // ---------- 名前（自分で決める・ほかの人と重ならない）とランキング ----------
-// 通信で流れる名前は、今までどおり動物（MY_NM）のまま。自分で決めた名前は、記録係（Google）の台帳にだけある。
+// 通信で流れる名前は動物（MY_NM）。自分で決めた名前は、記録係（Google）の台帳にだけある。
+// v1.6：台帳の名前が動物のとき（重なったので台帳が別の動物にした・自分で動物の名前にした）は、通信の動物もそれにそろえる（nmWire）。相手の画面に、はじめから正しい名前が出る
 // 画面に出すときに、番号から台帳の名前を引いて、表示だけ差しかえる（dn）。台帳が引けないときは、今までどおり動物の名前が出る。
 // 記録係が新しい版（v:2）になるまでは、この先は何も働かない（名前は動物・「変える」は今までどおり・ランキングのボタンは出ない）。
 const NM_NS=window.FUDA_NS||"", NMS_K="fuda2-names"+NM_NS, KEY_K="fuda2-key"+NM_NS, V2_K="fuda2-v2"+NM_NS, NM_FRESH=window.FUDA_NMFRESH||300000;   // FUDA_NS・FUDA_NMFRESH：試し用（1つのブラウザで2人ぶん動かすとき）
@@ -652,10 +653,13 @@ const okDn=x=>typeof x==="string"&&/^[ぁ-んァ-ヶー一-龠々a-zA-Z0-9]{1,5}
 const MY_KEY=(()=>{ let k=null; try{ k=localStorage.getItem(KEY_K); }catch(_){} if(!/^[a-z0-9]{16}$/.test(k||"")){ k=""; while(k.length<16) k+=Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g,""); k=k.slice(0,16); try{ localStorage.setItem(KEY_K,k); }catch(_){} } return k; })();   // 合い言葉：このスマホだけが知っている字（記録係にだけ送る。通信には流さない）
 let NAMES=(()=>{ try{ const o=JSON.parse(localStorage.getItem(NMS_K)||"{}"); return o&&typeof o==="object"&&!Array.isArray(o)?o:{}; }catch(_){ return {}; } })();   // 番号 → [名前, 調べた時刻]
 let NM_V2=(()=>{ try{ return localStorage.getItem(V2_K)==="1"; }catch(_){ return false; } })(), NM_WAIT=0, NM_ME=0;
+if(NM_V2&&NAMES[MY_ID]&&okDn(NAMES[MY_ID][0])&&ANIMALS.includes(NAMES[MY_ID][0])&&NAMES[MY_ID][0]!==MY_NM){ MY_NM=NAMES[MY_ID][0]; try{ localStorage.setItem(NM_KEY,MY_NM); }catch(_){} }   // 開いたとき：覚えている自分の台帳の名前でそろえる（v1.6）
 const recUrl=q=>REC_URL+(REC_URL.includes("?")?"&":"?")+q;
 function nmV2on(j){ if(j&&j.v>=2&&!NM_V2){ NM_V2=true; try{ localStorage.setItem(V2_K,"1"); }catch(_){} } return !!(j&&j.v>=2); }
 function nmSave(){ try{ const ks=Object.keys(NAMES); if(ks.length>150) ks.sort((a,b)=>NAMES[a][1]-NAMES[b][1]).slice(0,ks.length-150).forEach(k=>{ if(k!==MY_ID) delete NAMES[k]; }); localStorage.setItem(NMS_K,JSON.stringify(NAMES)); }catch(_){} }
-function nmSet(id,nm){ if(!okId(id)) return false; if(!okDn(nm)) nm=""; const ch=(NAMES[id]?NAMES[id][0]:"")!==nm; NAMES[id]=[nm,Date.now()]; return ch; }
+function nmSet(id,nm){ if(!okId(id)) return false; if(!okDn(nm)) nm=""; const ch=(NAMES[id]?NAMES[id][0]:"")!==nm; NAMES[id]=[nm,Date.now()]; if(id===MY_ID) nmWire(nm); return ch; }
+// 自分の台帳の名前が動物なら、通信で送る動物もそれにする（動物でない名前のときは、今の動物のまま）
+function nmWire(nm){ if(!ANIMALS.includes(nm)||nm===MY_NM) return; MY_NM=nm; try{ localStorage.setItem(NM_KEY,nm); }catch(_){} }
 // 画面に出す名前：台帳の名前が分かっていればそれ、なければ通信で来た動物の名前
 function dn(id,wire){ const e=okId(id)&&NAMES[id]; return e&&okDn(e[0])?e[0]:wire; }
 // 画面の字として置く（あとで台帳の名前が分かったら、その場で差しかわる）
