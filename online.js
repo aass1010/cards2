@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="1.8";
+const APP_VER="1.9";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
