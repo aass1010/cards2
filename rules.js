@@ -29,7 +29,7 @@ function eff(cid,cell,G,side,real,info){
   if(q.includes("early")&&empty>=6) A("early",2);   // 先駆け：自分が置くはじめの2枚（先攻は盤0・2枚、後攻は盤1・3枚のとき）
   if(q.includes("late")&&empty<=4) A("late",2);    // 後出し：自分が置く最後の2枚（先攻は4・5枚目、後攻は3・4枚目）
   if(q.includes("under")&&cnt(G,side)<=cnt(G,1-side)-2) A("under",3);
-  if(q.includes("upset")&&adj(cell).some(([t])=>G.b[t]&&G.b[t].o!==side&&CARDS[G.b[t].cid].r>c.r)) A("upset",3);   // 下克上：となりに、この札より★が上の相手がいれば
+  if(q.includes("upset")&&adj(cell).some(([t])=>G.b[t]&&G.b[t].o!==side&&CARDS[G.b[t].cid].r>c.r)) A("upset",2);   // 下克上：となりに、この札より★が上の相手がいれば
   if(q.includes("rage")) A("rage",(G.lost||[0,0])[side]);
   n=n.map(v=>cl(v+add));
   if(q.includes("gamble")){ n=n.map(v=>cl(v+(real?Math.floor((typeof RULE_RNG==="function"?RULE_RNG:Math.random)()*6):2))); if(info) info.push(["gamble",0]); } // 友だち対戦では、両方の端末で同じ目が出るよう、そろえた乱数を使う
