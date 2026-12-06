@@ -4,7 +4,7 @@
 // つなぎ方：合言葉（部屋の名前）ごとに、ntfy.sh の公開の通り道を使って、短い知らせをやりとりする（自分たちのサーバーは要らない）。
 //   ?local=1 のときは、同じブラウザの中だけでつなぐ（試し用）
 // 版：タイトルの「札の卓」の右に出す。プッシュするたびに 0.1 ずつ上げる（1.0 → 1.1 → …）。開いたときに、新しい版が届いたか分かるように
-const APP_VER="2.0";
+const APP_VER="2.1";
 const RARE=["","#d8d8d8","#d8d8d8","#d8d8d8","#b57cf0","#f2c23c","#fff"];   // 枠：★3までは白、★4は紫、★5は金、★6は虹
 const ALL=Object.keys(CARDS);
 const Q=new URLSearchParams(location.search), LOCAL=Q.get("local")==="1";
@@ -1323,14 +1323,15 @@ function myPlay(hi,cell,bar){
 // 相手の手：届いた順ではなく、手の番号の順に置く
 function pump(){
   if(!M||!M.G||M.busy||M.turn!==1-R.side) return;
-  if(R.cpu){ M.busy=true; const g=M.game; setTimeout(()=>{ if(!M||M.game!==g||!R||!R.cpu||M.turn!==1||M.over) return; const [hi,cell]=cpuMove(), cid=M.cpu[hi], tp=cpuTrap(hi,cell); M.cpu=M.cpu.slice(); M.cpu[hi]=null; apply(1,hi,cid,cell,false,tp); },700); return; }
+  if(R.cpu){ M.busy=true; const g=M.game; setTimeout(()=>{ if(!M||M.game!==g||!R||!R.cpu||M.turn!==1||M.over) return; let hi,cell,tp; try{ [hi,cell]=cpuMove(); }catch(e){ [hi,cell]=moves({b:M.G.b,h:[M.G.h[0],M.cpu],lost:M.G.lost,bar:M.G.bar},1)[0]; } try{ tp=cpuTrap(hi,cell); }catch(e){ tp=undefined; } const cid=M.cpu[hi]; M.cpu=M.cpu.slice(); M.cpu[hi]=null; apply(1,hi,cid,cell,false,tp); },700); return; }   // CPUの考えでつまずいても、止まらずに置く（罠のマスは決まりの選び方に戻す）
   const m=M.inbox[M.k]; if(!m) return; delete M.inbox[M.k];
   M.busy=true; apply(1-R.side,m.hi,m.cid,m.cell,false,m.bar);
 }
 // CPUの罠：いつも弱い辺の前だと読まれるので、半分はほかのとなりの空きマス（結界は、決まりの選び方のまま）
 function cpuTrap(hi,cell){ const cid=M.cpu[hi]; if(!(CARDS[cid].q||[]).includes("trap")) return undefined;
   const cs=barChoices(cell); if(!cs.length) return undefined;
-  const g={b:M.G.b,h:[M.G.h[0],M.cpu],lost:M.G.lost}; play(g,1,hi,cell,null,false);   // 先読みと同じ（そろえた乱数を使わない） const weak=g.trap?g.trap.c:cs[0], rest=cs.filter(t=>t!==weak);
+  const g={b:M.G.b,h:[M.G.h[0],M.cpu],lost:M.G.lost}; play(g,1,hi,cell,null,false);   // 先読みと同じ（そろえた乱数を使わない）
+  const weak=g.trap?g.trap.c:cs[0], rest=cs.filter(t=>t!==weak);
   return rest.length&&Math.random()<0.5?rest[Math.floor(Math.random()*rest.length)]:weak; }
 function apply(side,hi,cid,cell,quiet,bar){
   bar=typeof bar==="number"?bar:null;   // 結界・罠を張るマス（無ければ null。CPU の結界は決まりの選び方で選ぶ）
