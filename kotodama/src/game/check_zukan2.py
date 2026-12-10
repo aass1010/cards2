@@ -49,7 +49,7 @@ for f in files:
         if hp + atk > 950: err("合計が950をこえる")
         if (r, name) in seen: err("同じ読みと表記が2回（前は " + seen[(r, name)] + "）")
         if name in hand.get(r, []): err("手書きの図鑑にもうある")
-        if note in ("ひとつ", "ひとまず", "ひとはこ", "おなじ", "かり", "あとで"): err("書きかけの行")
+        if note in ("ひとつ", "ひとまず", "ひとはこ", "おなじ", "よみちがい", "かり", "あとで"): err("書きかけの行")
         if len(note) > 12: err("ひとことが長い（" + str(len(note)) + "字）")
         elif len(note) > 10: warn += 1
         if len(name) > 14: err("表記が長い")
