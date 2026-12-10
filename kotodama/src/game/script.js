@@ -254,14 +254,14 @@ function dealHand(){
   S.hand = []; S.word = [];
   deal(10).forEach(function(b){ S.hand.push({id:++uid, b:b, v:0}); });
 }
-function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); if (S.net){ S.dl = Date.now() + T_WORD; S.left = 0; } setMsg(""); render(); snd("shuffle"); }
+function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); S.dl = Date.now() + T_WORD; S.left = 0; setMsg(""); render(); snd("shuffle"); }
 function accept(e, r){
   var f = mk(e, r); f.src = {r:r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note};
   took(f);
 }
 function took(f){
   S.fighters.push(f);
-  S.phase = "made"; S.left = 0; if (S.net) S.dl = S.round < 3 ? Date.now() + T_MADE : 0;
+  S.phase = "made"; S.left = 0; S.dl = S.round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;   /* できた札を見せる時間。3体目のあと、CPU戦は少し待って対戦へ（友だち対戦は、2人そろってから数える） */
   setMsg(f.to ? "時間切れ！" : "", f.to ? "bad" : ""); render();
   if (f.to) snd("reject"); else snd("card", f.star);
   if (S.net) nCard();
@@ -273,7 +273,7 @@ function render(){
     if (f) p.append(el("span", "pe", f.emoji), el("span", "pn", f.name), el("span", "pt", String(f.total)));
     else {
       p.append(el("span", "solo", (i + 1) + "体目" + (i === S.round - 1 ? " を作る" : "")));
-      if (S.net && i === S.round - 1){ var tm = el("b", "tm"); tm.id = "tm"; p.classList.add("tmd"); p.append(tm); }   /* 友だち対戦：残り時間 */
+      if (i === S.round - 1){ var tm = el("b", "tm"); tm.id = "tm"; p.classList.add("tmd"); p.append(tm); }   /* 残り時間 */
     }
     pips.append(p);
   }
@@ -307,7 +307,7 @@ function render(){
     sb.classList.add("tight");
     if (stg.scrollHeight > stg.clientHeight + 1) sb.classList.add("tight2");   /* それでも入りきらなければ、候補の札を少しつめる */
   }
-  if (S.net){ nPaint(); nKeep(); }
+  nPaint(); if (S.net) nKeep();
 }
 function renderOpts(){
   var box = $("opts"); box.replaceChildren(); box.classList.toggle("two", S.opts.length > 3);
@@ -593,7 +593,7 @@ $("bStart").addEventListener("click", newMatch);
    hi（入った）／p（何体できたか）／c（3体そろった。中身は当てられない印だけ）／r（中身。2人とも c を出して「対戦をはじめる」を押してから）／
    s（対戦を何手目まで進めたか）／a（もう一度）／bye（部屋を出た）。
    画面は、通り道に残っている知らせを最初から読み直して組み立てる。だから、閉じて開き直しても続きから遊べる。
-   決まりはCPU戦と同じ。友だち対戦だけ、1体を作るのは60秒まで（AIの判定中は時計を止める）。時間切れの1体は「じかんぎれ」の札になる。 */
+   決まりはCPU戦と同じ。1体を作るのは60秒まで（AIの判定中は時計を止める）。時間切れの1体は「じかんぎれ」の札になる。時計は、CPU戦でも同じように動く（v0.22から）。 */
 function rnd(n, A){ var s = "", a = new Uint32Array(n); crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += A.charAt(a[i] % A.length); return s; }
 function sha(s){ return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){ return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
 function mkTimeout(i){ return {r:"", name:"じかんぎれ", key:"!to|" + i, emoji:"⏰", g:"x", note:"時間切れ", hp:5, atk:5, total:10, bonus:0, star:1, to:1, src:{to:1}}; }
@@ -799,13 +799,16 @@ function nGo(){
   if (!N.rec.kk || !d.c[N.rec.pid] || !d.c[N.op] || N.rec.go === S.net) return;
   N.rec.go = S.net; nSave(); nSync();
 }
-/* 作る画面の、友だち対戦のときだけの表示：残り時間、あいてのようす、ボタンの文字 */
+/* 作る画面の、時計まわりの表示（CPU戦も友だち対戦も同じ）：残り時間、ボタンの文字。友だち対戦のときは、あいてのようすも */
 function nPaint(){
-  if (!N || !S || !S.net) return;
-  var d = nRd(S.net), me = N.rec.pid, op = N.op, b = $("bSubmit"), now = Date.now(), k = d.c[op] ? 3 : (d.k[op] || 0);
-  $("opSt").textContent = N.warn === "cap" ? "通信がきょうの上限に来た" : N.warn === "net" ? "つながりにくい…" : N.gone[op] ? "あいて：部屋を出た" : "あいて：" + (k === 3 ? "3体そろった！" : k ? k + "体できた" : "作っている…");
-  $("bQuit").hidden = false;
-  if (!(N.quitAt && now - N.quitAt < 3000)) $("bQuit").textContent = "部屋を出る";
+  if (!S || (S.net && !N)) return;
+  var net = !!S.net, b = $("bSubmit"), now = Date.now();
+  if (net){
+    var d = nRd(S.net), me = N.rec.pid, op = N.op, k = d.c[op] ? 3 : (d.k[op] || 0);
+    $("opSt").textContent = N.warn === "cap" ? "通信がきょうの上限に来た" : N.warn === "net" ? "つながりにくい…" : N.gone[op] ? "あいて：部屋を出た" : "あいて：" + (k === 3 ? "3体そろった！" : k ? k + "体できた" : "作っている…");
+    $("bQuit").hidden = false;
+    if (!(N.quitAt && now - N.quitAt < 3000)) $("bQuit").textContent = "部屋を出る";
+  }
   var tm = $("tm"), big = $("tmBig"), s = Math.ceil((S.phase === "judging" && S.left ? S.left : Math.max(0, S.dl - now)) / 1000);
   if (tm){ tm.textContent = "のこり " + s + "秒"; tm.classList.toggle("hot", s <= 10); }
   /* のこり10秒からは、手札のすぐ上に大きく出す（上の小さい表示は、文字札を見ていると気づかないので）。えらんでいる途中は、候補の下の知らせに出す */
@@ -817,6 +820,7 @@ function nPaint(){
   if (hurry && S.phase === "choose" && S.hurryS !== s){ S.hurryS = s; setMsg(txt + "！ えらばないと一番上に決まる", "hot"); }
   if (S.phase !== "made") return;
   if (S.round < 3){ b.textContent = (S.round + 1) + "体目を作る（" + Math.max(0, Math.ceil((S.dl - now) / 1000)) + "）"; return; }
+  if (!net){ b.textContent = "対戦をはじめる（" + Math.max(0, Math.ceil((S.dl - now) / 1000)) + "）"; return; }
   var both = !!(d.c[me] && d.c[op]), went = N.rec.go === S.net;
   b.textContent = !both ? "あいてを待っている…" : went ? "あいてのタップを待っている…" : "対戦をはじめる" + (N.goAt ? "（" + Math.max(0, Math.ceil((N.goAt - now) / 1000)) + "）" : "");
   b.classList.toggle("off", !both || went);
@@ -831,13 +835,14 @@ function nTimeout(){
   took(mkTimeout(S.round));
 }
 setInterval(function(){
-  if (!N || !S || !S.net || !$("sBuild").classList.contains("on")) return;
+  if (!S || (S.net && !N) || !$("sBuild").classList.contains("on")) return;
   var now = Date.now();
   if (S.phase === "judging"){ if (!S.left && S.dl){ S.left = Math.max(1, S.dl - now); S.dl = 0; } nPaint(); return; }   /* AIの判定中は、時計を止める */
   if (S.left){ S.dl = now + S.left; S.left = 0; }
   if (S.phase === "made"){
     if (S.round < 3){ if (S.dl && now >= S.dl){ nextRound(); return; } }
-    else if (N.goAt && now >= N.goAt && N.rec.go !== S.net) nGo();
+    else if (S.net){ if (N.goAt && now >= N.goAt && N.rec.go !== S.net) nGo(); }
+    else if (S.dl && now >= S.dl){ startBattle(S.fighters, S.cpu, 0); return; }
     nPaint(); return;
   }
   if (S.dl && now >= S.dl){ nTimeout(); return; }

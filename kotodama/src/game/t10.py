@@ -38,7 +38,7 @@ with sync_playwright() as p:
                 try: seen.append("RES " + r.url + " " + r.text())
                 except Exception: pass
         pg.on("request", on_req); pg.on("response", on_res)
-        pg.goto("file:///home/claude/game/test/index.html"); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(500)
+        pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => window.__t.times(99000, 99000, 99000)"); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(500)
         return pg
     def snap(pg, label):
         shot_n[0] += 1; pg.screenshot(path=f"shots/a_{shot_n[0]:02d}.png")
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     print("A. 1台目：図鑑にない言葉を出す")
     A = device()
     ok(A.inner_text("#aiStat") == "図鑑にない言葉はAIが判定する", "タイトルに「図鑑にない言葉はAIが判定する」と出る", A.inner_text("#aiStat"))
-    ok("v0.21" in A.inner_text(".ver"), "版の表示が v0.21"); snap(A, "タイトル")
+    ok("v0.22" in A.inner_text(".ver"), "版の表示が v0.22"); snap(A, "タイトル")
     A.click("#bStart"); A.wait_for_timeout(300)
     make(A, "たいしんかみくまとり", "たいしん", pills="じ"); ph = wait_phase(A, ["choose", "made", "edit"])
     ok(ph == "choose" and opts(A) == ["対人", "退陣", "タイ人", "大人"], "たいじん → 対人・退陣・タイ人・大人から選ぶ（大人物は出ない）", [ph, opts(A)])

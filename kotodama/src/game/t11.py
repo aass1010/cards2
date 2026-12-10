@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for (W, H) in [(375, 548), (375, 600), (390, 664), (402, 700), (390, 740), (430, 840)]:
         pg = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
         pg.route("**/*", lambda r: r.abort() if r.request.url.startswith("http") else r.continue_())
-        pg.goto("file:///home/claude/game/test/index.html"); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(300)
+        pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => window.__t.times(99000, 99000, 99000)"); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(300)
         pg.click("#bStart"); pg.wait_for_timeout(250)
         line = []
         for n in range(2, 9):
