@@ -18,11 +18,15 @@
 //   AIの鍵：値が sk-ant- で始まるものを1つ入れる（名前は何でもよい）。
 //   変えたいときだけ：MODEL_QUICK／MODEL_DEEP（使うAI）、DAY_USD／MONTH_USD（上限のドル）。
 //
+// AIへの頼み方：kotodama/prompt.json（GitHub）が大もと。数値の目安と見本もそこ。このファイルを貼り直さなくても、そこを直せば2分ほどで変わる。
+//
 // このファイルは game/build.py が uketsuke.template.gs から作る（手書きの図鑑の表記と、判定テストの読みを入れる）。直すときは、もとのほうを直す。
 
-const VER = 1;
+const VER = 2;
 const API_URL = 'https://api.anthropic.com/v1/messages', API_VER = '2026-10-21';
-const MODEL_QUICK = 'claude-haiku-5-5', MODEL_DEEP = 'claude-sonnet-5-5';
+// AIへの頼み方（文章・使うAI・考える深さ）は、GitHubのファイルから読む。まさちゃんの手を借りずに直せるように。読めないときは、下の内蔵のもので動く
+const CONF_URL = 'https://aass1010.github.io/cards2/kotodama/prompt.json';
+const CONF_DEFAULT = __CONF_DEFAULT__;
 // 値段（100万トークンあたりのドル：入力, 出力）。上限の計算と記録に使う。2026-12-10 に公式の料金表で確認
 const PRICE = { haiku: [0.10, 0.50], sonnet: [2, 10], opus: [4, 20] }, PRICE_ELSE = [10, 50];
 const DAY_USD = 1.5, MONTH_USD = 40;          // これをこえたら、その日・その月はAIを呼ばない（登録ずみの言葉は出せる）
@@ -30,6 +34,7 @@ const G_PER_MIN = 30, C_PER_10MIN = 25;       // 連打よけ：全体で1分に
 const TEST_PER_DAY = 6;                       // 判定テストは1日6回まで
 const MAXOPT = 6, MAXALL = 8;                 // 候補は、ふつうは6つまで。くわしく調べて8つまで
 const BACKUP_DAYS = 7, BACKUP_KEEP = 3;
+const RESET_MAX = 500;                        // 試運転の言葉をまっさらにできるのは、図鑑が500語までの間だけ
 
 const SH_ZUKAN = '図鑑', SH_YOMI = '調べた読み', SH_LOG = '記録', BK = '図鑑の写し ';
 const ZHEAD = ['よみ', '表記', '絵文字', 'ジャンル', 'HP', '攻撃', 'ひとこと', '説明', '登録日時', '調べたAI'];
@@ -88,13 +93,44 @@ function key_() {
   for (const k in all) { const x = String(all[k]).trim(); if (/^sk-ant-/.test(x)) return x; }
   return '';
 }
+// ---------- AIへの頼み方（GitHubのファイル。2分ごとに読み直す） ----------
+let CFG = null;
+function okCfg_(c) {
+  if (!c || typeof c !== 'object' || !Array.isArray(c.judge) || !c.judge.length || typeof c.deep !== 'string' || c.deep.length > 1000) return false;
+  let n = 0;
+  for (let i = 0; i < c.judge.length; i++) { if (typeof c.judge[i] !== 'string') return false; n += c.judge[i].length; }
+  const all = c.judge.join('\n');
+  const okM = function (m) { return typeof m === 'string' && /^claude-[a-z0-9-]{3,40}$/.test(m); };
+  const okE = function (e) { return e === '' || e === 'low' || e === 'medium' || e === 'high'; };
+  return n <= 12000 && all.indexOf('<<r>>') >= 0 && all.indexOf('<<known>>') >= 0 && okM(c.model_quick) && okM(c.model_deep) && okE(c.effort_quick) && okE(c.effort_deep);
+}
+function cfg_() {
+  if (CFG) return CFG;
+  const cache = CacheService.getScriptCache();
+  let c = null;
+  try { const t = cache.get('cfg'); if (t) { const j = JSON.parse(t); if (okCfg_(j)) c = j; } } catch (e) {}
+  if (!c && !cache.get('cfg_miss')) {
+    try {
+      const r = UrlFetchApp.fetch(CONF_URL + '?t=' + Math.floor(Date.now() / 120000), { muteHttpExceptions: true });
+      if (r.getResponseCode() === 200) { const j = JSON.parse(r.getContentText()); if (okCfg_(j)) { c = j; cache.put('cfg', JSON.stringify(j), 120); } }
+    } catch (e) {}
+    if (!c) cache.put('cfg_miss', '1', 120);   // 読めなかったら、2分は内蔵のもので動く
+  }
+  CFG = c ? { c: c, src: 'GitHub' } : { c: CONF_DEFAULT, src: '内蔵' };
+  return CFG;
+}
+function model_(deep) { const c = cfg_().c; return deep ? conf_('MODEL_DEEP', c.model_deep) : conf_('MODEL_QUICK', c.model_quick); }
+function effort_(deep) { const c = cfg_().c; return deep ? c.effort_deep : c.effort_quick; }
+
 function day_() { return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'); }
 function json_(o) { o.v = VER; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function text_(t) { return ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.TEXT); }
 function r5_(x) { return Math.max(5, Math.round(x / 5) * 5); }
 function toHira_(s) {
-  return String(s == null ? '' : s).replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, '');
+  return String(s == null ? '' : s).replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･=＝]/g, '')
+    .replace(/ゔぁ/g, 'ば').replace(/ゔぃ/g, 'び').replace(/ゔぇ/g, 'べ').replace(/ゔぉ/g, 'ぼ').replace(/ゔ/g, 'ぶ');   // 「ゔ」の札はないので、ば行として扱う
 }
+function stamp_(d) { return Utilities.formatDate(d, 'Asia/Tokyo', 'MM-dd HH:mm:ss'); }
 // シートに書く文字：改行やタブを消す。先頭の = + - @ は式として動いてしまうので外す
 function safe_(s, max) {
   let t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f|]/g, ' ').trim();
@@ -200,11 +236,15 @@ function req_(key, body) {
   return { url: API_URL, method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': API_VER },
     payload: ascii_(JSON.stringify(body)), muteHttpExceptions: true };
 }
-function body_(model, text, maxTokens, schema) {
-  const b = { model: model, max_tokens: maxTokens, messages: [{ role: 'user', content: text }] };
-  if (schema) b.output_config = { format: { type: 'json_schema', schema: schema } };
+// 頼み方は3通り：0＝考える深さ＋形の指定／1＝形の指定だけ／2＝どちらもなし。断られたら（400）次の形で聞き直し、通った形を6時間覚える
+function body_(model, text, maxTokens, schema, effort, variant) {
+  const b = { model: model, max_tokens: maxTokens, messages: [{ role: 'user', content: text }] }, oc = {};
+  if (variant < 1 && effort) oc.effort = effort;
+  if (variant < 2 && schema) oc.format = { type: 'json_schema', schema: schema };
+  if (oc.effort || oc.format) b.output_config = oc;
   return b;
 }
+function variant_(model) { return Math.min(2, parseInt(CacheService.getScriptCache().get('v:' + model), 10) || 0); }
 function parse_(t) {
   t = String(t || '').trim();
   try { return JSON.parse(t); } catch (e) {}
@@ -233,17 +273,21 @@ function answer_(model, code, text) {
   if (!o.json) { o.err = 'fail'; o.note = (j.stop_reason === 'max_tokens' ? '途中で切れた' : 'JSONでない') + ' ' + t.slice(0, 80); }
   return o;
 }
-function call_(model, text, maxTokens, schema) {
+function call_(model, text, maxTokens, schema, effort) {
   const key = key_();
   if (!key) return { err: 'off', json: null, tin: 0, tout: 0, usd: 0, note: '鍵がない' };
-  let r, code, body;
-  try { r = UrlFetchApp.fetch(API_URL, req_(key, body_(model, text, maxTokens, schema))); code = r.getResponseCode(); body = r.getContentText(); }
-  catch (e) { return { err: 'busy', json: null, tin: 0, tout: 0, usd: 0, note: 'つながらない ' + String(e).slice(0, 120) }; }
-  if (code === 400 && schema) {   // 形の指定が受けつけられなかったら、指定なしでもう一度
-    try { r = UrlFetchApp.fetch(API_URL, req_(key, body_(model, text, maxTokens, null))); code = r.getResponseCode(); body = r.getContentText(); }
+  const t0 = Date.now();
+  let v = variant_(model), r, code, body;
+  for (;;) {
+    try { r = UrlFetchApp.fetch(API_URL, req_(key, body_(model, text, maxTokens, schema, effort, v))); code = r.getResponseCode(); body = r.getContentText(); }
     catch (e) { return { err: 'busy', json: null, tin: 0, tout: 0, usd: 0, note: 'つながらない ' + String(e).slice(0, 120) }; }
+    if (code !== 400 || v >= 2 || /credit|billing/i.test(body)) break;
+    v++;   // 形が受けつけられなかったら、1つ軽い形でもう一度
   }
-  return answer_(model, code, body);
+  if (code === 200 && v !== variant_(model)) CacheService.getScriptCache().put('v:' + model, String(v), 21600);
+  const a = answer_(model, code, body);
+  a.note = (a.note ? a.note + ' ' : '') + ((Date.now() - t0) / 1000).toFixed(1) + '秒' + (v ? ' 形' + v : '');
+  return a;
 }
 function log_(r, kind, model, a, result) {
   try { sheet_(SH_LOG, LHEAD).appendRow([new Date(), r, kind, model, a.tin, a.tout, Math.round(a.usd * 1e6) / 1e6, safe_(result + (a.note ? ' ' + a.note : ''), 200)]); } catch (e) {}
@@ -252,45 +296,19 @@ function log_(r, kind, model, a, result) {
 // ---------- 判定 ----------
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['list', 'sure'], properties: {
   list: { type: 'array', items: { type: 'object', additionalProperties: false,
-    required: ['name', 'yomi', 'emoji', 'genre', 'hp', 'atk', 'gloss', 'note', 'kind'],
-    properties: { name: { type: 'string' }, yomi: { type: 'string' }, emoji: { type: 'string' },
+    required: ['name', 'part', 'yomi', 'emoji', 'genre', 'hp', 'atk', 'gloss', 'note', 'kind'],
+    properties: { name: { type: 'string' }, part: { type: 'string' }, yomi: { type: 'string' }, emoji: { type: 'string' },
       genre: { type: 'string', enum: ['どうぶつ', 'たべもの', 'しぜん', 'もの', 'ひと', 'れきし', 'キャラ', 'でんせつ', 'ものごと', 'そのた'] },
       hp: { type: 'integer' }, atk: { type: 'integer' }, gloss: { type: 'string' }, note: { type: 'string' },
       kind: { type: 'string', enum: ['ふつう', 'ぞくせい', 'ぞんめい'] } } } },
   sure: { type: 'boolean' } } };
 
-// 数値の目安と見本は、ここが大もと。大きな図鑑を作るときも、同じ目安と見本を使う（桁がそろわなくなる）
+// 頼み方の文章は prompt.json が大もと（数値の目安と見本もそこ）。<<r>>＝読み、<<known>>＝もうある表記、<<deep>>＝調べ直しのときの1行
 function prompt_(r, known, deep) {
-  return [
-    'あなたは、ひらがなで作った言葉どうしを戦わせるゲームの審判です。',
-    'プレイヤーが出した読み: 「' + r + '」',
-    '',
-    'この読みを持つ名詞を、世の中のあらゆるものから探して候補にします。',
-    '対象: 生き物、食べ物、道具、建物、乗り物、自然、天体、人の立場や職業、家族の呼び方、国や地域の人（例: たいじん=タイ人）、できごと、現象、気持ち、考え方などの抽象的な言葉、伝説の存在、歴史上の人物（故人）、漫画・アニメ・ゲーム・小説・映画の登場人物。外来語やカタカナの名前も、読みが同じなら対象（例: らいおん=ライオン、るふぃ=ルフィ）。人名は、その呼び方だけで広く通じるなら名字だけ、名前だけでもよい（例: のぶなが=織田信長、いたどり=虎杖悠仁、ほわちょん=花城）。',
-    '',
-    '決まり:',
-    '1. 候補は、その読みで実際に読むものだけにする。読みが少しでも違うものは入れない（例: 「たいじん」に大人物〔だいじんぶつ〕は入れない）。候補ごとに、その表記の正しい読みを yomi に書く。',
-    '2. 同じ読みで別のものがあれば、よく知られた順に最大6つまで並べる（例: かみ=神、紙、髪）。1つしかなければ1つでよい。',
-    '3. 入れないもの: 存在しない言葉、動詞・形容詞・副詞・助詞、言葉の切れはし、単語をただ並べただけのもの、いま生きている実在の人物、下品な言葉や差別的な言葉。',
-    '4. すでに図鑑にあるもの: ' + (known.length ? known.join('、') : 'なし') + '。これと同じものは、別の表記でも候補に入れない。',
-    deep ? '5. これは調べ直しです。ここまでの候補にない意味や、あまり知られていないもの（作品の登場人物、歴史上の人物、専門の言葉、古い言葉、方言、外国の名前）も、ていねいに思い出して探す。ただし、確かに存在して、その読みで読むものだけを入れる。' : '',
-    '',
-    '強さ: hp と atk を5きざみの整数で決める。人がそのものに持つイメージ（大きさ、力、こわさ、影響の大きさ）で決める。hp+atk の目安:',
-    '20〜120 とても弱い（豆腐 10/5、蟻 5/10、あくび 10/30、赤ちゃん 10/5）',
-    '120〜300 ふつうの人、小型〜中型の動物、日用品、身近なできごと（人 90/60、犬 90/70、警察 170/170、寝坊 30/150）',
-    '300〜520 強い動物、武器、兵士、乗り物、やっかいな物事（熊 260/210、ライオン 240/250、侍 230/280、試験 200/300）',
-    '520〜760 英雄、名将、主役級のキャラ、大きな自然現象や社会の力（織田信長 330/380、虎杖悠仁 380/400、台風 350/380、税金 300/350）',
-    '760〜950 神話、最強格のキャラ、天体、人の力をこえた物事（関羽 400/420、竜 450/450、時間 600/300、宇宙 700/250、神 480/470）。950が上限。',
-    'hp と atk の配分は、そのものらしくする（象は hp が高い、蜂は atk が高い）。',
-    '国籍、民族、地域、宗教、性別、年代など、人の属性を表す言葉は、すべて「人」と同じ hp 90 / atk 60 にして、差をつけない。',
-    '',
-    'kind: 候補ごとに種類を書く。国籍・民族・地域・宗教・性別・年代など人の属性を表す言葉は「ぞくせい」。実在の人物で、いま生きている、または生きているかもしれない人は「ぞんめい」。それ以外は「ふつう」。',
-    '',
-    '出力はJSONだけ。',
-    '{"list":[{"name":"表記（漢字やカタカナ。人物は通じる範囲で正式な名前）","yomi":"その表記の読みをひらがなで","emoji":"合う絵文字を1つ","genre":"どうぶつ|たべもの|しぜん|もの|ひと|れきし|キャラ|でんせつ|ものごと|そのた のどれか","hp":数,"atk":数,"gloss":"何のことかを8文字以内で","note":"10文字以内のひとこと","kind":"ふつう|ぞくせい|ぞんめい のどれか"}],"sure":true}',
-    '候補がなければ {"list":[],"sure":true}。自分が知らないだけで固有名詞かもしれないときは sure を false にする。'
-  ].join('\n');
+  const c = cfg_().c, k = known.length ? known.join('、') : 'なし';
+  return c.judge.join('\n').replace(/<<r>>/g, function () { return r; }).replace(/<<known>>/g, function () { return k; }).replace(/<<deep>>/g, function () { return deep ? c.deep : ''; });
 }
+const PERSON = { p: 1, h: 1, c: 1, m: 1 };   // ひと・れきし・キャラ・でんせつ
 // AIの答えを、決まりに合うものだけにする：読みが合う／いま生きている人でない／人の属性は「人」と同じ数値／もうある表記でない
 function pick_(d, r, knownNames, room) {
   const raw = d && Array.isArray(d.list) ? d.list : [], seen = {}, out = [];
@@ -302,17 +320,27 @@ function pick_(d, r, knownNames, room) {
     const name = safe_(c.name, 16);
     if (!name || seen[name]) return;
     const g = GKEY[String(c.genre || '')] || 'x', attr = String(c.kind || '') === 'ぞくせい';
+    // yomi は part（name のうち、出された読みに当たる部分）の読み。名前の一部で呼べるのは人物やキャラだけ。part が name の中になければ使わない
+    const part = safe_(c.part, 16) || name;
+    if (part !== name && (!PERSON[g] || attr || name.indexOf(part) < 0)) return;
     const st = attr ? [90, 60] : stats_(c.hp, c.atk);
     seen[name] = 1;
     out.push({ name: name, emoji: emoji_(c.emoji), g: g, hp: st[0], atk: st[1], note: safe_(c.note, 14), gloss: safe_(c.gloss, 12) });
   });
   return { list: out, unsure: !out.length && ((d && d.sure === false) || raw.length > 0) };
 }
-function judge_(r, known, deep, model, kind) {
-  const a = call_(model, prompt_(r, known, deep), deep ? 5000 : 3000, SCHEMA);   // 答えそのものは数百トークン。AIが先に考える分の余裕を見て多めにしてある（使った分だけ払う）
+// 記録用：AIが出したのに使わなかった候補（読みちがい・存命・かぶり）
+function dropped_(d, kept) {
+  const raw = d && Array.isArray(d.list) ? d.list : [], k = {};
+  kept.forEach(function (e) { k[e.name] = 1; });
+  const out = raw.filter(function (c) { return c && !k[safe_(c.name, 16)]; }).map(function (c) { return safe_(c.name, 16) + '〔' + safe_(c.yomi, 12) + '〕'; });
+  return out.length ? ' ／外した: ' + out.join('、') : '';
+}
+function judge_(r, known, deep, model, kind, effort) {
+  const a = call_(model, prompt_(r, known, deep), deep ? 5000 : 3000, SCHEMA, effort);   // 答えそのものは数百トークン。AIが先に考える分の余裕を見て多めにしてある（使った分だけ払う）
   if (a.err) { log_(r, kind, model, a, 'できなかった（' + a.err + '）'); return { err: a.err, usd: a.usd, list: [], unsure: false, model: model }; }
   const p = pick_(a.json, r, known, MAXALL);
-  log_(r, kind, model, a, p.list.length ? p.list.map(function (e) { return e.name; }).join('、') : 'なし');
+  log_(r, kind, model, a, (p.list.length ? p.list.map(function (e) { return e.name; }).join('、') : 'なし') + dropped_(a.json, p.list));
   return { err: '', usd: a.usd, list: p.list, unsure: p.unsure, model: model };
 }
 // 書きこむ。同じ読みをだれかが先に書いていたら、そちらを正として、自分の答えは捨てる
@@ -342,10 +370,10 @@ function look_(r, cid) {
   const why = guard_(cid);
   if (why) return { ok: 0, why: why, list: cur.list };   // AIを呼べないときも、人が手で足した言葉は返す
   const known = (BASE[r] || []).concat(cur.list.map(function (e) { return e.name; }));
-  let res = judge_(r, known, false, conf_('MODEL_QUICK', MODEL_QUICK), 'ふつう');
-  const smart = conf_('MODEL_DEEP', MODEL_DEEP);
+  let res = judge_(r, known, false, model_(false), 'ふつう', effort_(false));
+  const smart = model_(true);
   if (!res.err && !res.list.length && res.unsure && smart !== res.model) {   // 速いAIが「知らないだけかも」と答えたら、賢いAIに聞き直す
-    const res2 = judge_(r, known, false, smart, '聞き直し');
+    const res2 = judge_(r, known, false, smart, '聞き直し', effort_(true));
     res2.usd += res.usd;
     if (!res2.err) res = res2; else res.usd = res2.usd;
   }
@@ -358,7 +386,7 @@ function deep_(r, cid) {
   const why = guard_(cid);
   if (why) return { ok: 0, why: why, list: cur.list };
   const known = (BASE[r] || []).concat(cur.list.map(function (e) { return e.name; }));
-  return commit_(r, judge_(r, known, true, conf_('MODEL_DEEP', MODEL_DEEP), 'くわしく'), 'deep');
+  return commit_(r, judge_(r, known, true, model_(true), 'くわしく', effort_(true)), 'deep');
 }
 
 // ---------- 図鑑の写し ----------
@@ -376,17 +404,7 @@ function backup_() {   // lock の中で呼ぶ。うまくいかなくても、�
   } catch (e) {}
 }
 
-// ---------- 判定テスト（読みの一覧は、このプログラムが持つ。ページからは文章を受け取らない） ----------
-function testPrompt_(yomi) {
-  return [
-    'あなたは、ひらがなで作った言葉どうしを戦わせるゲームの審判です。',
-    '下の読みそれぞれについて、その読みを持つ名詞を、世の中のあらゆるものから探します。',
-    '対象: 生き物、食べ物、道具、自然、人の立場や職業、国や地域の人、できごと、現象、抽象的な言葉、伝説の存在、歴史上の人物（故人）、漫画・アニメ・ゲーム・小説・映画の登場人物。外来語やカタカナの名前も読みが同じなら対象。人名は、その呼び方だけで広く通じるなら名字だけ、名前だけでもよい。',
-    '決まり: その読みで実際に読むものだけを入れる。存在しない言葉、動詞・形容詞・副詞、いま生きている実在の人物は入れない。同じ読みで別のものがあれば、よく知られた順に最大4つ。なければ空の配列。',
-    '出力はJSONだけ。形: {"読み":[{"name":"表記（人物は通じる範囲で正式な名前）","yomi":"その表記の読みをひらがなで"}]}',
-    '読みの一覧: ' + yomi.join('、')
-  ].join('\n');
-}
+// ---------- 判定テスト：本物の判定と同じ頼み方で、61語を1語ずつ聞く。図鑑には書かない（読みの一覧は、このプログラムが持つ。ページからは文章を受け取らない） ----------
 function test_(tier) {
   const key = key_();
   if (!key) return { ok: 0, why: 'off' };
@@ -395,24 +413,62 @@ function test_(tier) {
   const p = props_(), tk = 'test:' + day_(), n = parseInt(p.getProperty(tk), 10) || 0;
   if (n >= TEST_PER_DAY) return { ok: 0, why: 'cap' };
   p.setProperty(tk, String(n + 1));
-  const model = tier === 'deep' ? conf_('MODEL_DEEP', MODEL_DEEP) : conf_('MODEL_QUICK', MODEL_QUICK);
-  const parts = [], size = 16;
-  for (let i = 0; i < TEST_YOMI.length; i += size) parts.push(TEST_YOMI.slice(i, i + size));
-  let rs;
-  try { rs = UrlFetchApp.fetchAll(parts.map(function (ys) { return req_(key, body_(model, testPrompt_(ys), 5000, null)); })); }
-  catch (e) { return { ok: 0, why: 'busy' }; }
+  const deep = tier === 'deep', model = model_(deep), effort = effort_(deep), t0 = Date.now();
   const d = {}, sum = { err: '', tin: 0, tout: 0, usd: 0, note: '' };
-  rs.forEach(function (r) {
-    const a = answer_(model, r.getResponseCode(), r.getContentText());
+  const take = function (y, a) {
     sum.tin += a.tin; sum.tout += a.tout; sum.usd += a.usd;
-    if (a.err) { sum.err = sum.err || a.err; sum.note = a.note; return; }
-    for (const k in a.json) if (Array.isArray(a.json[k])) d[k] = a.json[k].slice(0, 6).map(function (c) { return { name: safe_(c && c.name, 16), yomi: safe_(c && c.yomi, 16) }; });
-  });
+    if (a.err) { sum.note = a.note; return false; }
+    d[y] = pick_(a.json, y, [], MAXOPT).list.map(function (e) { return { name: e.name, yomi: y, hp: e.hp, atk: e.atk, note: e.note }; });
+    return true;
+  };
+  // 1語目はふつうの呼び方で（頼み方の形が通るかも、ここで分かる）
+  const first = call_(model, prompt_(TEST_YOMI[0], [], false), 3000, SCHEMA, effort);
+  let rest = TEST_YOMI.slice(1), round = 0;
+  if (!take(TEST_YOMI[0], first)) { sum.err = first.err; rest = []; }
+  const v = variant_(model);
+  while (rest.length && round < 2) {
+    const again = [];
+    for (let i = 0; i < rest.length; i += 15) {
+      const ys = rest.slice(i, i + 15);
+      let rs;
+      try { rs = UrlFetchApp.fetchAll(ys.map(function (y) { return req_(key, body_(model, prompt_(y, [], false), 3000, SCHEMA, effort, v)); })); }
+      catch (e) { ys.forEach(function (y) { again.push(y); }); continue; }
+      rs.forEach(function (r, k) { if (!take(ys[k], answer_(model, r.getResponseCode(), r.getContentText()))) again.push(ys[k]); });
+    }
+    rest = again; round++;
+    if (rest.length && round < 2) Utilities.sleep(20000);   // こみあって断られた分は、少し待ってもう一度
+  }
+  rest.forEach(function (y) { d[y] = []; });
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); spend_(sum.usd); } catch (e) {} finally { try { lock.releaseLock(); } catch (e) {} }
+  sum.note = ((Date.now() - t0) / 1000).toFixed(0) + '秒' + (rest.length ? ' 答えなし' + rest.length + '語 ' + sum.note : '');
   log_('（61語）', '判定テスト', model, sum, sum.err ? 'できなかった（' + sum.err + '）' : Object.keys(d).length + '語ぶんの答え');
   if (sum.err) return { ok: 0, why: sum.err };
-  return { ok: 1, d: d, usd: Math.round(sum.usd * 1e4) / 1e4 };
+  return { ok: 1, d: d, usd: Math.round(sum.usd * 1e4) / 1e4, failed: rest.length, model: model };
+}
+
+// ---------- 試運転の言葉をまっさらにする／本番にする ----------
+// 試運転の間（launched の印がなく、図鑑が500語まで）だけ、図鑑と「調べた読み」を別の名前にしてよける（消さない）。次の判定から、新しいまっさらな図鑑ができる
+function reset_() {
+  if (props_().getProperty('launched')) return { ok: 0, why: 'bad' };
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) { return { ok: 0, why: 'busy' }; }
+  try {
+    const ss = book_(), z = ss.getSheetByName(SH_ZUKAN);
+    if (z && z.getLastRow() - 1 > RESET_MAX) return { ok: 0, why: 'bad' };
+    const tag = ' 試し' + stamp_(new Date()).replace(/[^0-9]/g, '');
+    let moved = 0;
+    [SH_ZUKAN, SH_YOMI].forEach(function (n) { const sh = ss.getSheetByName(n); if (sh) { sh.setName(n + tag); moved++; } });
+    return { ok: 1, moved: moved };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function launch_() { props_().setProperty('launched', '1'); return { ok: 1 }; }
+// 「記録」の新しい40行を読む（鍵やだれが出したかは入っていない）。?op=log
+function logs_() {
+  const s = sheet_(SH_LOG, LHEAD), n = s.getLastRow();
+  if (n < 2) return { ok: 1, rows: [] };
+  const k = Math.min(40, n - 1), v = s.getRange(n - k + 1, 1, k, 8).getValues();
+  return { ok: 1, rows: v.map(function (r) { return r.map(function (c, i) { return i === 0 && c && typeof c.getTime === 'function' ? stamp_(c) : (i >= 4 && i <= 6 ? Number(c) : String(c)); }); }) };
 }
 
 // ---------- 入り口 ----------
@@ -433,7 +489,7 @@ function check_() {
   if (c.get('check')) return '少し待ってから、もう一度ひらいてください（1分に1回だけ試せます）';
   c.put('check', '1', 60);
   if (!key_()) return 'AIの鍵が、まだ入っていません。';
-  const model = conf_('MODEL_QUICK', MODEL_QUICK), a = call_(model, '{"ok":true} とだけ答えてください。', 30, null);
+  const model = model_(false), a = call_(model, '{"ok":true} とだけ答えてください。', 300, null, effort_(false));
   log_('（接続テスト）', '接続テスト', model, a, a.err || 'つながった');
   if (!a.err || (a.err === 'fail' && a.tout > 0)) return 'AIにつながりました。';
   if (a.err === 'off') return 'AIにつながりません。鍵がちがうか、月の枠がまだ届いていないようです。（' + a.note + '）';
@@ -444,6 +500,8 @@ function hello_(q) {
   const z = sheet_(SH_ZUKAN, ZHEAD), words = Math.max(0, z.getLastRow() - 1);
   const lines = ['ことだまバトルの受付係は、動いています。（版 ' + VER + '）',
     'AIの鍵：' + (has ? '入っています' : 'まだ入っていません'),
+    'AIへの頼み方：' + cfg_().src + 'のもの（第' + (cfg_().c.v || '?') + '版）　ふだん ' + model_(false) + '／くわしく ' + model_(true),
+    'いまの状態：' + (props_().getProperty('launched') ? '本番' : '試運転（登録された言葉は、まっさらにできる）'),
     'AIが登録した言葉：' + words + '語',
     'きょう使ったお金：' + s.day.toFixed(3) + 'ドル（上限 ' + num_('DAY_USD', DAY_USD) + 'ドル）',
     '今月使ったお金：' + s.month.toFixed(3) + 'ドル（上限 ' + num_('MONTH_USD', MONTH_USD) + 'ドル）'];
@@ -455,6 +513,8 @@ function route_(m) {
     const op = String(m.op || ''), cid = okCid_(m.c) ? m.c : 'anon';
     if (op === 'ping') return ping_();
     if (op === 'test') return test_(m.tier === 'deep' ? 'deep' : 'quick');
+    if (op === 'reset') return reset_();
+    if (op === 'launch') return launch_();
     if (op === 'look' || op === 'deep') {
       if (!okYomi_(m.r)) return { ok: 0, why: 'bad' };
       return op === 'look' ? look_(m.r, cid) : deep_(m.r, cid);
@@ -475,6 +535,7 @@ function doGet(e) {
   try {
     if (q.op === 'ping') return json_(ping_());
     if (q.op === 'dump') return json_(dump_(parseInt(q.from, 10) || 0));
+    if (q.op === 'log') return json_(logs_());
     return text_(hello_(q));
   } catch (err) { return text_('受付係でエラーが起きました：' + String(err && err.message ? err.message : err).slice(0, 180)); }
 }

@@ -12,6 +12,7 @@
 |---|---|
 | `index.html` | 遊ぶページ。これ1つで動く（`src/game/build.py` が作る `dist/index.html` の写し） |
 | `uketsuke.gs` | 受付係のプログラム（Googleシートの中に貼るもの）。`src/uketsuke/uketsuke.gs` と同じ |
+| `prompt.json` | AIへの頼み方（文章・使うAI・考える深さ）。受付係が2分ごとにここを読むので、**このファイルを直して送るだけで、受付係を貼り直さずにAIへの頼み方を変えられる**。数値の目安と見本、ひとことの見本もここ。`src/uketsuke/prompt.json` と同じ中身にしておく |
 | `src/game/` | ページのもと。`template.html`（骨組みと見た目）、`script.js`（本体）、`sound.js`（音）、`zukan.txt`（手書きの図鑑。1行が「よみ・表記・絵文字・ジャンル・HP・攻撃・ひとこと」）、`build.py`（1つにまとめる）、`config.json`（受付係のURL。空なら手書きの図鑑だけ） |
 | `src/uketsuke/` | 受付係のプログラムの大もと（`uketsuke.template.gs`）。AIへの頼み方と数値の目安もここ。`build.py` が手書きの図鑑の表記を入れて `uketsuke.gs` を作る |
 | `src/sim/` | 作業場で確かめるための代役（受付係のプログラムそのものを動かす `daiyaku.js`、Googleの部品の代わり `gas_mock.js`、AIの代わり `fake_ai.js`）と、合格テスト `test_a.js` |
@@ -23,7 +24,8 @@
 2. `cd /home/claude/game && mkdir -p shots && python3 build.py`
 3. 別の窓で `node /home/claude/sim/daiyaku.js 8787`
 4. `node /home/claude/sim/test_a.js 8787 --real`、`python3 t10.py`、`python3 t11.py`、`python3 t8.py`、`python3 t9.py` が全部通ることを見る。
-5. `dist/index.html` を、このフォルダの `index.html` に写す。`uketsuke.gs` も同じように写す。
+5. `dist/index.html` を、このフォルダの `index.html` に写す。`uketsuke.gs` と `prompt.json` も同じように写す。
+6. 受付係のプログラム（`uketsuke.gs`）を変えたときだけ、持ち主がGoogleシートの中に貼り直して「デプロイを管理 → 新バージョン」で公開し直す必要がある。`prompt.json` だけの直しなら、いらない。
 
 ## 決まり
 

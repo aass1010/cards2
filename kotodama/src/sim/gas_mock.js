@@ -139,9 +139,10 @@ const Cache = {
 function fetchOne(url, o) {
   o = o || {};
   if (o.payload != null && typeof o.payload !== "string") throw new Error("代役は文字の payload だけ分かる");
-  const target = process.env.AI_BASE ? url.replace("https://api.anthropic.com", process.env.AI_BASE) : url;
+  let target = process.env.AI_BASE ? url.replace("https://api.anthropic.com", process.env.AI_BASE) : url;
+  if (process.env.CONF_BASE) target = target.replace("https://aass1010.github.io/cards2/kotodama", process.env.CONF_BASE);   // 頼み方のファイルも代役から読む
   const args = ["-s", "-S", "--max-time", "120", "-X", String(o.method || "get").toUpperCase(), "-w", "\n%{http_code}"];
-  if (process.env.AI_BASE) args.push("--noproxy", "*");
+  if (target.indexOf("http://127.0.0.1") === 0) args.push("--noproxy", "*");
   if (o.contentType) args.push("-H", "Content-Type: " + o.contentType);
   Object.keys(o.headers || {}).forEach(k => args.push("-H", k + ": " + o.headers[k]));
   if (o.payload != null) args.push("--data-binary", "@-");
@@ -172,8 +173,10 @@ module.exports = {
   Utilities: {
     sleep: sleep,
     formatDate(d, tz, fmt) {
-      if (fmt !== "yyyy-MM-dd") throw new Error("代役は yyyy-MM-dd だけ分かる");
-      return new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+      const f = new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(d);   // 2026-12-10 23:45:01
+      if (fmt === "yyyy-MM-dd") return f.slice(0, 10);
+      if (fmt === "MM-dd HH:mm:ss") return f.slice(5);
+      throw new Error("代役が知らない日付の形: " + fmt);
     }
   }
 };

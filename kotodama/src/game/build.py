@@ -30,7 +30,11 @@ tb = script[script.index("var TESTS = ["):]; tb = tb[:tb.index("];")]
 tests = re.findall(r'\["([ぁ-んー]+)",\[', tb)
 assert len(tests) == 61 and sum(len(v) for v in base.values()) == len(z.split("\n")), (len(tests), len(base))
 g = open("../uketsuke/uketsuke.template.gs", encoding="utf-8").read()
-assert g.count("__BASE__") == 1 and g.count("__TEST_YOMI__") == 1
+assert g.count("__BASE__") == 1 and g.count("__TEST_YOMI__") == 1 and g.count("__CONF_DEFAULT__") == 1
+# AIへの頼み方（uketsuke/prompt.json）。GitHubに置くものと同じ中身を、読めないときのために内蔵もする
+pj = json.load(open("../uketsuke/prompt.json", encoding="utf-8"))
+assert "<<r>>" in "\n".join(pj["judge"]) and "<<known>>" in "\n".join(pj["judge"]) and "<<deep>>" in "\n".join(pj["judge"])
+g = g.replace("__CONF_DEFAULT__", json.dumps(pj, ensure_ascii=False, separators=(",", ":")))
 g = g.replace("__BASE__", json.dumps(base, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))
 assert "sk-ant-" not in g.replace("sk-ant- で始まる", "").replace("/^sk-ant-/", ""), "鍵らしい文字が受付係のプログラムに入っている"
 open("../uketsuke/uketsuke.gs", "w", encoding="utf-8").write(g)
