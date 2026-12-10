@@ -124,7 +124,7 @@ p,h1,ol{margin:0}
   <div class="tl-btm">
     <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.18 ひとり用 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.19 ひとり用 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -945,7 +945,7 @@ var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひ�
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
 var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v1", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
-var UK_URL = "";   /* 受付係の場所。build.py が入れる。空なら、手書きの図鑑だけで遊ぶ */
+var UK_URL = "https://script.google.com/macros/s/AKfycbyKqGhAunarv7v_jdiE5lFTfxbxN3i3UZuIWB3TM3WuqaqcTWd36DrThnv5zAVtbJuO/exec";   /* 受付係の場所。build.py が入れる。空なら、手書きの図鑑だけで遊ぶ */
 
 function needOf(r){ var n = {}; Array.from(r).forEach(function(c){ var b = BASEOF[c] || c; n[b] = (n[b] || 0) + 1; }); return n; }
 var EMB = new Map(), EMB_LIST = [];
