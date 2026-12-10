@@ -2,24 +2,29 @@ import json, sys, os, re
 W = {"あ": 16, "い": 47, "う": 62, "え": 12, "お": 21, "か": 49, "き": 36, "く": 29, "け": 15, "こ": 35, "さ": 23, "し": 61, "す": 18, "せ": 11, "そ": 13, "た": 34, "ち": 17, "つ": 28, "て": 13, "と": 32, "な": 18, "に": 10, "ぬ": 4, "ね": 10, "の": 13, "は": 27, "ひ": 21, "ふ": 17, "へ": 5, "ほ": 17, "ま": 24, "み": 22, "む": 9, "め": 10, "も": 13, "や": 21, "ゆ": 18, "よ": 22, "ら": 23, "り": 24, "る": 10, "れ": 7, "ろ": 13, "わ": 9, "ん": 62, "ー": 14}
 z = open("zukan.txt", encoding="utf-8").read().strip()
 assert "`" not in z and "${" not in z and "\\" not in z
+# 大きな図鑑（手で書いた第2部）。check_zukan2.py を通ったものだけを入れること
+z2 = open("zukan2.txt", encoding="utf-8").read().strip() if os.path.exists("zukan2.txt") else ""
+assert "`" not in z2 and "${" not in z2 and "\\" not in z2
 script = open("script.js", encoding="utf-8").read().rstrip()
 t = open("template.html", encoding="utf-8").read().replace("__SCRIPT__", script.replace("/*__SOUND__*/", open("sound.js", encoding="utf-8").read().rstrip()))
-assert t.count("`__ZUKAN__`") == 1 and t.count("__WEIGHTS__") == 1 and t.count('"__UKETSUKE__"') == 1 and t.count('"__NTFY__"') == 1
+assert t.count("`__ZUKAN2__`") == 1 and t.count("`__ZUKAN__`") == 1 and t.count("__WEIGHTS__") == 1 and t.count('"__UKETSUKE__"') == 1 and t.count('"__NTFY__"') == 1
 # 受付係の場所：config.json の uketsuke（まさちゃんがGoogleで公開したときに出るURL）。空なら、手書きの図鑑だけで遊ぶページになる
 conf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("config.json") else {}
 uk = conf.get("uketsuke", "")
 assert uk == "" or re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", uk), "受付係のURLの形がちがう"
 assert "sk-ant-" not in t, "鍵らしい文字がページに入っている"
-filled = t.replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
+filled = t.replace("`__ZUKAN2__`", "`" + z2 + "`").replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
 # 友だち対戦の通り道：config.json の ntfy（札の卓と同じ ntfy.sh）。空なら、友だち対戦のボタンを出さない
 nt = conf.get("ntfy", "https://ntfy.sh")
 assert nt == "" or re.fullmatch(r"https://[a-z0-9.-]+", nt), "通り道のURLの形がちがう"
 out = filled.replace('"__UKETSUKE__"', json.dumps(uk)).replace('"__NTFY__"', json.dumps(nt))
 os.makedirs("dist", exist_ok=True); os.makedirs("test", exist_ok=True)
 open("dist/index.html", "w", encoding="utf-8").write(out)
+ver = re.search(r'class="ver">\s*(v\d+\.\d+)', out).group(1)
+open("dist/version.txt", "w", encoding="utf-8").write(ver + "\n")   # ページが「新しい版が出ているか」を見るための、小さなファイル
 # 検査用：受付係の代役（sim/daiyaku.js）につなぐ。小さな窓口（__t）も足す
 tout = filled.replace('"__UKETSUKE__"', json.dumps(os.environ.get("KOTODAMA_TEST_URL", "http://127.0.0.1:8787/exec"))).replace('"__NTFY__"', json.dumps(os.environ.get("KOTODAMA_TEST_NTFY", "http://127.0.0.1:8788")))
-hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, times:function(w, m, g, h){ T_WORD = w; T_MADE = m; T_GO = g; if (h != null) T_HURRY = h; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
+hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, big:function(on){ if (!on){ BIG.clear(); Object.keys(DONE).forEach(function(k){ delete DONE[k]; }); } }, times:function(w, m, g, h){ T_WORD = w; T_MADE = m; T_GO = g; if (h != null) T_HURRY = h; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
 i = tout.rindex("})();")
 open("test/index.html", "w", encoding="utf-8").write(tout[:i] + hook + tout[i + 5:])
 print("built", len(out.encode("utf-8")), "bytes", "| 受付係:", uk or "（まだなし）")

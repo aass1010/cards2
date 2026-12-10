@@ -1,0 +1,63 @@
+# 大きな図鑑（手で書いた第2部）の点検。z2/*.txt を名前の順につなげて zukan2.txt を作り、決まりに合わない行があれば止める。
+#   python3 check_zukan2.py        点検して zukan2.txt を書き出す
+import glob, sys, collections, unicodedata
+BASE = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん"
+MAP = {}
+for a, b in zip("がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "かきくけこさしすせそたちつてとはひふへほはひふへほ"): MAP[a] = b
+for a, b in zip("ぁぃぅぇぉゃゅょっ", "あいうえおやゆよつ"): MAP[a] = b
+def yomi_bad(r):
+    if not (2 <= len(r) <= 8): return "長さ"
+    cnt = collections.Counter()
+    for ch in r:
+        if ch == "ー": cnt["ー"] += 1; continue
+        b = MAP.get(ch, ch)
+        if b not in BASE: return "文字 " + ch
+        cnt[b] += 1
+    if r[0] in "ーんっ": return "はじまり"
+    if cnt["ー"] > 1: return "ーが2個"
+    for k, v in cnt.items():
+        if k != "ー" and v > 2: return "同じ文字が3個 " + k
+    return ""
+hand = collections.defaultdict(list)
+for line in open("zukan.txt", encoding="utf-8"):
+    p = line.rstrip("\n").split("|")
+    if len(p) == 7: hand[p[0]].append(p[1])
+out, seen, bad, warn = [], {}, 0, 0
+done = set(); per = collections.Counter(); genres = collections.Counter(); files = sorted(glob.glob("z2/*.txt"))
+for f in files:
+    for n, line in enumerate(open(f, encoding="utf-8"), 1):
+        line = line.rstrip("\n").strip()
+        if not line or line.startswith("#"): continue
+        p = line.split("|"); where = f"{f}:{n}"
+        def err(msg):
+            global bad; bad += 1; print("×", where, msg, line)
+        if len(p) == 2 and p[1] == "=":
+            if p[0] not in hand: err("手書きの図鑑にない読みに「=」")
+            if p[0] in done: err("同じ読みの印が2回")
+            done.add(p[0]); out.append(line); continue
+        if len(p) != 7: err("区切りの数"); continue
+        r, name, emo, g, hp, atk, note = p
+        y = yomi_bad(r)
+        if y: err("読み：" + y); continue
+        if not name or not note or not emo: err("空の欄"); continue
+        if all(ord(c) < 0x2000 for c in emo): err("絵文字でない")
+        if any(c in "|`$\\<>" for c in name + note): err("使えない記号")
+        if g not in "afnophcmkx" or len(g) != 1: err("ジャンル")
+        try: hp, atk = int(hp), int(atk)
+        except ValueError: err("数値"); continue
+        if hp % 5 or atk % 5 or hp < 5 or atk < 5: err("5きざみでない")
+        if hp + atk > 950: err("合計が950をこえる")
+        if (r, name) in seen: err("同じ読みと表記が2回（前は " + seen[(r, name)] + "）")
+        if name in hand.get(r, []): err("手書きの図鑑にもうある")
+        if len(note) > 12: err("ひとことが長い（" + str(len(note)) + "字）")
+        elif len(note) > 10: warn += 1
+        if len(name) > 14: err("表記が長い")
+        seen[(r, name)] = where; done.add(r); per[r] += 1; genres[g] += 1; out.append(line)
+many = [r for r in per if per[r] + len(hand.get(r, [])) > 8]
+for r in many: print("△ 候補が8つをこえる（うしろは出ない）:", r, per[r] + len(hand.get(r, [])))
+left = sorted(set(hand) - done)
+print("言葉", len(seen), "／読み", len(done), "（うち、手書きの図鑑の読み", len(done & set(hand)), "／", len(hand), "）／ジャンル", dict(sorted(genres.items())), "／ひとこと11〜12字", warn)
+if "-v" in sys.argv: print("まだ見ていない手書きの読み:", " ".join(left))
+if bad: print("× 直すところ:", bad); sys.exit(1)
+open("zukan2.txt", "w", encoding="utf-8").write("\n".join(out) + "\n")
+print("zukan2.txt に書き出した:", len(out), "行")

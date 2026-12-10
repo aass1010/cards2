@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append("PAGEERROR " + str(e)))
     pg.route("**/*", lambda r: r.abort() if r.request.url.startswith("http") else r.continue_())
     pg.add_init_script(STUB)
-    pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => window.__t.times(99000, 99000, 99000)"); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(300)
+    pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => { window.__t.times(99000, 99000, 99000); window.__t.big(false); }");   # 前からある検査は、大きな図鑑なし・時計ゆるめで（受付係とのやりとりや見た目を見るため） pg.add_style_tag(content=STRESS); pg.wait_for_timeout(300)
     def snap(label):
         n[0] += 1; pg.screenshot(path=f"shots/{tag}_{n[0]:02d}.png")
         bad = pg.evaluate(CHECK)

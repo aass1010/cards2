@@ -25,15 +25,19 @@ post(UK, "/ctl/reset"); KEY = get(UK, "/ctl/state")["key"]; post(UK, "/ctl/prop"
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--disable-background-networking", "--disable-sync", "--disable-component-update", "--no-first-run", "--autoplay-policy=no-user-gesture-required"])
-    def device(url=PAGE, W=390, H=740):
+    def device(url=PAGE, W=390, H=740, big=False):   # big=False：大きな図鑑なしで（受付係とのやりとりを見る検査のため）
         cx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2)
         pg = cx.new_page(); pg.errs = []; pg.W, pg.H = W, H
         pg.on("pageerror", lambda e: pg.errs.append(str(e)))
         pg.route("**/*", lambda r: r.continue_() if (r.request.url.startswith(UK) or r.request.url.startswith(NT) or not r.request.url.startswith("http")) else r.abort())
-        pg.goto(url); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(400)
+        pg.goto(url); pg.add_style_tag(content=STRESS); pg.big = big
+        if not big: pg.evaluate("() => window.__t.big(false)")
+        pg.wait_for_timeout(400)
         return pg
     def reopen(pg):
-        pg.reload(); pg.add_style_tag(content=STRESS); pg.wait_for_timeout(300)
+        pg.reload(); pg.add_style_tag(content=STRESS)
+        if not pg.big: pg.evaluate("() => window.__t.big(false)")
+        pg.wait_for_timeout(300)
     def snap(pg, label):
         shot_n[0] += 1; pg.screenshot(path=f"shots/c_{shot_n[0]:02d}.png")
         bad = pg.evaluate(CHECK); sc = pg.evaluate(SCROLL); ov = pg.evaluate(OVERLAP)
@@ -71,7 +75,7 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.24" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.24", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.25" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.25", txt(A, ".ver")); snap(A, "タイトル")
     how = A.evaluate("() => ({steps: [...document.querySelectorAll('#tHow .fs p')].map(e => e.textContent), tiles: [...document.querySelectorAll('#tHow .ft .tile')].map(e => e.textContent).join(''), mini: document.querySelector('#tHow .mini').innerText.replace(/\\s+/g, ' '), pts: [...document.querySelectorAll('#tHow .pts li')].map(e => e.textContent), all: document.getElementById('sTitle').textContent})")
     ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and "時間" not in how["all"],
        "タイトルのあそび方：「く・ま」→ 熊の札（260／210）→ ぶつける、の3コマと、決まり3行。前の札（織田信長・時間）は出ていない", how)
@@ -339,6 +343,24 @@ with sync_playwright() as p:
         ok(all(v <= (1 if k == "ー" else 2) for k, v in cnt.items()), "同じ文字は2個まで（ーは1個まで）の決まりは、引き直しのあとも守られる", cnt)
         J.click("#bSubmit"); until(J, "() => window.__t.S().phase !== 'judging'", 9000); ok(S(J, "phase") == "made" and team(J)[0][0] == "熊", "そのまま提出できる：熊", [S(J, "phase"), txt(J, "#msg")])
         ok(not J.errs, "エラーなし", J.errs); J.context.close()
+    print("16. 大きな図鑑：そこにある読みは、受付係に聞かずにすぐ出る")
+    K = device(PAGE, 390, 740, big=True); K.evaluate("() => window.__t.times(99000, 99000, 99000)"); asked = []
+    K.on("request", lambda r: asked.append(r.post_data or "") if r.url.startswith(UK) and r.method == "POST" else None)
+    K.click("#bStart"); K.wait_for_timeout(600); asked.clear()
+    def quick(tiles, word, pills=""):
+        K.evaluate("a => window.__t.hand(a)", list(tiles))
+        for ch in word: K.locator("#hand .tile", has_text=ch).first.click(force=True)
+        for ch in pills: K.locator("#word .pill", has_text=ch).first.click()
+        t0 = time.time(); K.click("#bSubmit"); until(K, "() => window.__t.S().phase !== 'judging' && window.__t.S().phase !== 'edit'", 3000); return time.time() - t0
+    dt = quick("あおくまとりさるいぬ", "あお")
+    ok(S(K, "phase") == "made" and team(K)[0][0] == "青" and dt < 0.6 and not asked, "大きな図鑑の言葉（あお＝青）：待たずに札になる。受付係には聞いていない（%.2f秒）" % dt, [S(K, "phase"), team(K), asked])
+    K.click("#bSubmit"); K.wait_for_timeout(150); dt = quick("くまとりさるいぬかみ", "くま")
+    ok(S(K, "phase") == "choose" and [x.inner_text() for x in K.locator("#opts .on").all()] == ["熊", "隈"] and dt < 0.6 and not asked, "手書きの言葉と同じ読み（くま＝熊・隈）：すぐ候補が出る。手書きの399語が先にならぶ", [[x.inner_text() for x in K.locator("#opts .on").all()], asked])
+    K.locator("#opts .opt", has_text="熊").first.click(); K.wait_for_timeout(150); K.click("#bSubmit"); K.wait_for_timeout(150); dt = quick("いぬねことらうしさる", "いぬ")
+    ok(S(K, "phase") == "made" and team(K)[2][0] == "犬" and dt < 0.6 and not asked, "手書きの399語だけの読み（いぬ）も、もう待たない（前は受付係の返事を待っていた）", [S(K, "phase"), asked])
+    n2 = K.evaluate("() => window.__kotodama.EMB.size"); big = K.evaluate("() => { var n = 0; document.documentElement.innerHTML.replace(/\\n[ぁ-んー]{2,8}\\|[^|\\n]+\\|[^|\\n]+\\|[afnophcmkx]\\|\\d+\\|\\d+\\|[^|\\n]+/g, function(){ n++; }); return n; }")
+    ok(big >= 1000, "ページに入っている言葉は、手書きと合わせて %d 語" % big, [n2, big])
+    ok(not K.errs, "エラーなし", K.errs)
     ok(not any(pg.errs for pg in (A, Bp, C, D, E, F, H)), "全部の端末でエラーなし", [pg.errs for pg in (A, Bp, C, D, E, F, H)])
     b.close()
 print("\n合計: ○ %d ／ × %d" % (res["ok"], res["ng"]))

@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg = b.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("**/*", lambda r: r.abort() if r.request.url.startswith("http") else r.continue_())
-    pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => window.__t.times(99000, 99000, 99000)"); pg.wait_for_timeout(200)
+    pg.goto("file:///home/claude/game/test/index.html"); pg.evaluate("() => { window.__t.times(99000, 99000, 99000); window.__t.big(false); }");   # 前からある検査は、大きな図鑑なし・時計ゆるめで（受付係とのやりとりや見た目を見るため） pg.wait_for_timeout(200)
     res = pg.evaluate(JS)
     for k, v in res.items(): print(f"{k:13s}", v)
     print("errors:", errs); b.close()

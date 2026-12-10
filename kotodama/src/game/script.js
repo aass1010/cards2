@@ -2,6 +2,7 @@
 "use strict";
 /*__SOUND__*/
 var ZUKAN_SRC = `__ZUKAN__`;
+var ZUKAN2_SRC = `__ZUKAN2__`;
 var W = __WEIGHTS__;
 var ORDER = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー";
 var VAR = {"か":"かが","き":"きぎ","く":"くぐ","け":"けげ","こ":"こご","さ":"さざ","し":"しじ","す":"すず","せ":"せぜ","そ":"そぞ",
@@ -96,6 +97,20 @@ function saveReg(r, list, deep){
   } catch (e){}
   return l;
 }
+/* 大きな図鑑（手で書いた第2部。zukan2.txt）。ここに出てくる読みは、同じ読みの言葉をぜんぶ書いてあるので、AIに聞きに行かない（＝待たずに出る）。
+   「読み|=」の行は、「この読みは手書きの399語にある分でぜんぶ」という印。手書きの399語と同じ表記があれば、399語のほうが先 */
+var BIG = new Map(), DONE = {};
+ZUKAN2_SRC.split("\n").forEach(function(line){
+  var p = line.split("|");
+  if (p.length === 2 && p[1] === "="){ DONE[p[0]] = 1; return; }
+  if (p.length !== 7) return;
+  var e = {r:p[0], name:p[1], emoji:p[2], g:p[3], hp:+p[4], atk:+p[5], note:p[6], gloss:""};
+  DONE[e.r] = 1;
+  if ((EMB.get(e.r) || []).some(function(x){ return x.name === e.name; })) return;
+  if (!BIG.has(e.r)) BIG.set(e.r, []);
+  BIG.get(e.r).push(e);
+});
+function knownOf(r){ return (EMB.get(r) || []).concat(BIG.get(r) || []); }
 function cpuPool(){
   var pool = EMB_LIST.slice(), reg = loadReg();
   Object.keys(reg).forEach(function(r){
@@ -179,15 +194,16 @@ function keep(r, j, known){
   MISS[r] = {d:j.deep ? 1 : 0}; return l;   /* 見つからなかった読みは、この回だけ覚える（あとでだれかが見つけたら出せるように） */
 }
 function deepSearch(r){
-  var known = (EMB.get(r) || []).slice(), x = regOf(loadReg(), r), have = merge(known, x ? x.l : []);
+  var known = knownOf(r), x = regOf(loadReg(), r), have = merge(known, x ? x.l : []);
   return ask({op:"deep", r:r}, 120000).then(function(j){
     var list = merge(known, keep(r, {list:j.list, deep:1}, known)).slice(0, MAXALL);
     return {list:list, added:Math.max(0, list.length - have.length)};
   }).catch(function(err){ return {list:have, added:0, why:ukWhy(err)}; });
 }
 function candidates(r){
-  var known = (EMB.get(r) || []).slice(), x = regOf(loadReg(), r);
+  var known = knownOf(r), x = regOf(loadReg(), r);
   function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why, ai:!!ai}; }
+  if (DONE[r]) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
   if (x){
     /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
     if (!aiOff && !FRESH[r] && Date.now() - x.t > STALE){ FRESH[r] = 1; ask({op:"look", r:r}, 45000).then(function(j){ keep(r, j, known); }, function(){}); }
@@ -610,7 +626,7 @@ function teamFrom(list){
     var c = list[i], f = null;
     if (c && c.to === 1) f = mkTimeout(i + 1);
     else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,8}$/.test(c.r)){
-      var e = (EMB.get(c.r) || []).filter(function(x){ return x.name === c.name; })[0] || tidy([c], c.r)[0];
+      var e = knownOf(c.r).filter(function(x){ return x.name === c.name; })[0] || tidy([c], c.r)[0];
       if (e){ f = mk(e, c.r); f.src = {r:c.r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note}; }
     }
     if (!f || seen[f.key]) return null;
@@ -991,8 +1007,8 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
 (function(){
   if (location.protocol !== "https:" || QS.get("v")) return;
   var cur = verNum(document.querySelector(".ver").textContent);
-  fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
-    var m = /class="ver">\s*(v\d+\.\d+)/.exec(t);
+  fetch("version.txt?v=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){   /* 版の番号だけの小さなファイル */
+    var m = /(v\d+\.\d+)/.exec(t);
     if (!m || verNum(m[1]) <= cur || S || (N && N.go)) return;   /* もう遊びはじめていたら、じゃましない */
     var q = new URLSearchParams(location.search); q.set("v", String(Date.now()));
     location.replace(location.pathname + "?" + q.toString());
