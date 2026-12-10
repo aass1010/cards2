@@ -1,6 +1,7 @@
 // 合格テストA（受付係と共有図鑑）を、代役で確かめる。使い方: node sim/test_a.js （先に node sim/daiyaku.js 8787 を動かしておく）
 "use strict";
 const fs = require("fs"), path = require("path");
+const PV = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt.json"), "utf8")).v;   // いまの頼み方の版（検査の中で数字を決め打ちしない）
 const BASE = "http://127.0.0.1:" + (process.argv[2] || "8787");
 let pass = 0, fail = 0;
 const ok = (c, label, extra) => { if (c) { pass++; console.log("  ○ " + label); } else { fail++; console.log("  × " + label + (extra !== undefined ? "  → " + JSON.stringify(extra) : "")); } };
@@ -179,7 +180,7 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   let capped = null; for (let i = 0; i < 6; i++) capped = await post({ op: "test", tier: "quick" });
   ok(capped.ok === 0 && capped.why === "cap", "判定テストは1日6回まで");
   const hello = await get(""), chk = await get("?op=check"), chk2 = await get("?op=check");
-  ok(hello.includes("動いています") && hello.includes("鍵：入っています") && hello.includes("GitHubのもの（第2版）") && hello.includes("試運転") && !hello.includes(K2), "受付係のURLをそのまま開くと、ようすが日本語で出る（鍵そのものは出ない）\n      " + hello.split("\n").join("\n      "));
+  ok(hello.includes("動いています") && hello.includes("鍵：入っています") && hello.includes("GitHubのもの（第" + PV + "版）") && hello.includes("試運転") && !hello.includes(K2), "受付係のURLをそのまま開くと、ようすが日本語で出る（鍵そのものは出ない）\n      " + hello.split("\n").join("\n      "));
   ok(chk.includes("AIにつながりました") && chk2.includes("少し待ってから"), "?op=check で、AIに本当につながるかを1分に1回ためせる");
   const dump = JSON.parse(await get("?op=dump&from=0"));
   ok(dump.ok === 1 && dump.rows.length === dump.total && dump.rows[0].length === 8 && dump.next === null, "?op=dump で、図鑑をまるごと読める（写し・大きな図鑑へのまとめ用）：" + dump.total + "語");
@@ -199,9 +200,9 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   ok(st.confHits === 1 && (await get("")).includes("GitHubのもの"), "頼み方のファイルを読みに行き、それを使っている");
   await look("たいじん"); await look("あるぱか"); st = await state();
   ok(st.confHits === 1, "2分のあいだは、読み直さない（読みに行ったのは1回のまま）");
-  await ctl("set", { offset: 130000, confEdit: { v: 3, model_quick: "claude-sonnet-5-5", judge: JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt.json"), "utf8")).judge.concat(["★検査用の目印★"]) } });
+  await ctl("set", { offset: 130000, confEdit: { v: PV + 1, model_quick: "claude-sonnet-5-5", judge: JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt.json"), "utf8")).judge.concat(["★検査用の目印★"]) } });
   const ce = await look("いちご"); st = await state();
-  ok(ce.ok === 1 && aiFor(st, "いちご")[0].marker && aiFor(st, "いちご")[0].model === "claude-sonnet-5-5" && (await get("")).includes("第3版"), "ファイルを書きかえると、2分後から新しい頼み方・新しいAIで聞く（プログラムの貼り直しはいらない）", aiFor(st, "いちご"));
+  ok(ce.ok === 1 && aiFor(st, "いちご")[0].marker && aiFor(st, "いちご")[0].model === "claude-sonnet-5-5" && (await get("")).includes("第" + (PV + 1) + "版"), "ファイルを書きかえると、2分後から新しい頼み方・新しいAIで聞く（プログラムの貼り直しはいらない）", aiFor(st, "いちご"));
   for (const [mode, label] of [["down", "ファイルに届かない"], ["broken", "ファイルがこわれている"], ["nomarker", "ファイルの中身が足りない"]]) {
     await fresh(); await ctl("set", { conf: mode });
     const r1 = await look("かみ"); st = await state();
