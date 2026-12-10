@@ -92,7 +92,6 @@ p,h1,ol{margin:0}
 .logo{font:400 clamp(44px,14vw,60px)/1.04 var(--f-disp);margin-top:6px;text-shadow:0 5px 0 var(--ink)}
 .logo span{display:block}.logo span+span{color:var(--pop)}
 .lead{font-size:15px;line-height:1.6;color:var(--soft);margin-top:12px}
-.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .mini{--sc:var(--s1);background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);overflow:hidden;text-align:center;padding-bottom:8px}
 .mini[data-star="2"]{--sc:var(--s2)}.mini[data-star="3"]{--sc:var(--s3)}.mini[data-star="4"]{--sc:var(--s4)}.mini[data-star="5"]{--sc:var(--s5)}
 .mini .band{background:var(--sc);border-bottom:3px solid var(--ink);font-size:11px;padding:2px 0;letter-spacing:1px}
@@ -101,9 +100,24 @@ p,h1,ol{margin:0}
 .mini .k{font-size:11px;color:#5a618c}
 .mini .s{font:400 13px/1.35 var(--f-disp);font-variant-numeric:tabular-nums}
 .mini .k{margin-bottom:4px}
-.how{list-style:none;padding:0;display:grid;gap:8px;counter-reset:h}
-.how li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;font-size:15px}
-.how li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--pop);color:var(--ink);display:grid;place-items:center;font:400 15px/1 var(--f-disp)}
+/* あそび方：文字札 → 札 → ぶつける、を3コマで見せる。タイトルと、友だちが入る画面で同じものを使う */
+.howto{display:grid;gap:14px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:start}
+.fs{display:grid;gap:7px;justify-items:center}
+.fv{width:100%;height:124px;background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;padding:6px 4px;overflow:hidden}
+.fs p{font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.num{width:26px;height:26px;border-radius:50%;background:var(--pop);color:var(--ink);display:inline-grid;place-items:center;font:400 14px/1 var(--f-disp);flex:none}
+.fa{align-self:start;margin-top:52px;color:var(--pop);font-style:normal;font-size:15px}
+.ft{display:flex;gap:5px;--t:40px}
+.ft .tile{font-size:22px;border-radius:10px;box-shadow:0 3px 0 var(--ink);cursor:default}
+.fv .mini{width:92%;box-shadow:0 3px 0 var(--ink);padding-bottom:5px}
+.fv .mini .e{font-size:26px;margin:4px 0 1px}.fv .mini .n{font-size:13px}.fv .mini .s{font-size:12px}.fv .mini .k{display:none}
+.vs{display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}.vs b{font-size:17px;font-weight:400}
+.vsr{font-size:11px;color:var(--soft);text-align:center;line-height:1.4;margin-top:6px}
+.pts{list-style:none;padding:0;display:grid;gap:6px}
+.pts li{font-size:14px;line-height:1.45;padding-left:16px;position:relative}
+.pts li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--pop)}
+.hh{font-size:14px;font-weight:900;margin-bottom:8px}
 .tl-btm{display:grid;gap:8px;justify-items:center}
 .tl-btns{display:grid;gap:8px;width:100%}
 /* 背の低い画面では、2つのボタンを横にならべる（1段ぶんの高さにおさめる） */
@@ -111,27 +125,23 @@ p,h1,ol{margin:0}
 @media (max-height:570px){.tl-btns .btn.big{min-height:48px}}
 .ai,.ver{font-size:12px;color:var(--soft);text-align:center}
 .ver .link{font-size:12px;min-height:28px;padding:0}
-@media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.mini .e{font-size:28px;margin:5px 0 2px}.how{gap:5px}.how li{font-size:14px}.tl-btm{gap:5px}}
+@media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}
+  .howto{gap:8px}.fv{height:102px}.fa{margin-top:41px}.ft{--t:34px}.ft .tile{font-size:19px}.fv .mini .e{font-size:21px;margin:2px 0 0}.fs{gap:5px}.pts{gap:3px}.pts li{font-size:13px}.hh{margin-bottom:5px}}
 </style>
 <section class="scr on" id="sTitle">
   <div>
     <p class="eyebrow">ひらがな ことば対戦</p>
     <h1 class="logo"><span>ことだま</span><span>バトル</span></h1>
-    <p class="lead">文字をならべて言葉を作ると、<br>その言葉どうしが戦う。</p>
+    <p class="lead">ひらがなで作った言葉が、札になって戦う。</p>
   </div>
-  <div class="minis" id="tMinis"></div>
-  <ol class="how">
-    <li>ひらがな10文字から言葉を1つ作る</li>
-    <li>3回くり返して3体そろえる</li>
-    <li>1体ずつぶつけて、多く勝てば勝ち</li>
-  </ol>
+  <div class="howto" id="tHow"></div>
   <div class="tl-btm">
     <div class="tl-btns">
       <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.23 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.24 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -305,6 +315,7 @@ p,h1,ol{margin:0}
 #sRoom{gap:12px}
 .rurl{background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 .rsp{flex:1;min-height:0}
+#rMsg:empty{display:none}
 </style>
 <section class="scr" id="sRoom">
   <h2 class="th">友だちと対戦</h2>
@@ -314,6 +325,7 @@ p,h1,ol{margin:0}
   <button class="btn" id="bCopy" type="button" hidden>URLをコピー</button>
   <button class="btn go big" id="bJoin" type="button" hidden>対戦に入る</button>
   <p class="msg" id="rMsg" role="status" aria-live="polite"></p>
+  <div id="rHow" hidden><p class="hh">あそび方</p><div class="howto" id="rHowIn"></div></div>
   <div class="rsp"></div>
   <button class="btn" id="bLeave" type="button">やめる</button>
 </section>
@@ -1735,6 +1747,7 @@ function nRoom(kind){
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
   $("bLeave").textContent = kind === "full" || kind === "bad" ? "タイトルへ" : "やめる";
+  $("rHow").hidden = kind !== "invite";   /* はじめての友だちに、あそび方を見せる */
   if (N.rk !== kind + "|" + w){   /* 同じ中身なら書き直さない（くるくるが止まらないように） */
     N.rk = kind + "|" + w;
     var m = $("rMsg"), t = w === "cap" ? "通信が、きょうの上限に来た。あしたまた遊んでね" : w === "net" ? "つながりにくい…電波をたしかめてね" : kind === "wait" ? "友だちを待っている…" : kind === "conn" ? "つないでいる…" : "";
@@ -1950,7 +1963,29 @@ $("bTestBack").addEventListener("click", function(){ show("sTitle"); });
 $("bRunQ").addEventListener("click", function(){ runTest("quick", "速いAI"); });
 $("bRunD").addEventListener("click", function(){ runTest("default", "賢いAI"); });
 
-["くま", "のぶなが", "じかん"].forEach(function(r){ $("tMinis").append(miniEl(mk(EMB.get(r)[0], r))); });
+/* あそび方の3コマ（文字札 → 札 → ぶつける）。タイトルと、友だちが入る画面に同じものを出す。札は手書きの図鑑の「くま」をそのまま使う */
+function howFill(box){
+  var flow = el("div", "flow"), pts = el("ul", "pts");
+  function step(n, label, vis){ var s = el("div", "fs"), v = el("div", "fv"), p = el("p"); v.append(vis); p.append(el("b", "num", String(n)), document.createTextNode(label)); s.append(v, p); return s; }
+  var ft = el("div", "ft"); ft.append(el("div", "tile", "く"), el("div", "tile", "ま"));
+  var vw = el("div"), vs = el("div", "vs"), vr = el("div", "vsr"); vs.append(el("span", "", "🐻"), el("b", "", "💥"), el("span", "", "🐈")); vr.append("のこりHPが", el("br"), "多いほうの勝ち"); vw.append(vs, vr);
+  flow.append(step(1, "言葉を作る", ft), el("i", "fa", "▶"), step(2, "札になる", miniEl(mk(EMB.get("くま")[0], "くま"))), el("i", "fa", "▶"), step(3, "ぶつける", vw));
+  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体を作るのは60秒まで", "札の強さとひとことは、AIが決める"].forEach(function(x){ pts.append(el("li", "", x)); });
+  box.append(flow, pts);
+}
+howFill($("tHow")); howFill($("rHowIn"));
+/* 新しい版が出ていたら、遊びはじめる前に一度だけ読み直す（ブラウザは10分ほど、前に開いたページを出すことがあるので） */
+function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 1000 + (+m[2]) : 0; }
+(function(){
+  if (location.protocol !== "https:" || QS.get("v")) return;
+  var cur = verNum(document.querySelector(".ver").textContent);
+  fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+    var m = /class="ver">\s*(v\d+\.\d+)/.exec(t);
+    if (!m || verNum(m[1]) <= cur || S || (N && N.go)) return;   /* もう遊びはじめていたら、じゃましない */
+    var q = new URLSearchParams(location.search); q.set("v", String(Date.now()));
+    location.replace(location.pathname + "?" + q.toString());
+  }).catch(function(){});
+})();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
 window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, tidy:tidy, toHira:toHira};
 })();

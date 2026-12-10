@@ -759,6 +759,7 @@ function nRoom(kind){
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
   $("bLeave").textContent = kind === "full" || kind === "bad" ? "タイトルへ" : "やめる";
+  $("rHow").hidden = kind !== "invite";   /* はじめての友だちに、あそび方を見せる */
   if (N.rk !== kind + "|" + w){   /* 同じ中身なら書き直さない（くるくるが止まらないように） */
     N.rk = kind + "|" + w;
     var m = $("rMsg"), t = w === "cap" ? "通信が、きょうの上限に来た。あしたまた遊んでね" : w === "net" ? "つながりにくい…電波をたしかめてね" : kind === "wait" ? "友だちを待っている…" : kind === "conn" ? "つないでいる…" : "";
@@ -974,7 +975,29 @@ $("bTestBack").addEventListener("click", function(){ show("sTitle"); });
 $("bRunQ").addEventListener("click", function(){ runTest("quick", "速いAI"); });
 $("bRunD").addEventListener("click", function(){ runTest("default", "賢いAI"); });
 
-["くま", "のぶなが", "じかん"].forEach(function(r){ $("tMinis").append(miniEl(mk(EMB.get(r)[0], r))); });
+/* あそび方の3コマ（文字札 → 札 → ぶつける）。タイトルと、友だちが入る画面に同じものを出す。札は手書きの図鑑の「くま」をそのまま使う */
+function howFill(box){
+  var flow = el("div", "flow"), pts = el("ul", "pts");
+  function step(n, label, vis){ var s = el("div", "fs"), v = el("div", "fv"), p = el("p"); v.append(vis); p.append(el("b", "num", String(n)), document.createTextNode(label)); s.append(v, p); return s; }
+  var ft = el("div", "ft"); ft.append(el("div", "tile", "く"), el("div", "tile", "ま"));
+  var vw = el("div"), vs = el("div", "vs"), vr = el("div", "vsr"); vs.append(el("span", "", "🐻"), el("b", "", "💥"), el("span", "", "🐈")); vr.append("のこりHPが", el("br"), "多いほうの勝ち"); vw.append(vs, vr);
+  flow.append(step(1, "言葉を作る", ft), el("i", "fa", "▶"), step(2, "札になる", miniEl(mk(EMB.get("くま")[0], "くま"))), el("i", "fa", "▶"), step(3, "ぶつける", vw));
+  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体を作るのは60秒まで", "札の強さとひとことは、AIが決める"].forEach(function(x){ pts.append(el("li", "", x)); });
+  box.append(flow, pts);
+}
+howFill($("tHow")); howFill($("rHowIn"));
+/* 新しい版が出ていたら、遊びはじめる前に一度だけ読み直す（ブラウザは10分ほど、前に開いたページを出すことがあるので） */
+function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 1000 + (+m[2]) : 0; }
+(function(){
+  if (location.protocol !== "https:" || QS.get("v")) return;
+  var cur = verNum(document.querySelector(".ver").textContent);
+  fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+    var m = /class="ver">\s*(v\d+\.\d+)/.exec(t);
+    if (!m || verNum(m[1]) <= cur || S || (N && N.go)) return;   /* もう遊びはじめていたら、じゃましない */
+    var q = new URLSearchParams(location.search); q.set("v", String(Date.now()));
+    location.replace(location.pathname + "?" + q.toString());
+  }).catch(function(){});
+})();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
 window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, tidy:tidy, toHira:toHira};
 })();

@@ -64,13 +64,21 @@ with sync_playwright() as p:
     def log(code): return get(NT, "/ctl/log?topic=kotodama1-" + code.lower())
     def msgs(code): return [json.loads(m["message"]) for m in log(code)]
     def kinds(code, pid=None): return [m["t"] for m in msgs(code) if pid is None or m["p"] == pid]
+    def plain(code):   # 知らせの中身から、でたらめな文字のならび（だれの知らせかの印と、中身を当てられない印）をのぞいたもの。たまたま「260」などをふくむことがあるので
+        return json.dumps([{k: v for k, v in m.items() if k not in ("p", "h")} for m in msgs(code)], ensure_ascii=False)
     def settle_battle(pgs, step, ms=9000):
         return all(until(pg, "s => { var b = window.__t.B(); return b && b.step === s && !b.lock; }", ms, step) for pg in pgs)
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.23" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.23", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.24" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.24", txt(A, ".ver")); snap(A, "タイトル")
+    how = A.evaluate("() => ({steps: [...document.querySelectorAll('#tHow .fs p')].map(e => e.textContent), tiles: [...document.querySelectorAll('#tHow .ft .tile')].map(e => e.textContent).join(''), mini: document.querySelector('#tHow .mini').innerText.replace(/\\s+/g, ' '), pts: [...document.querySelectorAll('#tHow .pts li')].map(e => e.textContent), all: document.getElementById('sTitle').textContent})")
+    ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and "時間" not in how["all"],
+       "タイトルのあそび方：「く・ま」→ 熊の札（260／210）→ ぶつける、の3コマと、決まり3行。前の札（織田信長・時間）は出ていない", how)
+    clip = A.evaluate("() => [...document.querySelectorAll('#tHow .fv')].map(v => { const a = v.getBoundingClientRect(); return [...v.querySelectorAll('*')].every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= a.left - 1 && r.right <= a.right + 1 && r.top >= a.top - 1 && r.bottom <= a.bottom + 1); }); })")
+    ok(all(clip), "3コマの中身が、コマからはみ出していない", clip)
     A.click("#bFriend"); ok(until(A, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"), "部屋ができて「友だちを待っている…」と出る", [scr(A), txt(A, "#rMsg")])
+    ok(not A.locator("#rHow").is_visible(), "部屋を作った側には、あそび方は出さない（もうタイトルで見ている）")
     url = txt(A, "#rUrl").strip(); code = url.split("?r=")[-1]
     ok(len(code) == 8 and code.isalnum() and A.url.endswith("?r=" + code), "送るURLに、8文字の部屋の名前がつく。自分のURLも同じになる（開き直しても同じ部屋）", [url, A.url]); snap(A, "部屋：友だちを待つ")
     pidA = A.evaluate("() => window.__t.N().rec.pid")
@@ -80,6 +88,7 @@ with sync_playwright() as p:
     print("2. 友だちがURLを開いて入る")
     Bp = device(url)
     ok(scr(Bp) == "sRoom" and "さそいが来ている" in txt(Bp, "#rLead") and txt(Bp, "#bJoin") == "対戦に入る" and not Bp.locator("#rUrl").is_visible(), "友だちの画面：「対戦のさそいが来ているよ」と「対戦に入る」", [scr(Bp), txt(Bp, "#rLead")]); snap(Bp, "部屋：さそわれた側")
+    ok(Bp.locator("#rHow").is_visible() and txt(Bp, "#rHow .hh") == "あそび方" and Bp.locator("#rHow .fv").count() == 3 and "60秒" in txt(Bp, "#rHow .pts"), "友だちの画面：「対戦に入る」の下に、あそび方（3コマと決まり）が出ている", txt(Bp, "#rHow") if Bp.locator("#rHow").count() else None)
     ok(kinds(code) == ["hi"], "入るボタンを押すまでは、何も送らない", kinds(code))
     Bp.click("#bJoin")
     ok(until(A, "() => document.querySelector('.scr.on').id === 'sBuild'") and until(Bp, "() => document.querySelector('.scr.on').id === 'sBuild'"), "2人とも、作る画面になる", [scr(A), scr(Bp)])
@@ -92,8 +101,8 @@ with sync_playwright() as p:
     make(A, "くまとりさるいぬかみ", "くま")
     ok(team(A) == [["熊", 260, 210]] and until(Bp, "() => document.getElementById('opSt').textContent === 'あいて：1体できた'"), "1体できると、あいての画面に「あいて：1体できた」", txt(Bp, "#opSt"))
     ok("を作る（" in txt(A, "#bSubmit"), "できた札の画面：ボタンに残り秒が出る（押さなくても10秒で次へ）：" + txt(A, "#bSubmit")); snap(A, "1体目ができた")
-    raw = json.dumps(log(code), ensure_ascii=False)
-    ok("熊" not in raw and "くま" not in raw and kinds(code, pidA) == ["hi", "p"], "通り道の知らせに、言葉は入っていない（「1体できた」だけ）", kinds(code, pidA))
+    raw = plain(code)
+    ok("熊" not in raw and "くま" not in raw and "260" not in raw and kinds(code, pidA) == ["hi", "p"], "通り道の知らせに、言葉は入っていない（「1体できた」だけ）", [kinds(code, pidA), raw])
     # できた札の画面は、押さなくても先へ進む
     Bp.evaluate("() => window.__t.times(60000, 1200, 30000)"); make(Bp, "いぬねことらうしさる", "いぬ")
     ok(until(Bp, "() => window.__t.S().round === 2 && window.__t.S().phase === 'edit'", 4000), "できた札の画面で何も押さなくても、時間が来たら2体目に進む")
@@ -115,8 +124,8 @@ with sync_playwright() as p:
     A.evaluate("() => window.__t.times(60000, 10000, 30000)")
     ok(until(A, "() => document.getElementById('bSubmit').textContent === 'あいてを待っている…'") and "off" in A.get_attribute("#bSubmit", "class"), "3体そろった側：ボタンは「あいてを待っている…」（押せない）", txt(A, "#bSubmit"))
     ok(until(Bp, "() => document.getElementById('opSt').textContent === 'あいて：3体そろった！'"), "あいての画面に「あいて：3体そろった！」", txt(Bp, "#opSt")); snap(Bp, "あいてが先にそろった")
-    raw = json.dumps(log(code), ensure_ascii=False); ka = kinds(code, pidA)
-    ok(ka == ["hi", "p", "p", "c"] and not any(w in raw for w in ["熊", "くま", "アルパカ", "あるぱか", "じかんぎれ", "260", "210"]), "片方がそろった時点の通り道：中身を当てられない印だけ。言葉も数値も入っていない", [ka, raw[:300]])
+    raw = plain(code); ka = kinds(code, pidA); cm = [m for m in msgs(code) if m["t"] == "c"]
+    ok(ka == ["hi", "p", "p", "c"] and sorted(cm[0].keys()) == ["h", "n", "p", "t"] and len(cm[0]["h"]) == 64 and not any(w in raw for w in ["熊", "くま", "アルパカ", "あるぱか", "じかんぎれ", "260", "210", "130"]), "片方がそろった時点の通り道：中身を当てられない印だけ。言葉も数値も入っていない", [ka, raw[:300]])
     ok(not any(w in app(Bp) for w in ["アルパカ", "じかんぎれ", "森の王者"]) and not Bp.evaluate("() => /熊/.test(document.getElementById('sBuild').textContent + document.getElementById('sBattle').textContent)"), "あいての画面のどこにも、こちらの言葉は出ていない")
     A.click("#bSubmit", force=True); A.wait_for_timeout(300); ok("r" not in kinds(code), "あいてがそろう前に押しても、中身は送られない", kinds(code))
     # えらんでいる途中で時間切れ → いちばん上の候補
@@ -166,7 +175,7 @@ with sync_playwright() as p:
     Bp.evaluate("a => window.__t.hand(a)", list("うしいかさるたこんー")); Bp.wait_for_timeout(1300)
     hand0 = Bp.evaluate("() => window.__t.S().hand.map(t => t.b).join('')"); left0 = Bp.evaluate("() => window.__t.S().dl - Date.now()")
     reopen(Bp)
-    ok(scr(Bp) == "sRoom" and "つづきがある" in txt(Bp, "#rLead") and txt(Bp, "#bJoin") == "つづきから遊ぶ", "開き直すと「対戦のつづきがあるよ」「つづきから遊ぶ」", [scr(Bp), txt(Bp, "#rLead")]); snap(Bp, "部屋：つづきから")
+    ok(scr(Bp) == "sRoom" and "つづきがある" in txt(Bp, "#rLead") and txt(Bp, "#bJoin") == "つづきから遊ぶ" and not Bp.locator("#rHow").is_visible(), "開き直すと「対戦のつづきがあるよ」「つづきから遊ぶ」（あそび方は、もう出さない）", [scr(Bp), txt(Bp, "#rLead")]); snap(Bp, "部屋：つづきから")
     Bp.click("#bJoin"); until(Bp, "() => document.querySelector('.scr.on').id === 'sBuild'", 6000)
     hand1 = Bp.evaluate("() => window.__t.S().hand.map(t => t.b).join('')"); left1 = Bp.evaluate("() => window.__t.S().dl - Date.now()")
     ok(S(Bp, "net") == 2 and S(Bp, "round") == 2 and team(Bp) == [["猫", 60, 75]] and hand1 == hand0 and 0 < left1 < left0, "作っている途中：できた1体・同じ手札・残り時間（" + str(round(left0 / 1000)) + "秒 → " + str(round(left1 / 1000)) + "秒）が、そのまま戻る", [team(Bp), hand0, hand1, left0, left1])
@@ -265,7 +274,8 @@ with sync_playwright() as p:
         G.context.close(); G2.context.close()
     print("13. タイトルと部屋の画面が、どの大きさでも入りきる")
     for (W, H) in [(375, 548), (375, 667), (390, 664), (402, 700), (430, 840)]:
-        G = device(PAGE, W, H); snap(G, "タイトル"); G.click("#bFriend"); until(G, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"); snap(G, "部屋"); G.click("#bLeave"); G.context.close()
+        G = device(PAGE, W, H); snap(G, "タイトル"); G.click("#bFriend"); until(G, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"); snap(G, "部屋")
+        G2 = device(txt(G, "#rUrl").strip(), W, H); snap(G2, "さそわれた側（あそび方つき）"); G2.context.close(); G.click("#bLeave"); G.context.close()
     print("14. CPU戦でも、同じ時計が動く")
     H = device(PAGE, 390, 740); H.click("#bStart"); H.wait_for_timeout(300)
     ok(S(H, "net") == 0 and 57 <= int(txt(H, "#tm").replace("のこり", "").replace("秒", "").strip()) <= 60 and not H.locator("#tmBig").is_visible(), "CPU戦：1体目に「" + txt(H, "#tm") + "」と出る"); snap(H, "CPU戦：残り時間")
