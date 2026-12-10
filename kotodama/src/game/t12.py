@@ -69,7 +69,7 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.22" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.22", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.23" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.23", txt(A, ".ver")); snap(A, "タイトル")
     A.click("#bFriend"); ok(until(A, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"), "部屋ができて「友だちを待っている…」と出る", [scr(A), txt(A, "#rMsg")])
     url = txt(A, "#rUrl").strip(); code = url.split("?r=")[-1]
     ok(len(code) == 8 and code.isalnum() and A.url.endswith("?r=" + code), "送るURLに、8文字の部屋の名前がつく。自分のURLも同じになる（開き直しても同じ部屋）", [url, A.url]); snap(A, "部屋：友だちを待つ")
@@ -293,6 +293,42 @@ with sync_playwright() as p:
     tap(H); ok(until(H, "() => document.getElementById('res').classList.contains('on')", 3000) and txt(H, "#bAgain") == "もう一度あそぶ", "CPU戦：対戦は今までどおり、自分のタップで最後まで進む（" + txt(H, "#rT") + "）")
     H.evaluate("() => window.__t.times(60000, 10000, 30000)"); H.click("#bAgain"); H.wait_for_timeout(300)
     ok(scr(H) == "sBuild" and S(H, "round") == 1 and "のこり" in txt(H, "#tm"), "CPU戦：もう一度あそぶと、また1体目から時計が動く")
+    print("15. 言葉の置き場と、引き直し")
+    WORDX = "() => [...document.querySelectorAll('#word .tile')].map(e => Math.round(e.getBoundingClientRect().left))"
+    FIT = "() => { const w = document.getElementById('word').getBoundingClientRect(); return [...document.querySelectorAll('#word .tile')].every(e => { const r = e.getBoundingClientRect(); return r.left >= w.left && r.right <= w.right; }); }"
+    hand_of = lambda pg: pg.evaluate("() => window.__t.S().hand.map(t => [t.id, t.b])")
+    for (W, HH) in [(375, 600), (390, 740)]:
+        J = device(PAGE, W, HH); J.evaluate("() => window.__t.times(99000, 99000, 99000)"); J.click("#bStart"); J.wait_for_timeout(300)
+        J.evaluate("a => window.__t.hand(a)", list("いかくしつとまみんー"))
+        hint = J.evaluate("() => getComputedStyle(document.getElementById('word'), '::after').content")
+        ok(J.locator("#word .slot").count() == 0 and "empty" in J.get_attribute("#word", "class") and "2〜8文字" in hint, f"{W}×{HH}：5つの枠はなく、横長の置き場1つ。空のときは「ここに文字をならべる（2〜8文字）」", [hint]); snap(J, "言葉の置き場（空）")
+        xs = []
+        for ch in "くましんかいとつ":
+            J.locator("#hand .tile", has_text=ch).first.click(force=True); xs.append(J.evaluate(WORDX))
+        ok(all(x[0] == xs[0][0] for x in xs[:5]) and all(xs[i][:i] == xs[i - 1][:i] for i in range(1, 5)), "5文字までは、置いた文字の場所が動かない", xs[:5])
+        ok(len(xs[7]) == 8 and J.evaluate(FIT), "8文字ならべても、置き場の中におさまる", xs[7]); snap(J, "8文字ならべた")
+        J.locator("#hand .tile").first.click(force=True); ok(len(J.evaluate(WORDX)) == 8 and "8文字まで" in txt(J, "#msg"), "9文字目は置けない：" + txt(J, "#msg"))
+        J.click("#bClear")
+        for ch in "くま": J.locator("#hand .tile", has_text=ch).first.click(force=True)
+        h0 = hand_of(J); J.click("#bRedraw"); J.wait_for_timeout(150)
+        ok(S(J, "phase") == "pick" and len(J.evaluate(WORDX)) == 2 and J.locator("#word .tile.keep").count() == 2 and "のこす 2個" in txt(J, "#hcnt") and txt(J, "#bRedraw") == "8個を引き直す", "引き直す：ならべた文字は欄に残って「のこす」になる。ほかは入れかわる側", [txt(J, "#hcnt"), txt(J, "#bRedraw")]); snap(J, "引き直し：ならべた文字はのこる")
+        J.locator("#hand .tile", has_text="ん").first.click(force=True)
+        ok("のこす 3個" in txt(J, "#hcnt") and txt(J, "#bRedraw") == "7個を引き直す", "手札の文字をタップすると、それものこす：" + txt(J, "#hcnt"))
+        for ch in "いかしつとみー": J.locator("#hand .tile", has_text=ch).first.click(force=True)
+        ok(txt(J, "#hcnt") == "9個まで" and txt(J, "#bRedraw") == "1個を引き直す", "のこせるのは、ならべた分と合わせて9個まで：" + txt(J, "#hcnt"))
+        for ch in "いかしつとみ": J.locator("#hand .tile", has_text=ch).first.click(force=True)
+        J.locator("#word .tile", has_text="ま").first.click(force=True); J.wait_for_timeout(100)
+        ok(len(J.evaluate(WORDX)) == 1 and "のこす 2個" in txt(J, "#hcnt") and J.locator("#hand .tile", has_text="ま").count() == 1, "ならべた文字をタップすると、手札にもどる（のこさない側になる）", [txt(J, "#hcnt")])
+        J.click("#bClear"); ok(S(J, "phase") == "edit" and len(J.evaluate(WORDX)) == 1 and S(J, "redraw") is True, "「やめる」：ならべた文字はそのまま。引き直しもまだ使える")
+        J.locator("#hand .tile", has_text="ま").first.click(force=True); J.click("#bRedraw"); J.locator("#hand .tile", has_text="ん").first.click(force=True); J.click("#bRedraw"); J.wait_for_timeout(500)
+        h1 = hand_of(J); keep_ix = [i for i, t in enumerate(h0) if t[1] in "くまん"]
+        ok(all(h1[i] == h0[i] for i in keep_ix) and all(h1[i][0] != h0[i][0] for i in range(10) if i not in keep_ix) and len(J.evaluate(WORDX)) == 2 and txt(J, "#msg") == "3個のこして引き直した" and S(J, "redraw") is False,
+           "引き直したあと：のこした文字は同じ場所のまま。ならべた言葉もそのまま。ほかの7個だけ新しい文字", ["".join(t[1] for t in h0), "".join(t[1] for t in h1), txt(J, "#msg")]); snap(J, "引き直したあと")
+        cnt = {}
+        for t in h1: cnt[t[1]] = cnt.get(t[1], 0) + 1
+        ok(all(v <= (1 if k == "ー" else 2) for k, v in cnt.items()), "同じ文字は2個まで（ーは1個まで）の決まりは、引き直しのあとも守られる", cnt)
+        J.click("#bSubmit"); until(J, "() => window.__t.S().phase !== 'judging'", 9000); ok(S(J, "phase") == "made" and team(J)[0][0] == "熊", "そのまま提出できる：熊", [S(J, "phase"), txt(J, "#msg")])
+        ok(not J.errs, "エラーなし", J.errs); J.context.close()
     ok(not any(pg.errs for pg in (A, Bp, C, D, E, F, H)), "全部の端末でエラーなし", [pg.errs for pg in (A, Bp, C, D, E, F, H)])
     b.close()
 print("\n合計: ○ %d ／ × %d" % (res["ok"], res["ng"]))

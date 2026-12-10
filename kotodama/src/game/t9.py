@@ -22,16 +22,17 @@ with sync_playwright() as p:
     al = pg.evaluate("() => [Math.round(document.getElementById('hhd').getBoundingClientRect().left), Math.round(document.querySelector('#hand .tile').getBoundingClientRect().left)]"); print("  header left edge vs first tile left edge:", al)
     pg.locator("#hand .tile", has_text="あ").click(force=True); print("  word before redraw:", S("S.word.length"))
     pg.click("#bRedraw"); pg.wait_for_timeout(150)
-    print("  phase:", S("S.phase"), "| word cleared:", S("S.word.length"), "| header:", pg.inner_text("#hhd").replace("\n", " "), "| header visible:", pg.evaluate("() => getComputedStyle(document.getElementById('hhd')).visibility"), "| buttons:", pg.inner_text("#bClear"), pg.inner_text("#bRedraw"), "submit hidden:", not pg.locator("#bSubmit").is_visible())
+    print("  phase:", S("S.phase"), "| word kept in place:", S("S.word.length"), "| header:", pg.inner_text("#hhd").replace("\n", " "), "| header visible:", pg.evaluate("() => getComputedStyle(document.getElementById('hhd')).visibility"), "| buttons:", pg.inner_text("#bClear"), pg.inner_text("#bRedraw"), "submit hidden:", not pg.locator("#bSubmit").is_visible())
     for ch in "かきく": pg.locator("#hand .tile", has_text=ch).first.click(force=True)
     pg.wait_for_timeout(100); snap("pick mode, 3 kept"); print("  header:", pg.inner_text("#hhd").replace("\n", " "), "| button:", pg.inner_text("#bRedraw"))
-    for ch in "あいうえおけこ": pg.locator("#hand .tile", has_text=ch).first.click(force=True)
+    pos0 = S("S.hand.map(function(t){return t.b;}).join('')")
+    for ch in "いうえおけこ": pg.locator("#hand .tile", has_text=ch).first.click(force=True)   # 「あ」は言葉の欄にならべてあるので、もう「のこす」になっている
     print("  kept after trying all 10:", S("S.hand.filter(function(t){return t.keep;}).length"), "| header:", pg.inner_text("#hcnt"))
-    for ch in "あいうえおけ": pg.locator("#hand .tile", has_text=ch).first.click(force=True)   # un-keep, back to か き く
+    for ch in "いうえおけ": pg.locator("#hand .tile", has_text=ch).first.click(force=True)   # un-keep, back to か き く（＋言葉の欄の「あ」）
     print("  kept now:", S("S.hand.filter(function(t){return t.keep;}).map(function(t){return t.b;}).join('')"))
     pg.click("#bRedraw"); pg.wait_for_timeout(450)
     hand = S("S.hand.map(function(t){return t.b;}).join('')")
-    print("  after redraw:", hand, "| n:", len(hand), "| has か き く:", all(c in hand for c in "かきく"), "| sorted:", S("(function(){ var o='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー'; var a=S.hand.map(function(t){return o.indexOf(t.b);}); return a.every(function(x,i){return i===0||a[i-1]<=x;}); })()"), "| phase:", S("S.phase"), "| redraw left:", S("S.redraw"), "| button visible:", pg.locator("#bRedraw").is_visible(), "| msg:", pg.inner_text("#msg"))
+    print("  after redraw:", hand, "| n:", len(hand), "| あ か き く stayed in place:", all(hand[pos0.index(c)] == c for c in "あかきく"), "| word still:", S("S.word.length"), "| sorted:", S("(function(){ var o='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー'; var a=S.hand.map(function(t){return o.indexOf(t.b);}); return a.every(function(x,i){return i===0||a[i-1]<=x;}); })()"), "| phase:", S("S.phase"), "| redraw left:", S("S.redraw"), "| button visible:", pg.locator("#bRedraw").is_visible(), "| msg:", pg.inner_text("#msg"))
     snap("after redraw")
     # cancel path + redraw-all path in round 2
     pg.evaluate("a => window.__t.hand(a)", list("くまかみいぬとりさる"))

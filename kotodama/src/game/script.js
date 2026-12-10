@@ -238,6 +238,7 @@ function show(id){ ["sTitle", "sBuild", "sBattle", "sTest", "sRoom"].forEach(fun
 
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
+function keptN(){ return S.hand.filter(function(x){ return x.keep; }).length + S.word.length; }   /* 引き直しでのこす数：手札でえらんだ分と、言葉の欄にならべた分 */
 function tileChar(t){ return VAR[t.b] ? Array.from(VAR[t.b])[t.v] : t.b; }
 function findTile(id){ return S.hand.filter(function(t){ return t.id === id; })[0]; }
 function wordStr(){ return S.word.map(function(id){ return tileChar(findTile(id)); }).join(""); }
@@ -285,8 +286,8 @@ function render(){
   if (shown){ var cw = $("cardwrap"); if (!cw.firstChild || cw.dataset.r !== String(S.round)){ cw.replaceChildren(cardEl(S.fighters[S.fighters.length - 1], window.innerHeight < 640)); cw.dataset.r = String(S.round); } }
   renderHand();
   $("handbox").hidden = ph === "made"; $("hand").classList.toggle("dim", ph === "choose" || ph === "judging");
-  var nk = S.hand.filter(function(x){ return x.keep; }).length;
-  $("hhd").classList.toggle("on", ph === "pick"); $("word").classList.toggle("dim", ph === "pick");
+  var nk = ph === "pick" ? keptN() : 0;
+  $("hhd").classList.toggle("on", ph === "pick"); $("word").classList.toggle("dim", ph === "pick" && !S.word.length);
   $("hcnt").textContent = ph !== "pick" ? "" : S.pickWarn ? "9個まで" : nk ? "のこす " + nk + "個" : "";
   $("hcnt").classList.toggle("bad", !!S.pickWarn);
   var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
@@ -326,12 +327,14 @@ function renderOpts(){
 function renderWord(){
   var w = $("word"); w.replaceChildren();
   var n = S.word.length, width = $("sBuild").clientWidth - 32;
-  var ts = Math.min(60, Math.floor((width - 32) / 5), Math.floor((width - (Math.max(n, 5) - 1) * 6) / Math.max(n, 5)));
-  w.style.setProperty("--t", ts + "px");
+  var ts = Math.min(60, Math.floor((width - 32) / 5), Math.floor((width - 10 - (Math.max(n, 5) - 1) * 6) / Math.max(n, 5)));
+  w.style.setProperty("--t", ts + "px"); w.classList.toggle("empty", n === 0);
   S.word.forEach(function(id){
     var t = findTile(id), cell = el("div", "cell"); cell.dataset.id = id;
-    cell.append(tileEl(t, "word"));
-    if (VAR[t.b]){
+    var te = tileEl(t, "word"); if (S.phase === "pick") te.classList.add("keep");   /* 引き直しをえらぶ間：ならべた文字は「のこす」 */
+    cell.append(te);
+    if (S.phase === "pick") cell.append(el("div", "pillsp"));
+    else if (VAR[t.b]){
       var forms = Array.from(VAR[t.b]), pill = el("button", "pill", forms[(t.v + 1) % forms.length]);
       pill.type = "button"; pill.setAttribute("aria-label", "「" + forms[(t.v + 1) % forms.length] + "」に変える");
       pill.addEventListener("click", function(){ if (S.phase !== "edit") return; t.v = (t.v + 1) % forms.length; S.deepR = ""; render(); snd("pill"); });
@@ -339,7 +342,7 @@ function renderWord(){
     } else cell.append(el("div", "pillsp"));
     w.append(cell);
   });
-  for (var i = n; i < 5; i++){ var c = el("div", "cell"); c.append(el("div", "slot"), el("div", "pillsp")); w.append(c); }
+  for (var i = n; i < 5; i++){ var c = el("div", "cell"); c.append(el("div", "gapc"), el("div", "pillsp")); w.append(c); }
 }
 function renderHand(){
   var h = $("hand"); h.replaceChildren();
@@ -356,9 +359,10 @@ function tileEl(t, where){
   d.dataset.id = t.id; d.setAttribute("role", "button");
   d.addEventListener("pointerdown", function(e){ onDown(e, t, where, d); });
   d.addEventListener("click", function(){
-    if (S.phase !== "pick" || where !== "hand") return;
-    if (!t.keep && S.hand.filter(function(x){ return x.keep; }).length >= 9){ S.pickWarn = true; render(); snd("reject"); return; }
-    S.pickWarn = false; t.keep = !t.keep; snd(t.keep ? "place" : "remove", S.hand.filter(function(x){ return x.keep; }).length - 1);
+    if (S.phase !== "pick") return;
+    if (where === "word"){ S.word.splice(S.word.indexOf(t.id), 1); t.v = 0; t.keep = false; S.pickWarn = false; snd("remove"); render(); return; }   /* ならべた文字をタップ：手札にもどす（＝のこさない） */
+    if (!t.keep && keptN() >= 9){ S.pickWarn = true; render(); snd("reject"); return; }
+    S.pickWarn = false; t.keep = !t.keep; snd(t.keep ? "place" : "remove", keptN() - 1);
     render();
   });
   return d;
@@ -418,14 +422,15 @@ function onUp(e){
 $("bRedraw").addEventListener("click", function(){
   if (!S.redraw) return;
   if (S.phase === "edit"){
-    S.word = []; S.deepR = ""; S.hand.forEach(function(t){ t.v = 0; t.keep = false; });
+    /* 言葉の欄にならべた文字は、そのまま欄に残して「のこす」にする（ならべた＝使うつもりの文字なので） */
+    S.deepR = ""; S.hand.forEach(function(t){ if (S.word.indexOf(t.id) < 0) t.v = 0; t.keep = false; });
     S.phase = "pick"; S.pickWarn = false; setMsg(""); render(); snd("choose"); return;
   }
   if (S.phase !== "pick") return;
-  var kept = S.hand.filter(function(t){ return t.keep; }), fresh = deal(10 - kept.length, kept.map(function(t){ return t.b; }));
-  kept.forEach(function(t){ t.keep = false; });
-  S.hand = kept.concat(fresh.map(function(b){ return {id:++uid, b:b, v:0, fresh:true}; }))
-    .sort(function(a, b){ return ORDER.indexOf(a.b) - ORDER.indexOf(b.b); });
+  function stays(t){ return t.keep || S.word.indexOf(t.id) >= 0; }
+  var kept = S.hand.filter(stays), fresh = deal(10 - kept.length, kept.map(function(t){ return t.b; })), k = 0;
+  /* のこした文字は、場所を動かさない。入れかわる文字のあった所に、新しい文字が入る */
+  S.hand = S.hand.map(function(t){ if (stays(t)){ t.keep = false; return t; } return {id:++uid, b:fresh[k++], v:0, fresh:true}; });
   S.redraw = false; S.phase = "edit";
   setMsg(kept.length ? kept.length + "個のこして引き直した" : "全部引き直した"); render(); snd("shuffle");
 });
