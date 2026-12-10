@@ -1,0 +1,37 @@
+import json, sys, os, re
+W = {"あ": 16, "い": 47, "う": 62, "え": 12, "お": 21, "か": 49, "き": 36, "く": 29, "け": 15, "こ": 35, "さ": 23, "し": 61, "す": 18, "せ": 11, "そ": 13, "た": 34, "ち": 17, "つ": 28, "て": 13, "と": 32, "な": 18, "に": 10, "ぬ": 4, "ね": 10, "の": 13, "は": 27, "ひ": 21, "ふ": 17, "へ": 5, "ほ": 17, "ま": 24, "み": 22, "む": 9, "め": 10, "も": 13, "や": 21, "ゆ": 18, "よ": 22, "ら": 23, "り": 24, "る": 10, "れ": 7, "ろ": 13, "わ": 9, "ん": 62, "ー": 14}
+z = open("zukan.txt", encoding="utf-8").read().strip()
+assert "`" not in z and "${" not in z and "\\" not in z
+script = open("script.js", encoding="utf-8").read().rstrip()
+t = open("template.html", encoding="utf-8").read().replace("__SCRIPT__", script.replace("/*__SOUND__*/", open("sound.js", encoding="utf-8").read().rstrip()))
+assert t.count("`__ZUKAN__`") == 1 and t.count("__WEIGHTS__") == 1 and t.count('"__UKETSUKE__"') == 1
+# 受付係の場所：config.json の uketsuke（まさちゃんがGoogleで公開したときに出るURL）。空なら、手書きの図鑑だけで遊ぶページになる
+conf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("config.json") else {}
+uk = conf.get("uketsuke", "")
+assert uk == "" or re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", uk), "受付係のURLの形がちがう"
+assert "sk-ant-" not in t, "鍵らしい文字がページに入っている"
+filled = t.replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
+out = filled.replace('"__UKETSUKE__"', json.dumps(uk))
+os.makedirs("dist", exist_ok=True); os.makedirs("test", exist_ok=True)
+open("dist/index.html", "w", encoding="utf-8").write(out)
+# 検査用：受付係の代役（sim/daiyaku.js）につなぐ。小さな窓口（__t）も足す
+tout = filled.replace('"__UKETSUKE__"', json.dumps(os.environ.get("KOTODAMA_TEST_URL", "http://127.0.0.1:8787/exec")))
+hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
+i = tout.rindex("})();")
+open("test/index.html", "w", encoding="utf-8").write(tout[:i] + hook + tout[i + 5:])
+print("built", len(out.encode("utf-8")), "bytes", "| 受付係:", uk or "（まだなし）")
+
+# 受付係のプログラム：手書きの図鑑の表記（読み → 表記）と、判定テストの読みを入れて作る
+base = {}
+for line in z.split("\n"):
+    p = line.split("|"); assert len(p) == 7, line
+    base.setdefault(p[0], []).append(p[1])
+tb = script[script.index("var TESTS = ["):]; tb = tb[:tb.index("];")]
+tests = re.findall(r'\["([ぁ-んー]+)",\[', tb)
+assert len(tests) == 61 and sum(len(v) for v in base.values()) == len(z.split("\n")), (len(tests), len(base))
+g = open("../uketsuke/uketsuke.template.gs", encoding="utf-8").read()
+assert g.count("__BASE__") == 1 and g.count("__TEST_YOMI__") == 1
+g = g.replace("__BASE__", json.dumps(base, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))
+assert "sk-ant-" not in g.replace("sk-ant- で始まる", "").replace("/^sk-ant-/", ""), "鍵らしい文字が受付係のプログラムに入っている"
+open("../uketsuke/uketsuke.gs", "w", encoding="utf-8").write(g)
+print("uketsuke.gs", len(g.encode("utf-8")), "bytes |", len(base), "読み", len(tests), "テスト語")

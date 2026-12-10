@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ことだまバトル</title>
+<meta name="claude:search" content="ひらがなの文字札をならべて言葉を作ると、その言葉がHPと攻撃をもって、CPUの言葉と戦うゲーム。同じ読みの言葉は候補から選ぶ。3体を作って1体ずつぶつけ合い、残りHPが多いほうがその1体の勝ち。多く勝ったほうが試合に勝つ。藍色の画面に白い文字札がならぶスマホ縦画面向け。言葉あそび、単語バトル、文字ならべかえ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 藍色の舞台に白い文字札。太い線と段つきの影で、札を手でさわれる物に見せる */
+  --bg:#1b2a6b; --bg-deep:#131f55; --ink:#0d1440; --paper:#fffdf6; --soft:#bcc6f7;
+  --me:#2fd3c0; --cpu:#ff8080; --pop:#ffd43b; --re:#8fd3ff; --hp:#35c58a; --atk:#ff7a55;
+  --s1:#aab2ca; --s2:#5fd192; --s3:#5aaaff; --s4:#bb90ff; --s5:#ffc533;
+  --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+  --f-disp:"Dela Gothic One","Zen Maru Gothic","Hiragino Sans","Noto Sans JP",sans-serif;
+  --ht:min(60px,calc((min(100vw,480px) - 64px)/5)); --t:var(--ht);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:#fff;
+  font-family:var(--f-body);font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+p,h1,ol{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;touch-action:none;
+  background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1.5px,transparent 0) 0 0/22px 22px,var(--bg)}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.scr.on{display:flex}
+
+.btn{font:900 18px/1 var(--f-body);color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:16px;
+  box-shadow:0 4px 0 var(--ink);min-height:52px;padding:0 18px;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.go{background:var(--pop)}
+.btn.big{min-height:60px;font-size:21px;width:100%}
+.btn:focus-visible,.link:focus-visible,.pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn.off{background:#8f97bd;color:#2a3163}
+.link{background:none;border:0;color:var(--soft);font:700 13px/1 var(--f-body);min-height:32px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:center}
+
+.tile{width:var(--t);height:var(--t);border-radius:12px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);
+  display:grid;place-items:center;font:900 calc(var(--t)*.56)/1 var(--f-body);color:var(--ink);position:relative;touch-action:none;cursor:pointer}
+.tile.lift{opacity:.25}
+.tile.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 10px 0 rgba(13,20,64,.55);margin:0}
+.slot{width:var(--t);height:var(--t);border-radius:12px;border:2px dashed rgba(255,255,255,.3)}
+
+.card{--sc:var(--s1);width:100%;max-width:330px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:20px;
+  box-shadow:0 5px 0 var(--ink);overflow:hidden;animation:pop .32s cubic-bezier(.2,1.4,.4,1)}
+.card[data-star="2"]{--sc:var(--s2)}.card[data-star="3"]{--sc:var(--s3)}.card[data-star="4"]{--sc:var(--s4)}.card[data-star="5"]{--sc:var(--s5)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.card .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 12px;background:var(--sc);border-bottom:3px solid var(--ink);font-size:13px;font-weight:900}
+.card[data-star="5"] .top{background:repeating-linear-gradient(115deg,var(--s5) 0 18px,#fff0b3 18px 26px) 0 0/200% 100%;animation:shine 1.6s linear infinite}
+@keyframes shine{to{background-position:-52px 0}}
+.card .stars{letter-spacing:2px;font-size:14px}
+.card .bd{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;padding:10px 12px 12px;align-items:center}
+.card .emo{width:72px;height:72px;border-radius:18px;background:color-mix(in srgb,var(--sc) 38%,#fff);border:3px solid var(--ink);display:grid;place-items:center;font-size:42px;line-height:1}
+.card .nm{font:900 22px/1.15 var(--f-body);overflow-wrap:anywhere}
+.card .rd{font-size:12px;color:#5a618c;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.card .bonus{font:900 11px/1 var(--f-body);background:var(--pop);border:2px solid var(--ink);border-radius:8px;padding:2px 6px;color:var(--ink)}
+.card .nt{font-size:13px;margin-top:4px;color:#2b3266}
+.card .sts{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.card .st{border:2px solid var(--ink);border-radius:12px;padding:4px 10px 6px;min-width:0}
+.card .st.at{background:#ffe1d6;transform-origin:left center}
+.card .st.hp{background:#dcf5e8}
+.card .lb{display:block;font-size:12px;font-weight:900;line-height:1.35;white-space:nowrap}
+.card .ln{display:flex;align-items:center;gap:8px;min-height:24px}
+.card .v{font:400 22px/1 var(--f-disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .st.hp .v{flex:0 0 3.5em}
+.card .st.at .v{display:inline-block;min-width:3.2em}
+.card .trk{flex:1;min-width:0}
+.card .hpbar{height:15px;border:2px solid var(--ink);border-radius:8px;background:#fff;position:relative;overflow:hidden}
+.card .hpbar i{display:block;position:relative;z-index:1;height:100%;width:100%;background:var(--hp);transition:width .9s cubic-bezier(.3,.7,.2,1)}
+.card .hpbar u{position:absolute;left:0;top:0;height:100%;width:0;background:#ff6b6b;opacity:0;transition:opacity .6s}
+.card .v.zero{color:#d43c3c}
+.card .st.hp.best{box-shadow:0 0 0 3px var(--pop)}
+.card.sm{border-radius:16px}
+.card.sm .top{padding:3px 10px;font-size:12px}
+.card.sm .bd{grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:7px 10px 9px}
+.card.sm .emo{width:52px;height:52px;border-radius:14px;font-size:30px}
+.card.sm .nm{font-size:18px}.card.sm .nt{font-size:12px;margin-top:2px}
+@media (max-height:700px){.card.sm .nt{display:none}}
+.card.sm .sts{gap:6px}.card.sm .st{padding:2px 8px 4px}.card.sm .lb{font-size:11px}.card.sm .v{font-size:20px}.card.sm .ln{min-height:21px}.card.sm .hpbar{height:13px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#sTitle{justify-content:space-between;padding-top:22px}
+.eyebrow{font-size:13px;color:var(--pop);letter-spacing:.14em}
+.logo{font:400 clamp(44px,14vw,60px)/1.04 var(--f-disp);margin-top:6px;text-shadow:0 5px 0 var(--ink)}
+.logo span{display:block}.logo span+span{color:var(--pop)}
+.lead{font-size:15px;line-height:1.6;color:var(--soft);margin-top:12px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mini{--sc:var(--s1);background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);overflow:hidden;text-align:center;padding-bottom:8px}
+.mini[data-star="2"]{--sc:var(--s2)}.mini[data-star="3"]{--sc:var(--s3)}.mini[data-star="4"]{--sc:var(--s4)}.mini[data-star="5"]{--sc:var(--s5)}
+.mini .band{background:var(--sc);border-bottom:3px solid var(--ink);font-size:11px;padding:2px 0;letter-spacing:1px}
+.mini .e{font-size:34px;line-height:1;margin:8px 0 4px}
+.mini .n{font-size:14px;font-weight:900}
+.mini .k{font-size:11px;color:#5a618c}
+.mini .s{font:400 13px/1.35 var(--f-disp);font-variant-numeric:tabular-nums}
+.mini .k{margin-bottom:4px}
+.how{list-style:none;padding:0;display:grid;gap:8px;counter-reset:h}
+.how li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;font-size:15px}
+.how li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--pop);color:var(--ink);display:grid;place-items:center;font:400 15px/1 var(--f-disp)}
+.tl-btm{display:grid;gap:8px;justify-items:center}
+.ai,.ver{font-size:12px;color:var(--soft);text-align:center}
+.ver .link{font-size:12px;min-height:28px;padding:0}
+@media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.mini .e{font-size:28px;margin:5px 0 2px}.how{gap:5px}.how li{font-size:14px}.tl-btm{gap:5px}}
+</style>
+<section class="scr on" id="sTitle">
+  <div>
+    <p class="eyebrow">ひらがな ことば対戦</p>
+    <h1 class="logo"><span>ことだま</span><span>バトル</span></h1>
+    <p class="lead">文字をならべて言葉を作ると、<br>その言葉どうしが戦う。</p>
+  </div>
+  <div class="minis" id="tMinis"></div>
+  <ol class="how">
+    <li>ひらがな10文字から言葉を1つ作る</li>
+    <li>3回くり返して3体そろえる</li>
+    <li>1体ずつぶつけて、多く勝てば勝ち</li>
+  </ol>
+  <div class="tl-btm">
+    <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
+    <p class="ai" id="aiStat">AI判定を準備している…</p>
+    <p class="ver">v0.18 ひとり用 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+  </div>
+</section>
+
+<style>
+.hd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pip{height:54px;border-radius:14px;border:2px solid rgba(255,255,255,.28);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;align-items:center;padding:0 8px;font-size:12px;color:var(--soft)}
+.pip.now{border:3px solid var(--pop);color:#fff;background:rgba(255,212,59,.14)}
+.pip.done{background:var(--paper);color:var(--ink);border:3px solid var(--ink)}
+.pip .pe{font-size:24px;line-height:1;grid-row:1/3}
+.pip .pn{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
+.pip .pt{font:400 13px/1.1 var(--f-disp);align-self:start;font-variant-numeric:tabular-nums}
+.pip .solo{grid-column:1/-1;text-align:center;font-size:13px}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ask{font-size:16px;text-align:center}
+.word{display:flex;justify-content:center;gap:6px;min-height:calc(var(--ht) + 42px);width:100%}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pill{width:var(--t);height:34px;border-radius:10px;border:2px solid var(--ink);background:var(--pop);color:var(--ink);font:900 17px/1 var(--f-body);box-shadow:0 3px 0 var(--ink);cursor:pointer;touch-action:manipulation;padding:0}
+.pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.pillsp{height:34px}
+.cardwrap{width:100%;display:flex;justify-content:center}
+.msg{min-height:42px;font-size:14px;line-height:1.5;text-align:center;color:var(--soft);max-width:330px}
+.msg.bad{color:#ffc2c2}
+.msg .spin{display:inline-block;width:14px;height:14px;border:3px solid var(--pop);border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.hand{--t:var(--ht);display:grid;grid-template-columns:repeat(5,var(--ht));gap:10px 8px;justify-content:center}
+.opts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-width:330px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:center;text-align:left;min-height:56px;padding:6px 12px;background:var(--paper);color:var(--ink);
+  border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);font-family:var(--f-body);cursor:pointer;touch-action:manipulation}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.opt:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.opt .oe{font-size:26px;line-height:1;grid-row:1/3}
+.opt .on{font-weight:900;font-size:18px;line-height:1.2;overflow-wrap:anywhere;align-self:end}
+.opt .og{font-size:12px;line-height:1.3;color:#5a618c;align-self:start;overflow-wrap:anywhere}
+.opt.used{background:#8f97bd}
+.hand.dim{opacity:.4;pointer-events:none}
+.acts{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.handbox{align-self:center}
+.hhd{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:8px;visibility:hidden}
+.hhd.on{visibility:visible}
+.hhd .tag{background:var(--re);color:var(--ink);font-size:12px;font-weight:900;line-height:1;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.hhd b{font-size:18px;font-weight:900;white-space:nowrap}
+.hhd .cnt{margin-left:auto;font-size:14px;font-weight:900;color:var(--pop);white-space:nowrap}
+.hhd .cnt.bad{color:#ffb0b0}
+.word.dim{opacity:.3}
+.btn.re{background:var(--re)}
+.acts.one{grid-template-columns:1fr}
+.acts.three{grid-template-columns:1fr 1.25fr 1.45fr;gap:8px}
+.acts.three .btn{padding:0 6px;font-size:17px}
+.tile.keep{background:var(--pop);transform:translateY(-6px);box-shadow:0 10px 0 var(--ink)}
+.tile.keep::after{content:"のこす";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:900 11px/1 var(--f-body);background:var(--paper);
+  border:2px solid var(--ink);border-radius:8px;padding:2px 5px;white-space:nowrap}
+.tile.fresh{animation:pop .34s cubic-bezier(.2,1.4,.4,1)}
+.foot{display:flex;justify-content:space-between;align-items:center;min-height:32px}
+[hidden]{display:none!important}
+@media (max-height:640px){.msg{min-height:34px}.hand{gap:8px}}
+/* 候補が多くて入りきらない画面では、えらぶ間だけ手札をかくす（見出しが上の札に重ならないように）。入りきる画面では何も変わらない */
+#sBuild.tight .handbox{display:none}
+/* それでも入りきらない、とても小さい画面：候補の札を少しつめる */
+#sBuild.tight2 .stage,#sBuild.tight2 .opts{gap:6px}
+#sBuild.tight2 .opt{min-height:44px;padding:3px 10px}
+#sBuild.tight2 .opt .on{font-size:16px}
+#sBuild.tight2 .opt .oe{font-size:22px}
+#sBuild.tight2 .msg{min-height:0}
+</style>
+<section class="scr" id="sBuild">
+  <div class="hd" id="pips"></div>
+  <div class="stage" id="stage">
+    <p class="ask" id="ask"></p>
+    <div class="word" id="word"></div>
+    <div class="cardwrap" id="cardwrap" hidden></div>
+    <div class="opts" id="opts" hidden></div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <button class="link" id="bDeep" type="button" hidden></button>
+  </div>
+  <div class="handbox" id="handbox">
+    <div class="hhd" id="hhd"><span class="tag">引き直し</span><b>どの文字をのこす？</b><span class="cnt" id="hcnt"></span></div>
+    <div class="hand" id="hand"></div>
+  </div>
+  <div class="acts" id="acts">
+    <button class="btn" id="bClear" type="button">もどす</button>
+    <button class="btn re" id="bRedraw" type="button">引き直す</button>
+    <button class="btn go" id="bSubmit" type="button">提出</button>
+  </div>
+  <div class="foot">
+    <button class="link" id="bSnd2" type="button"></button>
+  </div>
+</section>
+
+<style>
+#sBattle{gap:8px}
+.side{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:7px 12px}
+.side>b{font-size:13px;color:var(--ink);border-radius:8px;padding:3px 9px;white-space:nowrap}
+.side.me>b{background:var(--me)}.side.cpu>b{background:var(--cpu)}
+.marks{display:flex;gap:7px}
+.marks i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 14px/1 var(--f-body);font-style:normal;border:2px dashed rgba(255,255,255,.32);color:var(--soft)}
+.marks i.w{background:var(--pop);color:var(--ink);border:2px solid var(--ink)}
+.marks i.l{background:#48528a;color:#c9d0f6;border:2px solid var(--ink)}
+.marks i.d{background:#9aa2c9;color:var(--ink);border:2px solid var(--ink)}
+.wn{font:400 22px/1 var(--f-disp);white-space:nowrap}
+.cw{position:relative;width:100%;max-width:330px;transition:transform .3s}
+.cw.won .card{box-shadow:0 5px 0 var(--ink),0 0 0 4px var(--pop)}
+.cw.lost{transform:rotate(-2deg) scale(.96)}
+.cw.lost .card{filter:grayscale(.85) brightness(.82)}
+.badge{position:absolute;right:12px;top:46px;z-index:3;background:var(--pop);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:5px 10px;
+  font:900 16px/1 var(--f-body);transform:rotate(6deg);box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.cw .card.sm + .badge{top:34px}
+.cw.lost .badge{background:#9aa2c9}.cw.even .badge{background:#d5daf7}
+.dmgf{position:absolute;left:50%;z-index:4;transform:translateX(-50%);display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap}
+.dmgf span{font-size:22px;line-height:1}
+.dmgf b{font:400 34px/1 var(--f-disp);color:#ff6b6b;text-shadow:0 3px 0 var(--ink);font-variant-numeric:tabular-nums}
+#cdO .dmgf{top:calc(100% + 6px)}
+#cdM .dmgf{bottom:calc(100% + 6px)}
+#cdO{align-items:flex-start}
+#cdM{align-items:flex-end}
+.bslot{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.bslot .ph{width:100%;max-width:330px;height:120px;border-radius:16px;border:2px dashed rgba(255,255,255,.3);display:grid;place-items:center;color:var(--soft);font-size:14px}
+.mid{position:relative;text-align:center;min-height:56px;display:grid;align-content:center;gap:2px}
+.fx{position:absolute;left:50%;top:50%;width:88px;height:64px;margin:-32px 0 0 -44px;font-size:54px;line-height:64px;opacity:0;pointer-events:none}
+.mid .big{font:400 24px/1.2 var(--f-disp);color:var(--pop);text-shadow:0 3px 0 var(--ink)}
+.mid .hint{font-size:13px;color:var(--soft);animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+.res{position:absolute;inset:0;z-index:10;background:rgba(13,20,64,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.res.on{display:flex}
+.res .rt{font:400 60px/1 var(--f-disp);text-shadow:0 6px 0 var(--ink);animation:pop .4s cubic-bezier(.2,1.5,.4,1)}
+.res .rt.win{color:var(--pop)}.res .rt.lose{color:var(--soft)}
+.rr{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:330px}
+.rr div{background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;padding:8px 10px;text-align:center}
+.rr span{display:block;font-size:12px;color:var(--soft)}
+.rr b{display:block;font:400 30px/1.2 var(--f-disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr small{display:block;font-size:12px;color:var(--soft);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs{font-size:13px;color:var(--soft);text-align:center;line-height:1.6}
+.res .btn{width:100%;max-width:330px}
+</style>
+<section class="scr" id="sBattle">
+  <div class="side cpu"><b>あいて</b><div class="marks" id="mkO"></div><span class="wn" id="wnO">0勝</span></div>
+  <div class="bslot" id="cdO"></div>
+  <div class="mid"><p class="big" id="bMsg"></p><p class="hint" id="bHint"></p><span class="fx" id="bFx" aria-hidden="true"></span></div>
+  <div class="bslot" id="cdM"></div>
+  <div class="side me"><b>じぶん</b><div class="marks" id="mkM"></div><span class="wn" id="wnM">0勝</span></div>
+  <div class="res" id="res">
+    <p class="rt" id="rT"></p>
+    <div class="rr"><div><span>じぶん</span><b id="rM"></b></div><div><span>あいて</span><b id="rO"></b></div></div>
+    <p class="rs" id="rS"></p>
+    <button class="btn go big" id="bAgain" type="button">もう一度あそぶ</button>
+    <button class="btn" id="bHome" type="button">タイトルへ</button>
+  </div>
+</section>
+
+<style>
+#sTest{gap:12px}
+.th{font:400 26px/1.2 var(--f-disp);margin:6px 0 0;text-shadow:0 3px 0 var(--ink)}
+.tp{font-size:14px;line-height:1.6;color:var(--soft)}
+.tbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbtn .btn{font-size:15px;padding:0 8px}
+.tres{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:grid;gap:12px;align-content:start}
+.tblk{background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
+.tsum b{display:block;font-size:16px;color:var(--pop)}
+.tsum span{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.trow2{display:grid;gap:1px;border-top:1px solid rgba(255,255,255,.16);padding-top:7px;font-size:13px;line-height:1.45}
+.trow2 b{font-size:15px}
+.trow2 span{color:var(--soft);overflow-wrap:anywhere}
+</style>
+<section class="scr" id="sTest">
+  <h2 class="th">判定テスト</h2>
+  <p class="tp">動物、歴史、三国志、アニメ、ゲーム、神話、物事など、いろいろな言葉61個をAIが正しく見つけられるか、1回で調べる。<span id="tNet" style="display:block"></span></p>
+  <div class="tbtn">
+    <button class="btn go" id="bRunQ" type="button">速いAIで調べる</button>
+    <button class="btn" id="bRunD" type="button">賢いAIで調べる</button>
+  </div>
+  <p class="msg" id="tMsg" role="status" aria-live="polite"></p>
+  <div class="tres" id="tRes"></div>
+  <button class="btn" id="bTestBack" type="button">タイトルへ</button>
+</section>
+
+</div>
+<script>
+(function(){
+"use strict";
+/* ---- 音（その場で合成する） ---- */
+var SND_KEY = "kotodama.sound.v1";
+var sndMode = 0;
+try { sndMode = Math.min(2, Math.max(0, parseInt(localStorage.getItem(SND_KEY) || "0", 10) || 0)); } catch (e){}
+var AC = null, SFX = null, bgmTimer = null, bgmName = "", bgmWant = "main";
+function midi(n){ return 440 * Math.pow(2, (n - 69) / 12); }
+var PENTA = [72, 74, 76, 79, 81, 84, 86, 88];
+/* 16小節のBGM。1小節=8コマ。0は休み、-1はのばす */
+var MEL = [
+  76,79,0,76,79,0,81,79,  76,-1,72,0,74,75,76,0,  77,81,0,77,81,0,84,81,  79,-1,76,0,72,-1,0,0,
+  74,77,0,74,77,0,79,77,  76,-1,79,0,84,-1,0,0,  78,81,78,74,79,83,79,74,  84,-1,79,0,72,0,71,0,
+  81,-1,76,0,81,0,84,0,  83,81,80,81,76,-1,0,0,  74,0,77,0,81,0,86,0,  83,81,79,77,74,-1,0,0,
+  76,79,84,79,76,79,84,0,  85,-1,81,0,76,0,73,0,  74,77,81,77,79,83,86,83,  84,-1,0,79,72,-1,0,0];
+var BASS = [[36,43],[36,43],[41,48],[36,43],[43,38],[36,43],[38,43],[36,43],[45,40],[45,40],[38,45],[43,38],[36,43],[45,40],[38,43],[36,43]];
+var CHD = [[64,67,72],[64,67,72],[65,69,72],[64,67,72],[65,71,74],[64,67,72],[66,69,72],[64,67,71],
+  [64,69,72],[64,69,72],[65,69,74],[65,71,74],[64,67,72],[67,73,76],[65,69,74],[64,67,72]];
+function makeKit(ctx){
+  var master = ctx.createGain(); master.gain.value = 0.8;
+  var comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.16;
+  master.connect(comp); comp.connect(ctx.destination);
+  var se = ctx.createGain(); se.gain.value = 1; se.connect(master);
+  var bgm = ctx.createGain(); bgm.gain.value = 0.5; bgm.connect(master);
+  var len = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (var c = 0; c < 2; c++){ var d = ir.getChannelData(c); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  var rev = ctx.createConvolver(); rev.buffer = ir;
+  var revG = ctx.createGain(); revG.gain.value = 0.2; rev.connect(revG); revG.connect(master);
+  var nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
+  for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+
+  function env(g, t, a, peak, d){
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function send(g, o){
+    g.connect(o.out || se);
+    if (o.wet){ var w = ctx.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(rev); }
+  }
+  function tone(o){
+    var osc = ctx.createOscillator(), g = ctx.createGain(), a = o.a || 0.004, node = osc;
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(o.f, o.t);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, o.t + (o.ft || o.d));
+    env(g, o.t, a, o.peak || 0.3, o.d);
+    if (o.lp){ var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; node.connect(f); node = f; }
+    node.connect(g); send(g, o);
+    if (o.vib){
+      var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vibHz || 6;
+      lg.gain.setValueAtTime(0, o.t); lg.gain.linearRampToValueAtTime(o.vib, o.t + 0.14);
+      l.connect(lg); lg.connect(osc.frequency); l.start(o.t); l.stop(o.t + a + o.d + 0.05);
+    }
+    osc.start(o.t); osc.stop(o.t + a + o.d + 0.05);
+  }
+  function noise(o){
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), a = o.a || 0.003;
+    s.buffer = nb; s.loop = true; f.type = o.type || "bandpass";
+    f.frequency.setValueAtTime(o.f || 1000, o.t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, o.t + o.d);
+    f.Q.value = o.q || 1; env(g, o.t, a, o.peak || 0.2, o.d);
+    s.connect(f); f.connect(g); send(g, o);
+    s.start(o.t, Math.random() * 0.5); s.stop(o.t + a + o.d + 0.05);
+  }
+  function chord(t, notes, d, peak, wet, out){
+    notes.forEach(function(n){
+      tone({type:"square", f:midi(n), t:t, d:d, peak:peak * 0.55, lp:2400, wet:wet, out:out});
+      tone({type:"triangle", f:midi(n), t:t, d:d * 1.1, peak:peak, wet:wet, out:out});
+    });
+  }
+  function cymbal(t, d, peak){ noise({type:"highpass", f:6500, t:t, d:d, peak:peak, wet:0.2}); }
+  function sparkle(t, span){
+    var set = [84, 86, 88, 91, 93, 96];
+    for (var i = 0; i < 8; i++) tone({f:midi(set[(i * 5 + 2) % set.length]), t:t + span * i / 8, d:0.16, peak:0.07, wet:0.4});
+  }
+  function drum(t, peak, out){
+    tone({f:160, f2:46, ft:0.26, t:t, d:0.5, peak:peak * 0.55, wet:0.25, out:out});
+    tone({type:"triangle", f:460, f2:150, ft:0.1, t:t, d:0.28, peak:peak * 0.9, wet:0.3, out:out});
+    tone({type:"square", f:300, f2:120, ft:0.08, t:t, d:0.2, peak:peak * 0.3, lp:1400, out:out});
+    noise({f:700, q:0.7, t:t, d:0.13, peak:peak * 0.9, wet:0.3, out:out});
+    noise({f:3000, q:0.8, t:t, d:0.04, peak:peak * 0.35, out:out});
+  }
+  var K = {};
+  K.click = function(t){ tone({f:1200, f2:900, t:t, d:0.035, peak:0.24}); };
+  K.place = function(t, i){
+    var f = midi(PENTA[Math.max(0, Math.min(7, i || 0))]);
+    tone({f:f, t:t, d:0.17, peak:0.42, wet:0.12}); tone({f:f * 4, t:t, d:0.04, peak:0.12});
+    noise({type:"highpass", f:3200, t:t, d:0.014, peak:0.1});
+  };
+  K.remove = function(t){ tone({type:"triangle", f:midi(67), f2:midi(62), t:t, d:0.09, peak:0.3}); };
+  K.pill = function(t){
+    tone({type:"square", f:midi(88), t:t, d:0.05, peak:0.1, lp:3200});
+    tone({type:"square", f:midi(93), t:t + 0.05, d:0.07, peak:0.1, lp:3200});
+  };
+  K.shuffle = function(t){ for (var i = 0; i < 6; i++) K.place(t + i * 0.045, (i * 3) % 8); };
+  K.submit = function(t){
+    noise({f:600, f2:4000, q:0.9, t:t, a:0.02, d:0.2, peak:0.6}); tone({type:"triangle", f:330, f2:1100, t:t, a:0.02, d:0.2, peak:0.26});
+  };
+  K.reject = function(t){
+    tone({type:"square", f:midi(55), t:t, d:0.13, peak:0.2, lp:700});
+    tone({type:"square", f:midi(51), t:t + 0.15, d:0.24, peak:0.2, lp:700});
+  };
+  K.choose = function(t){ [72, 76, 79].forEach(function(n, i){ tone({type:"triangle", f:midi(n), t:t + i * 0.06, d:0.13, peak:0.2, wet:0.15}); }); };
+  K.card = function(t, star){
+    if (star <= 1){
+      tone({f:330, f2:170, ft:0.16, t:t, d:0.28, peak:0.34}); tone({f:170, f2:250, t:t + 0.17, d:0.2, peak:0.26});
+      noise({type:"lowpass", f:400, t:t, d:0.06, peak:0.1});
+    } else if (star === 2){
+      chord(t, [60, 64, 67], 0.26, 0.15, 0.12);
+    } else if (star === 3){
+      chord(t, [55, 59, 62, 67], 0.12, 0.13, 0.1); chord(t + 0.13, [60, 64, 67, 72], 0.38, 0.15, 0.2);
+    } else if (star === 4){
+      [60, 64, 67].forEach(function(n, i){ tone({type:"triangle", f:midi(n), t:t + i * 0.07, d:0.1, peak:0.2}); });
+      chord(t + 0.22, [60, 64, 67, 72, 76], 0.55, 0.13, 0.3); cymbal(t + 0.22, 0.5, 0.1);
+    } else {
+      [60, 64, 67, 72, 76].forEach(function(n, i){ tone({type:"triangle", f:midi(n), t:t + i * 0.055, d:0.1, peak:0.2}); });
+      chord(t + 0.3, [48, 60, 64, 67, 72, 76, 79], 0.95, 0.11, 0.35); cymbal(t + 0.3, 0.9, 0.12); sparkle(t + 0.35, 0.8);
+    }
+  };
+  function stab(t, peak){
+    [48, 55, 60, 67, 72].forEach(function(n){ tone({type:"sawtooth", f:midi(n), t:t, a:0.006, d:0.3, peak:peak, lp:2000, wet:0.3}); });
+  }
+  K.don = function(t){
+    noise({f:400, f2:3000, q:1, t:t, a:0.03, d:0.1, peak:0.3});
+    drum(t + 0.11, 0.9); stab(t + 0.11, 0.1); cymbal(t + 0.11, 0.35, 0.08);
+  };
+  K.count = function(t, dur, down){
+    for (var i = 0; i < 12; i++) tone({type:"square", f:midi(down ? 90 - i : 76 + i), t:t + dur * i / 12, d:0.03, peak:0.055, lp:3600});
+    if (!down){ tone({f:1568, t:t + dur, d:0.36, peak:0.15, wet:0.25}); tone({f:2093, t:t + dur, d:0.42, peak:0.11, wet:0.25}); }
+  };
+  K.clash = function(t){
+    noise({f:400, f2:3200, q:1, t:t, a:0.04, d:0.16, peak:0.34});
+    drum(t + 0.2, 0.95); stab(t + 0.2, 0.09); cymbal(t + 0.2, 0.3, 0.1);
+    noise({type:"highpass", f:2200, t:t + 0.2, d:0.08, peak:0.34});
+  };
+  K.dmg = function(t){
+    tone({type:"square", f:midi(57), f2:midi(50), t:t, d:0.13, peak:0.26, lp:1200}); tone({type:"triangle", f:midi(69), f2:midi(62), t:t, d:0.1, peak:0.2});
+    noise({type:"highpass", f:3000, t:t, d:0.03, peak:0.2});
+  };
+  K.duel = function(t, r){
+    if (r === 0){ chord(t, [72, 76], 0.1, 0.16, 0.1); chord(t + 0.11, [76, 79, 84], 0.32, 0.15, 0.25); cymbal(t + 0.11, 0.3, 0.06); }
+    else if (r === 1){ tone({type:"square", f:midi(64), t:t, d:0.14, peak:0.16, lp:1400}); tone({type:"square", f:midi(59), f2:midi(57), t:t + 0.15, d:0.3, peak:0.16, lp:1400, wet:0.15}); }
+    else { tone({type:"triangle", f:midi(67), t:t, d:0.14, peak:0.2}); tone({type:"triangle", f:midi(67), t:t + 0.16, d:0.26, peak:0.2, wet:0.15}); }
+  };
+  K.win = function(t){
+    [67, 72, 76, 79].forEach(function(n, i){ chord(t + i * 0.12, [n], 0.12, 0.2, 0.1); });
+    chord(t + 0.5, [48, 60, 67, 72, 76, 79, 84], 1.2, 0.11, 0.35); cymbal(t + 0.5, 1.1, 0.12); sparkle(t + 0.55, 0.9);
+  };
+  K.lose = function(t){
+    [62, 61, 60, 59].forEach(function(n, i){
+      var last = i === 3;
+      tone({type:"sawtooth", f:midi(n), f2:midi(n) * (last ? 0.94 : 0.985), t:t + i * 0.36, a:0.03, d:last ? 0.95 : 0.3, peak:0.2, lp:950, vib:last ? 9 : 4, vibHz:5.5, wet:0.2});
+    });
+  };
+  K.draw = function(t){
+    tone({type:"triangle", f:midi(67), t:t, d:0.2, peak:0.22, wet:0.15}); tone({type:"triangle", f:midi(67), t:t + 0.25, d:0.2, peak:0.22, wet:0.15});
+    tone({type:"triangle", f:midi(64), t:t + 0.5, d:0.45, peak:0.22, wet:0.2});
+  };
+  /* BGM：1コマぶんを予約する */
+  K.bgm = function(t, name, step, sd){
+    var s = step % 8, bar = Math.floor(step / 8) % 16;
+    if (name === "battle"){
+      if (s === 0 || s === 4) drum(t, 0.5, bgm);
+      if (s === 5) drum(t, 0.3, bgm);
+      if (s === 2 || s === 3 || s === 6 || s === 7){ noise({f:2200, q:3, t:t, d:0.03, peak:0.16, out:bgm}); tone({f:800, t:t, d:0.02, peak:0.08, out:bgm}); }
+      if (bar % 4 === 3 && s >= 4) tone({type:"triangle", f:midi(60 + (s - 4) * 3), f2:midi(57 + (s - 4) * 3), t:t, d:0.12, peak:0.25, out:bgm});
+      tone({type:"sawtooth", f:midi([57, 57, 60, 57, 62, 57, 60, 55][s]), t:t, d:0.09, peak:0.1, lp:1500, out:bgm});
+      return;
+    }
+    if (s === 0 || s === 4){
+      var b = BASS[bar][s === 0 ? 0 : 1];
+      tone({type:"sawtooth", f:midi(b + 12), t:t, d:0.22, peak:0.2, lp:800, out:bgm}); tone({type:"triangle", f:midi(b + 12), t:t, d:0.24, peak:0.3, out:bgm});
+      tone({f:midi(b), t:t, d:0.2, peak:0.2, out:bgm});
+      tone({f:180, f2:60, t:t, d:0.1, peak:0.3, out:bgm}); noise({type:"lowpass", f:1500, t:t, d:0.02, peak:0.1, out:bgm});
+    }
+    if (s === 2 || s === 6){
+      CHD[bar].forEach(function(n){ tone({type:"square", f:midi(n), t:t, d:0.08, peak:0.075, lp:1800, out:bgm}); });
+      tone({f:880, t:t, d:0.04, peak:0.13, out:bgm}); tone({f:1320, t:t, d:0.03, peak:0.07, out:bgm});
+    }
+    if (s % 2 === 1) noise({type:"highpass", f:7000, t:t, d:0.025, peak:0.035, out:bgm});
+    if ((bar === 7 || bar === 15) && s >= 6) tone({f:s === 6 ? 1320 : 990, t:t, d:0.05, peak:0.16, out:bgm});
+    var n = MEL[step % MEL.length];
+    if (n > 0){
+      var hold = 1; while (hold < 4 && MEL[(step + hold) % MEL.length] === -1) hold++;
+      var d = sd * (hold > 1 ? hold * 0.92 : 0.8), f = midi(n);
+      tone({type:"square", f:f * 0.945, f2:f, ft:0.035, t:t, a:0.008, d:d, peak:0.15, lp:2300, vib:hold > 1 ? 5 : 0, out:bgm, wet:0.1});
+      tone({type:"triangle", f:f * 2, t:t, a:0.008, d:d * 0.7, peak:0.05, out:bgm});
+    }
+  };
+  return K;
+}
+function bgmStop(){ if (bgmTimer) clearInterval(bgmTimer); bgmTimer = null; bgmName = ""; }
+function bgmStart(name){
+  bgmWant = name;
+  if (!AC || sndMode !== 0) return;
+  if (bgmName === name && bgmTimer) return;
+  bgmStop(); bgmName = name;
+  var sd = 60 / (name === "battle" ? 150 : 126) / 2, step = 0, next = AC.currentTime + 0.1;
+  bgmTimer = setInterval(function(){
+    if (!AC || AC.state !== "running") return;
+    if (next < AC.currentTime) next = AC.currentTime + 0.05;
+    while (next < AC.currentTime + 0.16){
+      try { SFX.bgm(next + ((step % 2) ? sd * 0.16 : 0), name, step, sd); } catch (e){}
+      step++; next += sd;
+    }
+  }, 30);
+}
+function bgmQuiet(){ bgmWant = ""; bgmStop(); }
+function snd(name, a, b){
+  if (!AC || AC.state !== "running" || sndMode === 2 || !SFX) return;
+  try { SFX[name](AC.currentTime + 0.01, a, b); } catch (e){}
+}
+function unlockAudio(){
+  if (sndMode === 2 && !AC) return;
+  if (!AC){
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { AC = new C(); SFX = makeKit(AC); } catch (e){ AC = null; return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e2){}
+  }
+  if (AC.state === "suspended"){ var p = AC.resume(); if (p && p.then) p.then(function(){ if (sndMode === 0 && bgmWant) bgmStart(bgmWant); }, function(){}); }
+  else if (sndMode === 0 && bgmWant && !bgmTimer) bgmStart(bgmWant);
+}
+function sndLabel(){ return sndMode === 0 ? "♪ 音あり" : sndMode === 1 ? "♪ 効果音だけ" : "♪ 音なし"; }
+function sndCycle(){
+  sndMode = (sndMode + 1) % 3;
+  try { localStorage.setItem(SND_KEY, String(sndMode)); } catch (e){}
+  if (sndMode === 0){ unlockAudio(); if (bgmWant) bgmStart(bgmWant); } else bgmStop();
+  if (sndMode === 1) snd("choose");
+}
+["pointerup", "touchend", "click"].forEach(function(ev){ document.addEventListener(ev, unlockAudio, true); });
+document.addEventListener("visibilitychange", function(){
+  if (!AC) return;
+  if (document.hidden){ if (AC.state === "running") AC.suspend(); }
+  else if (sndMode !== 2) AC.resume().catch(function(){});
+});
+var ZUKAN_SRC = `いぬ|犬|🐕|a|90|70|忠実な相棒
+ねこ|猫|🐈|a|60|75|気まぐれハンター
+くま|熊|🐻|a|260|210|森の王者
+さる|猿|🐒|a|80|70|知恵もの
+とり|鳥|🐦|a|30|30|空を飛ぶ
+うま|馬|🐎|a|200|110|疾風の脚
+うし|牛|🐂|a|240|110|どっしり構える
+ぶた|豚|🐖|a|150|50|意外とタフ
+しか|鹿|🦌|a|120|70|角でひと突き
+かめ|亀|🐢|a|220|20|かたい甲羅
+へび|蛇|🐍|a|60|150|毒のひとかみ
+かに|蟹|🦀|a|70|60|はさみ使い
+えび|海老|🦐|a|25|20|ぴちぴち
+たこ|蛸|🐙|a|90|80|八本の腕
+いか|烏賊|🦑|a|70|70|墨をはく
+さめ|鮫|🦈|a|230|260|海のハンター
+わに|鰐|🐊|a|250|240|ひとのみ
+ぞう|象|🐘|a|380|140|陸の巨体
+きりん|キリン|🦒|a|230|90|高みから見下ろす
+らいおん|ライオン|🦁|a|240|250|百獣の王
+とら|虎|🐅|a|240|260|密林の王
+おおかみ|狼|🐺|a|150|170|群れで狩る
+きつね|狐|🦊|a|70|80|化かし上手
+たぬき|狸|🦝|a|80|60|腹つづみ
+うさぎ|兎|🐇|a|40|30|にげ足が速い
+ねずみ|鼠|🐁|a|15|20|ちょこまか
+りす|リス|🐿️|a|15|15|ほお袋ぱんぱん
+ひつじ|羊|🐑|a|100|30|もこもこ
+やぎ|山羊|🐐|a|100|60|頭突き
+にわとり|鶏|🐓|a|35|40|朝に強い
+わし|鷲|🦅|a|90|160|空の王者
+たか|鷹|🦅|a|70|150|するどい爪
+ふくろう|梟|🦉|a|60|90|夜の賢者
+ぺんぎん|ペンギン|🐧|a|70|30|氷上の紳士
+いるか|イルカ|🐬|a|150|100|海の天才
+くじら|鯨|🐋|a|480|160|海の巨人
+かば|カバ|🦛|a|340|230|実は最強級
+さい|サイ|🦏|a|330|220|止まらない突進
+らくだ|ラクダ|🐫|a|200|60|砂漠の船
+こあら|コアラ|🐨|a|60|20|ずっと寝てる
+ぱんだ|パンダ|🐼|a|220|150|白黒の人気者
+ごりら|ゴリラ|🦍|a|260|260|握力500キロ
+こうもり|蝙蝠|🦇|a|25|40|闇を飛ぶ
+かえる|蛙|🐸|a|20|15|ぴょん
+とかげ|トカゲ|🦎|a|20|20|しっぽ切り
+あり|蟻|🐜|a|5|10|小さな働き者
+はち|蜂|🐝|a|10|110|ちくりと刺す
+ちょう|蝶|🦋|a|5|5|ひらひら
+くも|蜘蛛|🕷️|a|10|60|糸のわな
+さそり|サソリ|🦂|a|15|140|しっぽに毒針
+まぐろ|マグロ|🐟|a|110|60|泳ぎつづける
+ふぐ|フグ|🐡|a|30|170|猛毒もち
+さかな|魚|🐠|a|20|10|すいすい
+いのしし|猪|🐗|a|180|190|猪突猛進
+しゃち|シャチ|🐳|a|380|330|海のギャング
+きょうりゅう|恐竜|🦖|a|420|380|太古の王
+まんもす|マンモス|🦣|a|420|240|氷河期の巨獣
+かぶとむし|カブトムシ|🪲|a|20|45|虫の王様
+ひよこ|ひよこ|🐥|a|5|5|ぴよぴよ
+あひる|アヒル|🦆|a|30|20|があがあ
+はと|鳩|🕊️|a|20|15|平和の使い
+からす|カラス|🐦‍⬛|a|40|60|ずるがしこい
+かたつむり|カタツムリ|🐌|a|10|5|のんびり
+みみず|ミミズ|🪱|a|5|5|土の中
+くらげ|クラゲ|🪼|a|10|70|ゆらゆら毒
+らっこ|ラッコ|🦦|a|50|40|石で貝を割る
+しまうま|シマウマ|🦓|a|170|90|しましま
+ろば|ロバ|🫏|a|130|50|がんばり屋
+はりねずみ|ハリネズミ|🦔|a|30|50|とげとげ
+となかい|トナカイ|🦌|a|170|90|そりを引く
+ひょう|豹|🐆|a|190|240|音もなく近づく
+あざらし|アザラシ|🦭|a|160|60|ごろごろ
+ばった|バッタ|🦗|a|5|10|ぴょんと跳ぶ
+とうふ|豆腐|🧈|f|10|5|角に頭をぶつける
+すし|寿司|🍣|f|30|20|日本の誇り
+もち|餅|🍡|f|40|90|のどにつまる
+こめ|米|🍚|f|30|10|八十八の手間
+ぱん|パン|🍞|f|20|10|ふわふわ
+にく|肉|🍖|f|60|20|パワーの源
+りんご|林檎|🍎|f|20|15|医者いらず
+みかん|蜜柑|🍊|f|15|10|こたつの友
+もも|桃|🍑|f|20|10|どんぶらこ
+すいか|西瓜|🍉|f|40|30|割られる運命
+ばなな|バナナ|🍌|f|15|25|皮ですべる
+なす|茄子|🍆|f|15|10|秋がうまい
+とまと|トマト|🍅|f|10|10|まっか
+たまご|卵|🥚|f|10|5|われやすい
+うどん|うどん|🍜|f|25|20|こしが命
+らーめん|ラーメン|🍜|f|40|35|深夜の誘惑
+かれー|カレー|🍛|f|45|50|みんな大好き
+おにぎり|おにぎり|🍙|f|30|15|具は何だ
+だんご|団子|🍡|f|20|15|花より団子
+けーき|ケーキ|🍰|f|20|15|別腹
+ぴざ|ピザ|🍕|f|30|25|とろけるチーズ
+わさび|山葵|🌿|f|10|80|つーんとくる
+とうがらし|唐辛子|🌶️|f|10|100|口から火
+にんにく|にんにく|🧄|f|15|70|吸血鬼よけ
+さけ|酒|🍶|f|20|80|のまれるな
+きのこ|茸|🍄|f|20|40|毒かもしれない
+くり|栗|🌰|f|15|35|いがいが
+ちょこ|チョコ|🍫|f|15|10|あまい誘惑
+やま|山|⛰️|n|600|60|動かざること
+かわ|川|🏞️|n|300|90|流れは止まらない
+うみ|海|🌊|n|700|150|すべての母
+そら|空|🌤️|n|500|50|どこまでも広い
+あめ|雨|☔|n|60|40|しとしと
+ゆき|雪|❄️|n|60|60|しんしん
+かぜ|風|🌬️|n|80|90|ふきぬける
+かみなり|雷|⚡|n|150|520|天の怒り
+にじ|虹|🌈|n|30|10|見ると幸せ
+ほし|星|⭐|n|500|200|夜空の光
+つき|月|🌙|n|600|150|夜の女王
+たいよう|太陽|☀️|n|600|350|すべてを照らす
+みず|水|💧|n|100|60|形を変える
+こおり|氷|🧊|n|90|70|つめたい
+いし|石|🪨|n|120|50|かたい
+いわ|岩|🪨|n|260|90|びくともしない
+もり|森|🌲|n|380|60|命をはぐくむ
+はな|花|🌸|n|10|5|うつくしい
+くさ|草|🌿|n|10|5|ふまれても立つ
+かざん|火山|🌋|n|500|420|大噴火
+たいふう|台風|🌀|n|350|380|暴風域
+あらし|嵐|⛈️|n|280|300|荒れくるう
+しま|島|🏝️|n|450|30|ぽつんと浮かぶ
+さばく|砂漠|🏜️|n|420|120|かわいた大地
+ほのお|炎|🔥|n|120|330|もえあがる
+ひかり|光|✨|n|100|250|光の速さ
+やみ|闇|🌑|n|250|220|すべてをのみこむ
+うちゅう|宇宙|🌌|n|700|250|果てしない
+ちきゅう|地球|🌍|n|700|200|青い星
+さくら|桜|🌸|n|40|10|ぱっと散る
+たけ|竹|🎋|n|80|50|しなやか
+ばら|薔薇|🌹|n|15|50|とげがある
+さぼてん|サボテン|🌵|n|70|60|とげとげ
+かたな|刀|⚔️|o|80|330|武士の魂
+やり|槍|🔱|o|70|280|間合いが長い
+ゆみ|弓|🏹|o|40|240|遠くからねらう
+たて|盾|🛡️|o|350|20|守りの要
+けん|剣|🗡️|o|70|300|勇者の相棒
+おの|斧|🪓|o|70|250|一撃が重い
+はさみ|鋏|✂️|o|20|70|紙に強い
+いえ|家|🏠|o|250|10|帰る場所
+しろ|城|🏯|o|560|120|難攻不落
+くるま|車|🚗|o|200|220|ぶつかると危ない
+でんしゃ|電車|🚃|o|360|300|時刻どおり
+ふね|船|🚢|o|380|150|大海をゆく
+ひこうき|飛行機|✈️|o|300|260|空をとぶ鉄
+ろけっと|ロケット|🚀|o|260|430|宇宙へ飛ぶ
+ばくだん|爆弾|💣|o|10|600|一発きり
+てっぽう|鉄砲|🔫|o|40|380|戦を変えた
+とけい|時計|⏰|o|30|20|朝の敵
+かさ|傘|☂️|o|30|25|雨の日の味方
+ほん|本|📖|o|20|30|知は力
+かぎ|鍵|🔑|o|20|10|なくすと大変
+かね|金|💰|o|150|250|世の中これ
+すまほ|スマホ|📱|o|40|90|時間どろぼう
+ぱそこん|パソコン|💻|o|50|80|仕事の相棒
+てれび|テレビ|📺|o|40|40|お茶の間の主
+いす|椅子|🪑|o|60|30|すわれる
+ふとん|布団|🛏️|o|120|160|出られない魔力
+たいこ|太鼓|🥁|o|60|50|どんどん
+ぎたー|ギター|🎸|o|30|40|かき鳴らす
+ぴあの|ピアノ|🎹|o|150|60|とても重い
+はしご|梯子|🪜|o|40|15|高いところへ
+かなづち|金槌|🔨|o|40|150|釘うち名人
+のこぎり|鋸|🪚|o|30|160|ぎこぎこ
+ほうき|箒|🧹|o|20|30|魔女の乗り物
+いと|糸|🧵|o|5|5|細い
+はり|針|🪡|o|5|60|ちくり
+くつ|靴|👟|o|20|20|足もとを支える
+ぼうし|帽子|🧢|o|10|5|かぶるだけ
+めがね|眼鏡|👓|o|10|10|こっちが本体
+さいふ|財布|👛|o|15|5|からっぽ
+びる|ビル|🏢|o|480|20|そびえ立つ
+はし|橋|🌉|o|380|10|向こう岸へ
+とう|塔|🗼|o|420|20|高い
+ろぼっと|ロボット|🤖|o|320|320|鉄の体
+にんぎょう|人形|🪆|o|20|10|夜に動くかも
+ひと|人|🧍|p|90|60|考える葦
+おとこ|男|👨|p|100|70|ふつうの男
+おんな|女|👩|p|100|70|ふつうの女
+こども|子供|🧒|p|40|20|元気いっぱい
+あかちゃん|赤ちゃん|👶|p|10|5|泣く子には勝てぬ
+おう|王|👑|p|250|200|国をおさめる
+おうじ|王子|🤴|p|150|120|白馬に乗って
+ひめ|姫|👸|p|90|40|守られる側
+さむらい|侍|⚔️|p|230|280|武士道
+にんじゃ|忍者|🥷|p|150|300|闇にひそむ
+ぶし|武士|⚔️|p|220|260|主君のために
+しょうぐん|将軍|🏯|p|300|300|天下に号令
+いしゃ|医者|🩺|p|130|70|命をすくう
+せんせい|先生|🏫|p|110|80|宿題を出す
+けいさつ|警察|👮|p|170|170|正義の味方
+けいじ|刑事|🕵️|p|160|160|足でかせぐ
+かんとく|監督|🎬|p|130|110|采配をふるう
+しゃちょう|社長|💼|p|140|160|決裁する
+だいく|大工|👷|p|150|140|家を建てる
+りょうし|漁師|🎣|p|150|130|海の男
+こっく|コック|🍳|p|110|100|包丁さばき
+かしゅ|歌手|🎤|p|90|80|歌でたたかう
+がか|画家|🎨|p|80|60|筆一本
+たんてい|探偵|🔍|p|120|130|真実を見ぬく
+どろぼう|泥棒|🦹|p|90|120|ぬき足さし足
+かいぞく|海賊|🏴‍☠️|p|220|270|七つの海
+へいし|兵士|🪖|p|180|200|命令にしたがう
+せんし|戦士|🛡️|p|260|270|前に立つ
+ゆうしゃ|勇者|🗡️|p|380|370|世界をすくう
+まほうつかい|魔法使い|🧙|p|180|400|呪文をとなえる
+りきし|力士|🤼|p|300|260|どすこい
+よこづな|横綱|🤼|p|380|340|土俵の頂点
+せんしゅ|選手|🏃|p|150|120|全力プレー
+おとな|大人|🧑|p|100|70|責任がある
+ろうじん|老人|🧓|p|60|40|知恵ぶくろ
+ともだち|友達|🤝|p|120|80|いると心強い
+てき|敵|😈|p|150|160|立ちはだかる
+みかた|味方|🤝|p|150|130|せなかを任せる
+はは|母|👩‍👧|p|150|180|最強説
+ちち|父|👨‍👧|p|180|150|大黒柱
+きし|騎士|🐴|p|270|270|誓いの剣
+のうか|農家|🌾|p|150|110|土とともに
+はかせ|博士|🔬|p|90|140|なんでも知ってる
+がくせい|学生|🎓|p|90|70|テスト前
+しょうぼうし|消防士|🚒|p|200|150|火にいどむ
+ぱいろっと|パイロット|🛫|p|130|130|空のプロ
+あいどる|アイドル|🎤|p|100|140|笑顔の力
+のぶなが|織田信長|🔥|h|330|380|第六天魔王
+ひでよし|豊臣秀吉|🐒|h|320|330|天下人
+いえやす|徳川家康|🦝|h|400|290|待つ男
+しんげん|武田信玄|🏔️|h|350|340|甲斐の虎
+けんしん|上杉謙信|🐉|h|330|370|越後の龍
+まさむね|伊達政宗|🌙|h|300|330|独眼竜
+ゆきむら|真田幸村|🔱|h|290|360|日本一の兵
+みつひで|明智光秀|🔔|h|270|290|敵は本能寺にあり
+よしつね|源義経|🏹|h|280|360|八艘とび
+りょうま|坂本龍馬|🚢|h|260|270|日本の夜明け
+むさし|宮本武蔵|⚔️|h|320|400|二刀流
+べんけい|武蔵坊弁慶|🛡️|h|420|300|立ち往生
+ひみこ|卑弥呼|🔮|h|220|260|邪馬台国の女王
+かんう|関羽|🐉|h|400|420|三国志の武神
+ちょうひ|張飛|🍶|h|380|410|万人の敵
+りゅうび|劉備|🤝|h|330|250|仁徳の人
+そうそう|曹操|👑|h|340|360|乱世の奸雄
+そんけん|孫権|🐯|h|310|270|江東の主
+こうめい|諸葛亮孔明|🪶|h|250|420|天才軍師
+りょふ|呂布|🐎|h|400|470|三国最強
+ちょううん|趙雲|🔱|h|370|390|一騎当千
+はんぞう|服部半蔵|🥷|h|240|330|忍びの頭
+ごえもん|石川五右衛門|♨️|h|230|260|天下の大泥棒
+なぽれおん|ナポレオン|🎩|h|320|380|不可能はない
+ひじかた|土方歳三|⚔️|h|290|340|鬼の副長
+おきた|沖田総司|⚔️|h|230|380|天才剣士
+さいごう|西郷隆盛|🐕|h|360|290|敬天愛人
+いたどり|虎杖悠仁|👊|c|380|400|呪術高専の一年
+ごじょう|五条悟|♾️|c|480|470|最強の呪術師
+ふしぐろ|伏黒恵|🐺|c|320|340|式神使い
+すくな|両面宿儺|👹|c|480|470|呪いの王
+なると|うずまきナルト|🍥|c|420|420|火影をめざす
+さすけ|うちはサスケ|⚡|c|380|440|写輪眼
+るふぃ|ルフィ|👒|c|450|430|海賊王になる男
+ぞろ|ゾロ|⚔️|c|400|440|三刀流
+ごくう|孫悟空|🐉|c|470|480|戦闘民族
+えれん|エレン|🗝️|c|400|420|自由を求めて
+りばい|リヴァイ|🧹|c|330|470|人類最強の兵士
+みかさ|ミカサ|🧣|c|330|420|マフラーの少女
+たんじろう|竈門炭治郎|🎴|c|350|380|長男だから
+ねずこ|竈門禰豆子|🎋|c|340|330|竹をくわえた妹
+ぜんいつ|我妻善逸|⚡|c|250|400|眠ると強い
+こなん|江戸川コナン|🔍|c|120|260|見た目は子供
+どらえもん|ドラえもん|🔔|c|300|380|ひみつ道具
+のびた|野比のび太|👓|c|60|90|射撃だけは天才
+ぴかちゅう|ピカチュウ|⚡|c|200|300|10まんボルト
+まりお|マリオ|🍄|c|300|300|ジャンプ一筋
+ごじら|ゴジラ|🦖|c|600|340|怪獣王
+ほわちょん|花城|🦋|c|470|460|血雨探花
+かみ|神|⛩️|m|480|470|ばちが当たる
+りゅう|竜|🐉|m|450|450|天にのぼる
+おに|鬼|👹|m|330|340|金棒もち
+てんぐ|天狗|👺|m|260|300|鼻が高い
+かっぱ|河童|🥒|m|130|140|皿がかわくと弱い
+ゆうれい|幽霊|👻|m|150|180|うらめしや
+おばけ|お化け|👻|m|120|130|ばあ
+あくま|悪魔|😈|m|350|400|耳もとでささやく
+てんし|天使|👼|m|330|300|光の使い
+まおう|魔王|👿|m|470|460|世界を闇に
+どらごん|ドラゴン|🐲|m|460|460|火をふく
+きょじん|巨人|🗿|m|450|380|見上げる高さ
+ようかい|妖怪|👹|m|200|220|ひゅーどろろ
+ほとけ|仏|🙏|m|480|300|さとりの境地
+にんぎょ|人魚|🧜|m|130|110|海の歌声
+ぞんび|ゾンビ|🧟|m|200|150|たおれない
+きゅうけつき|吸血鬼|🧛|m|300|340|にんにくが苦手
+まじょ|魔女|🧙‍♀️|m|160|380|ひっひっひ
+しにがみ|死神|💀|m|300|470|おむかえに来た
+ほうおう|鳳凰|🐦‍🔥|m|420|380|よみがえる
+すらいむ|スライム|🫧|m|30|20|最初の敵
+ゆにこーん|ユニコーン|🦄|m|260|240|一本角
+えんま|閻魔|📜|m|420|400|うそは通じない
+さんた|サンタ|🎅|m|200|120|年に一度の大仕事
+あい|愛|❤️|k|300|200|すべてに勝つ
+ゆめ|夢|💭|k|100|100|さめると消える
+うそ|嘘|🤥|k|20|120|ばれると終わり
+こころ|心|💗|k|150|100|折れることもある
+ちから|力|💪|k|200|300|パワー
+しごと|仕事|💼|k|200|250|月曜にやってくる
+ねむけ|眠気|😪|k|80|300|勝てない
+げつよう|月曜|📅|k|150|350|みんなの敵
+しめきり|締切|⏳|k|200|400|追ってくる
+しゅくだい|宿題|📚|k|120|200|夏の終わりに
+うん|運|🎲|k|100|100|時の運
+かみ|紙|📄|o|10|5|すぐやぶれる
+かみ|髪|💇|x|10|5|朝はねる
+はし|箸|🥢|o|10|15|二本でひとつ
+くも|雲|☁️|n|150|30|ふわふわ流れる
+あめ|飴|🍬|f|5|5|なめてかかる
+さけ|鮭|🐟|a|60|40|川をのぼる
+はな|鼻|👃|x|10|10|においに敏感
+たこ|凧|🪁|o|10|5|風まかせ
+いし|医師|🩺|p|130|70|命をすくう
+いし|意志|💪|k|150|200|かたいほど強い
+かき|牡蠣|🦪|f|20|30|あたると怖い
+きりん|麒麟|🐉|m|400|380|伝説の霊獣
+かぜ|風邪|🤧|k|60|200|ひくとつらい
+こい|恋|💘|k|120|260|落ちるもの
+こい|鯉|🎏|a|60|30|滝をのぼる
+しろ|白|⬜|k|50|20|まっしろ
+ぞう|像|🗿|o|200|20|動かない
+よる|夜|🌃|n|400|150|すべてをつつむ
+あさ|朝|🌅|n|200|100|かならず来る
+ひる|昼|🏙️|n|200|80|ねむくなる
+とし|都市|🏙️|o|500|100|ねむらない
+とし|年|📆|k|300|200|とるもの
+あに|兄|👦|p|110|90|弟や妹に強い
+あね|姉|👧|p|100|100|さからえない
+おにいちゃん|お兄ちゃん|👦|p|110|90|たよれる
+おねえちゃん|お姉ちゃん|👧|p|100|100|さからえない
+おとうと|弟|👦|p|90|80|すばしっこい
+いもうと|妹|👧|p|85|85|あまえ上手
+なべ|鍋|🍲|f|60|40|冬の主役
+なべぶた|鍋蓋|🍲|o|60|10|盾のかわり
+せんそう|戦争|💥|k|400|500|だれも得しない
+へいわ|平和|🕊️|k|500|50|いちばん大事
+じしん|自信|😤|k|150|200|あると強い
+じしん|地震|🌏|n|400|500|そなえが大事
+じかん|時間|⏳|k|600|300|だれにも止められない
+しけん|試験|📝|k|200|300|前の日があぶない
+てすと|テスト|📝|k|150|250|名前を書き忘れる
+ゆうき|勇気|🦁|k|200|300|一歩ふみだす
+きぼう|希望|🌟|k|300|200|あると進める
+ぜつぼう|絶望|🕳️|k|300|400|底が見えない
+しあわせ|幸せ|🍀|k|300|100|気づきにくい
+うわさ|噂|🗣️|k|80|200|すぐ広まる
+ひみつ|秘密|🤫|k|100|150|だれにも言えない
+れきし|歴史|📜|k|600|200|くり返す
+みらい|未来|🔭|k|500|250|まだ白紙
+かこ|過去|🕰️|k|500|100|変えられない
+いま|今|⏱️|k|100|100|この瞬間
+うんめい|運命|🎴|k|500|400|さからえるか
+きせき|奇跡|✨|k|200|500|めったにない
+じゆう|自由|🗽|k|350|250|責任もついてくる
+せいぎ|正義|⚖️|k|350|350|人の数だけある
+あく|悪|🦹|k|300|380|ほろびない
+ねつ|熱|🤒|k|80|200|出ると動けない
+ねぼう|寝坊|⏰|k|30|150|目ざましを止めた
+ざんぎょう|残業|🌙|k|200|300|帰れない
+きゅうりょう|給料|💴|k|200|150|すぐ消える
+ぜいきん|税金|🧾|k|300|350|のがれられない
+やちん|家賃|🏠|k|200|300|毎月くる
+ろーん|ローン|🏦|k|300|350|長いつきあい
+はんこ|判子|🔴|o|20|120|押したら最後
+けいやく|契約|📑|k|300|300|やぶれない
+なつやすみ|夏休み|🌻|k|250|100|すぐ終わる
+くうき|空気|💨|k|300|30|読むもの
+おなら|おなら|💨|k|5|120|音よりにおい
+くしゃみ|くしゃみ|🤧|k|10|80|止められない
+あくび|あくび|🥱|k|10|30|うつる
+いびき|いびき|😴|k|20|120|本人は知らない
+きんちょう|緊張|😰|k|100|200|手がふるえる
+いかり|怒り|💢|k|150|350|あとで後悔する
+いかり|錨|⚓|o|250|80|船をとめる
+なみだ|涙|😢|k|50|150|最後の武器
+えがお|笑顔|😊|k|150|150|まわりも変える
+ことば|言葉|💬|k|150|300|人を動かす
+うた|歌|🎵|k|100|150|心にのこる
+おんがく|音楽|🎶|k|250|200|国境がない
+やきゅう|野球|⚾|k|200|200|九回裏から
+さっかー|サッカー|⚽|k|200|200|一点が重い
+すもう|相撲|🤼|k|300|300|はっけよい
+まつり|祭り|🏮|k|250|200|血がさわぐ
+はなび|花火|🎆|k|50|250|一瞬でちる
+たび|旅|🧳|k|200|100|出ると変わる
+けっこん|結婚|💒|k|400|200|人生の一大事
+しっぱい|失敗|💦|k|100|200|成功のもと
+せいこう|成功|🏆|k|300|250|失敗の先にある
+べんきょう|勉強|✏️|k|200|150|あとで効く
+にちよう|日曜|🛋️|k|200|50|夕方がさみしい
+きんよう|金曜|🍻|k|250|200|夜が本番
+れんきゅう|連休|🏖️|k|300|100|終わりが早い
+ふけいき|不景気|📉|k|300|350|財布がしまる
+ばぶる|バブル|🫧|k|100|400|はじける`;
+var W = {"あ": 16, "い": 47, "う": 62, "え": 12, "お": 21, "か": 49, "き": 36, "く": 29, "け": 15, "こ": 35, "さ": 23, "し": 61, "す": 18, "せ": 11, "そ": 13, "た": 34, "ち": 17, "つ": 28, "て": 13, "と": 32, "な": 18, "に": 10, "ぬ": 4, "ね": 10, "の": 13, "は": 27, "ひ": 21, "ふ": 17, "へ": 5, "ほ": 17, "ま": 24, "み": 22, "む": 9, "め": 10, "も": 13, "や": 21, "ゆ": 18, "よ": 22, "ら": 23, "り": 24, "る": 10, "れ": 7, "ろ": 13, "わ": 9, "ん": 62, "ー": 14};
+var ORDER = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー";
+var VAR = {"か":"かが","き":"きぎ","く":"くぐ","け":"けげ","こ":"こご","さ":"さざ","し":"しじ","す":"すず","せ":"せぜ","そ":"そぞ",
+  "た":"ただ","ち":"ちぢ","つ":"つづっ","て":"てで","と":"とど","は":"はばぱ","ひ":"ひびぴ","ふ":"ふぶぷ","へ":"へべぺ","ほ":"ほぼぽ",
+  "あ":"あぁ","い":"いぃ","う":"うぅ","え":"えぇ","お":"おぉ","や":"やゃ","ゆ":"ゆゅ","よ":"よょ"};
+var BASEOF = {};
+Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BASEOF[c] = b; }); });
+var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
+var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
+var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
+var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v1", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var UK_URL = "";   /* 受付係の場所。build.py が入れる。空なら、手書きの図鑑だけで遊ぶ */
+
+function needOf(r){ var n = {}; Array.from(r).forEach(function(c){ var b = BASEOF[c] || c; n[b] = (n[b] || 0) + 1; }); return n; }
+var EMB = new Map(), EMB_LIST = [];
+ZUKAN_SRC.split("\n").forEach(function(line){
+  var p = line.split("|"); if (p.length !== 7) return;
+  var e = {r:p[0], name:p[1], emoji:p[2], g:p[3], hp:+p[4], atk:+p[5], note:p[6], gloss:"", need:needOf(p[0])};
+  if (!EMB.has(e.r)) EMB.set(e.r, []);
+  EMB.get(e.r).push(e); EMB_LIST.push(e);
+});
+
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function r5(x){ return Math.max(5, Math.round(x / 5) * 5); }
+function starOf(t){ return t < 180 ? 1 : t < 400 ? 2 : t < 650 ? 3 : t < 900 ? 4 : 5; }
+function mk(e, r){
+  var len = Array.from(r).length, b = Math.min(4, Math.max(0, len - 2)), m = 1 + b / 10;
+  var hp = r5(e.hp * m), atk = r5(e.atk * m);
+  return {r:r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
+}
+
+function deal(n, pre){
+  var cnt = {}, out = [], keys = Object.keys(W), tot = 0;
+  (pre || []).forEach(function(b){ cnt[b] = (cnt[b] || 0) + 1; });
+  keys.forEach(function(k){ tot += W[k]; });
+  while (out.length < n){
+    var x = Math.random() * tot, k = keys[keys.length - 1];
+    for (var i = 0; i < keys.length; i++){ x -= W[keys[i]]; if (x < 0){ k = keys[i]; break; } }
+    if ((cnt[k] || 0) >= (k === "ー" ? 1 : 2)) continue;
+    cnt[k] = (cnt[k] || 0) + 1; out.push(k);
+  }
+  return out.sort(function(a, b){ return ORDER.indexOf(a) - ORDER.indexOf(b); });
+}
+
+/* ---- みんなの図鑑（受付係から受け取った言葉は、端末にも覚えておく。数値は全員共通で、変わらない） ---- */
+function firstGrapheme(s){
+  s = String(s || "").trim(); if (!s) return "";
+  var g;
+  try { g = new Intl.Segmenter("ja", {granularity:"grapheme"}).segment(s)[Symbol.iterator]().next().value.segment; }
+  catch (e){ g = Array.from(s)[0]; }
+  return /[\p{L}\p{N}\p{P}\s]/u.test(g) ? "" : g;
+}
+function toHira(s){
+  return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
+}
+/* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
+function tidy(list, r){
+  var seen = {}, out = [];
+  (Array.isArray(list) ? list : []).forEach(function(d){
+    if (!d || typeof d !== "object") return;
+    var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
+    if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
+    var g = GNAME[d.g] ? d.g : "x";
+    seen[name] = 1;
+    out.push({r:r, name:name, emoji:firstGrapheme(d.emoji) || GEMO[g], g:g, hp:hp, atk:atk, note:String(d.note || "").slice(0, 14), gloss:String(d.gloss || "").slice(0, 12)});
+  });
+  return out;
+}
+/* 手書きの図鑑を先に。同じ表記は、手書きのほうを正とする */
+function merge(known, extra){
+  var seen = {}; known.forEach(function(e){ seen[e.name] = 1; });
+  return known.concat(extra.filter(function(e){ if (seen[e.name]) return false; seen[e.name] = 1; return true; }));
+}
+function loadReg(){ try { var m = JSON.parse(localStorage.getItem(SH_KEY) || "{}"); return (m && typeof m === "object") ? m : {}; } catch (e){ return {}; } }
+function regOf(m, r){ var x = m[r]; return (x && typeof x === "object" && Array.isArray(x.l)) ? {l:tidy(x.l, r), d:x.d ? 1 : 0, t:Number(x.t) || 0} : null; }
+function saveReg(r, list, deep){
+  var l = tidy(list, r);
+  try {
+    var m = loadReg(); m[r] = {l:l.map(function(e){ return {name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note, gloss:e.gloss}; }), d:deep ? 1 : 0, t:Date.now()};
+    var s = JSON.stringify(m);
+    /* 端末の保存場所は、同じ置き場のほかのゲーム（札の卓）と分け合っている。大きくなりすぎたら、古い読みから忘れる。忘れても、次に出したとき受付係から同じ数値が返る */
+    if (s.length > REG_MAX){
+      var ks = Object.keys(m).filter(function(k){ return k !== r; }).sort(function(x, y){ return (m[x].t || 0) - (m[y].t || 0); });
+      while (s.length > REG_MAX * 0.7 && ks.length){ ks.splice(0, Math.ceil(ks.length / 4)).forEach(function(k){ delete m[k]; }); s = JSON.stringify(m); }
+    }
+    localStorage.setItem(SH_KEY, s);
+  } catch (e){}
+  return l;
+}
+function cpuPool(){
+  var pool = EMB_LIST.slice(), reg = loadReg();
+  Object.keys(reg).forEach(function(r){
+    var x = regOf(reg, r); if (!x) return;
+    merge(EMB.get(r) || [], x.l).slice((EMB.get(r) || []).length).forEach(function(e){ pool.push({r:r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note, need:needOf(r)}); });
+  });
+  return pool;
+}
+function cpuPick(tiles, used, pool, top){
+  var have = {}; tiles.forEach(function(b){ have[b] = (have[b] || 0) + 1; });
+  var best = {};
+  pool.forEach(function(e){
+    if (used[e.r]) return;
+    for (var k in e.need) if ((have[k] || 0) < e.need[k]) return;
+    var f = mk(e, e.r); if (!best[e.r] || f.total > best[e.r].total) best[e.r] = f;
+  });
+  var c = Object.keys(best).map(function(r){ return best[r]; }).sort(function(a, b){ return b.total - a.total; });
+  if (!c.length) return null;
+  if (top) return c[0];
+  var p = Math.random(), i = p < .5 ? 0 : p < .8 ? 1 : p < .95 ? 2 : 3;
+  return c[Math.min(i, c.length - 1)];
+}
+function cpuTeam(){
+  var team = [], used = {}, pool = cpuPool();
+  for (var r = 0; r < 3; r++){
+    var f = null;
+    for (var tries = 0; tries < 30 && !f; tries++){
+      var tiles = deal(10), first = cpuPick(tiles, used, pool, true);
+      if (first){
+        var keep = [], need = needOf(first.r);
+        Object.keys(need).forEach(function(k){ for (var n = 0; n < need[k]; n++) keep.push(k); });
+        tiles = keep.concat(deal(10 - keep.length, keep));
+      } else tiles = deal(10);
+      f = cpuPick(tiles, used, pool);
+    }
+    if (!f) f = mk(EMB.get("いぬ")[0], "いぬ");
+    used[f.r] = 1; team.push(f);
+  }
+  return team;
+}
+
+/* ---- 受付係（みんなの図鑑と、AI判定の窓口）。AIの鍵は受付係の中だけにあり、ページは持たない ---- */
+var aiOff = !UK_URL, MISS = {}, FRESH = {}, STALE = 24 * 3600 * 1000;
+function cid(){
+  var c = "";
+  try { c = localStorage.getItem(CID_KEY) || ""; } catch (e){}
+  if (!/^[a-z0-9]{8,24}$/.test(c)){
+    c = ""; for (var i = 0; i < 12; i++) c += "abcdefghijklmnopqrstuvwxyz0123456789".charAt(Math.floor(Math.random() * 36));
+    try { localStorage.setItem(CID_KEY, c); } catch (e){}
+  }
+  return c;
+}
+/* 受付係に聞く。返事が ok でなければ {code:わけ} で失敗にする。ms をすぎたら、あきらめる */
+function ask(o, ms){
+  if (!UK_URL) return Promise.reject({code:"none"});
+  var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function(){ if (ctl) ctl.abort(); }, ms);
+  o.c = cid();
+  return fetch(UK_URL, {method:"POST", body:JSON.stringify(o), signal:ctl ? ctl.signal : undefined}).then(function(x){ return x.json(); }).then(function(j){
+    clearTimeout(tm);
+    if (!j || !j.ok) throw {code:(j && j.why) || "fail", list:j && j.list};
+    return j;
+  }, function(){ clearTimeout(tm); throw {code:"net"}; });
+}
+function ukWhy(err){
+  var c = err && err.code;
+  if (c === "none") return "図鑑にない言葉。AI判定がいまは使えない";
+  if (c === "off") return "AI判定がいまは使えない。図鑑の言葉なら出せる";
+  if (c === "cap") return "きょうのAI判定は上限まで使った。図鑑の言葉なら出せる";
+  if (c === "busy") return "AIがこみあっている。少し待ってもう一度";
+  if (c === "bad") return "判定できない言葉だった";
+  if (c === "net") return "つながらなかった。電波をたしかめて、もう一度";
+  return "判定に失敗した。もう一度ためしてね";
+}
+if (aiOff) $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる";
+else ask({op:"ping"}, 20000).then(function(j){ $("aiStat").textContent = j.ai ? "図鑑にない言葉はAIが判定する" : "いまはAI判定なし。図鑑の言葉で遊べる"; },
+  function(){ $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる"; });
+function isDeep(r){ var x = regOf(loadReg(), r); return !!((x && x.d) || (MISS[r] && MISS[r].d)); }
+function keep(r, j, known){
+  var l = tidy(j.list, r);
+  if (l.length || known.length){ delete MISS[r]; return saveReg(r, l, j.deep); }
+  MISS[r] = {d:j.deep ? 1 : 0}; return l;   /* 見つからなかった読みは、この回だけ覚える（あとでだれかが見つけたら出せるように） */
+}
+function deepSearch(r){
+  var known = (EMB.get(r) || []).slice(), x = regOf(loadReg(), r), have = merge(known, x ? x.l : []);
+  return ask({op:"deep", r:r}, 120000).then(function(j){
+    var list = merge(known, keep(r, {list:j.list, deep:1}, known)).slice(0, MAXALL);
+    return {list:list, added:Math.max(0, list.length - have.length)};
+  }).catch(function(err){ return {list:have, added:0, why:ukWhy(err)}; });
+}
+function candidates(r){
+  var known = (EMB.get(r) || []).slice(), x = regOf(loadReg(), r);
+  function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why, ai:!!ai}; }
+  if (x){
+    /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
+    if (!aiOff && !FRESH[r] && Date.now() - x.t > STALE){ FRESH[r] = 1; ask({op:"look", r:r}, 45000).then(function(j){ keep(r, j, known); }, function(){}); }
+    return Promise.resolve(done(x.l, "言葉として見つからなかった", true));
+  }
+  if (MISS[r]) return Promise.resolve(done([], "言葉として見つからなかった", true));
+  if (aiOff) return Promise.resolve(done([], "図鑑にない言葉。AI判定がいまは使えない"));
+  return ask({op:"look", r:r}, known.length ? 15000 : 45000).then(function(j){
+    return done(keep(r, j, known), "言葉として見つからなかった", true);
+  }).catch(function(err){ return done(tidy(err && err.list, r), ukWhy(err)); });
+}
+
+/* ---- 部品 ---- */
+function cardEl(f, small){
+  var c = el("div", "card" + (small ? " sm" : "")); c.dataset.star = f.star;
+  var top = el("div", "top");
+  top.append(el("span", "stars", "★★★★★".slice(0, f.star) + "☆☆☆☆☆".slice(0, 5 - f.star)), el("span", "", GNAME[f.g] || "そのた"));
+  var bd = el("div", "bd"), info = el("div", "inf"), rd = el("div", "rd");
+  rd.append(el("span", "", f.r));
+  if (f.bonus) rd.append(el("span", "bonus", Array.from(f.r).length + "文字 +" + f.bonus + "%"));
+  info.append(el("div", "nm", f.name), rd);
+  if (f.note) info.append(el("div", "nt", f.note));
+  var sts = el("div", "sts");
+  var at = el("div", "st at"), atV = el("b", "v", String(f.atk)), atL = el("div", "ln"); atL.append(atV);
+  at.append(el("span", "lb", "⚔️ 攻撃"), atL);
+  var hp = el("div", "st hp"), hpV = el("b", "v", String(f.hp)), hpL = el("div", "ln"), trk = el("div", "trk"), bar = el("div", "hpbar"), ghost = el("u"), fill = el("i");
+  bar.append(ghost, fill); trk.append(bar); hpL.append(hpV, trk);
+  hp.append(el("span", "lb", "❤️ HP"), hpL);
+  sts.append(at, hp);
+  bd.append(el("div", "emo", f.emoji), info, sts); c.append(top, bd);
+  c._vals = [{el:hpV, n:f.hp}, {el:atV, n:f.atk}]; c._hpFill = fill; c._hpGhost = ghost; c._hpVal = hpV; c._hpBar = bar; c._at = at;
+  return c;
+}
+function miniEl(f){
+  var m = el("div", "mini"); m.dataset.star = f.star;
+  m.append(el("div", "band", "★".repeat(f.star)), el("div", "e", f.emoji), el("div", "n", f.name), el("div", "k", f.r), el("div", "s", "❤️ " + f.hp), el("div", "s", "⚔️ " + f.atk));
+  return m;
+}
+function countTo(node, from, to, ms, done, suf){
+  var t0 = performance.now();
+  (function step(now){
+    var p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    node.textContent = String(Math.round(from + (to - from) * e)) + (suf || "");
+    if (p < 1) requestAnimationFrame(step); else if (done) done();
+  })(t0);
+}
+function show(id){ ["sTitle", "sBuild", "sBattle", "sTest"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+
+/* ---- 作る画面 ---- */
+var S = null, uid = 0;
+function tileChar(t){ return VAR[t.b] ? Array.from(VAR[t.b])[t.v] : t.b; }
+function findTile(id){ return S.hand.filter(function(t){ return t.id === id; })[0]; }
+function wordStr(){ return S.word.map(function(id){ return tileChar(findTile(id)); }).join(""); }
+function setMsg(text, cls, spin){
+  var m = $("msg"); m.className = "msg" + (cls ? " " + cls : ""); m.replaceChildren();
+  if (spin) m.append(el("span", "spin"));
+  m.append(document.createTextNode(text || ""));
+}
+function newMatch(){
+  S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:""};
+  show("sBuild"); bgmStart("main"); nextRound();
+}
+function dealHand(){
+  S.hand = []; S.word = [];
+  deal(10).forEach(function(b){ S.hand.push({id:++uid, b:b, v:0}); });
+}
+function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); setMsg(""); render(); snd("shuffle"); }
+function accept(e, r){
+  var f = mk(e, r); S.fighters.push(f);
+  S.phase = "made"; setMsg(""); render(); snd("card", f.star);
+}
+function render(){
+  var pips = $("pips"); pips.replaceChildren();
+  for (var i = 0; i < 3; i++){
+    var f = S.fighters[i], p = el("div", "pip" + (f ? " done" : i === S.round - 1 ? " now" : ""));
+    if (f) p.append(el("span", "pe", f.emoji), el("span", "pn", f.name), el("span", "pt", String(f.total)));
+    else p.append(el("span", "solo", (i + 1) + "体目" + (i === S.round - 1 ? " を作る" : "")));
+    pips.append(p);
+  }
+  var ph = S.phase, editing = ph === "edit" || ph === "judging" || ph === "pick", shown = ph === "made";
+  $("ask").textContent = ph === "pick" ? "" : editing ? "文字をならべて言葉を作ろう" : ph === "choose" ? "どの「" + S.optR + "」で戦う？" : S.round < 3 ? S.round + "体目ができた！" : "3体そろった！";
+  $("word").hidden = !editing; $("cardwrap").hidden = !shown; $("opts").hidden = ph !== "choose";
+  if (editing) renderWord();
+  if (ph === "choose") renderOpts();
+  if (shown){ var cw = $("cardwrap"); if (!cw.firstChild || cw.dataset.r !== String(S.round)){ cw.replaceChildren(cardEl(S.fighters[S.fighters.length - 1], window.innerHeight < 640)); cw.dataset.r = String(S.round); } }
+  renderHand();
+  $("handbox").hidden = ph === "made"; $("hand").classList.toggle("dim", ph === "choose" || ph === "judging");
+  var nk = S.hand.filter(function(x){ return x.keep; }).length;
+  $("hhd").classList.toggle("on", ph === "pick"); $("word").classList.toggle("dim", ph === "pick");
+  $("hcnt").textContent = ph !== "pick" ? "" : S.pickWarn ? "9個まで" : nk ? "のこす " + nk + "個" : "";
+  $("hcnt").classList.toggle("bad", !!S.pickWarn);
+  var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
+  $("acts").classList.toggle("one", ph === "made" || ph === "choose");
+  $("acts").classList.toggle("three", canRedraw && ph === "edit");
+  $("bClear").hidden = ph === "made"; $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
+  $("bRedraw").hidden = !canRedraw;
+  $("bRedraw").textContent = ph === "pick" ? (nk ? (10 - nk) + "個を引き直す" : "全部引き直す") : "引き直す";
+  $("bSubmit").hidden = ph === "choose" || ph === "pick";
+  $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "判定中…" : "提出";
+  $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
+  var canDeep = !aiOff && S.deepR && !isDeep(S.deepR) && ((ph === "edit" && wordStr() === S.deepR) || (ph === "choose" && S.optR === S.deepR && S.opts.length < MAXALL));
+  $("bDeep").hidden = !canDeep;
+  $("bDeep").textContent = ph === "choose" ? "ほかの意味をさがす" : "賢いAIでくわしく調べる";
+  /* 候補が入りきらない画面では、えらぶ間だけ手札をかくす */
+  var sb = $("sBuild"), stg = $("stage"); sb.classList.remove("tight", "tight2");
+  if (ph === "choose" && stg.scrollHeight > stg.clientHeight + 1){
+    sb.classList.add("tight");
+    if (stg.scrollHeight > stg.clientHeight + 1) sb.classList.add("tight2");   /* それでも入りきらなければ、候補の札を少しつめる */
+  }
+}
+function renderOpts(){
+  var box = $("opts"); box.replaceChildren(); box.classList.toggle("two", S.opts.length > 3);
+  S.opts.forEach(function(e){
+    var used = S.fighters.some(function(f){ return f.key === S.optR + "|" + e.name; });
+    var b = el("button", "opt" + (used ? " used" : "")); b.type = "button";
+    b.append(el("span", "oe", e.emoji), el("span", "on", e.name), el("span", "og", used ? "もう出した" : (e.gloss || GNAME[e.g] || "")));
+    b.addEventListener("click", function(){
+      if (S.phase !== "choose") return;
+      if (used){ setMsg("同じものは1試合に1回まで", "bad"); snd("reject"); return; }
+      accept(e, S.optR);
+    });
+    box.append(b);
+  });
+}
+function renderWord(){
+  var w = $("word"); w.replaceChildren();
+  var n = S.word.length, width = $("sBuild").clientWidth - 32;
+  var ts = Math.min(60, Math.floor((width - 32) / 5), Math.floor((width - (Math.max(n, 5) - 1) * 6) / Math.max(n, 5)));
+  w.style.setProperty("--t", ts + "px");
+  S.word.forEach(function(id){
+    var t = findTile(id), cell = el("div", "cell"); cell.dataset.id = id;
+    cell.append(tileEl(t, "word"));
+    if (VAR[t.b]){
+      var forms = Array.from(VAR[t.b]), pill = el("button", "pill", forms[(t.v + 1) % forms.length]);
+      pill.type = "button"; pill.setAttribute("aria-label", "「" + forms[(t.v + 1) % forms.length] + "」に変える");
+      pill.addEventListener("click", function(){ if (S.phase !== "edit") return; t.v = (t.v + 1) % forms.length; S.deepR = ""; render(); snd("pill"); });
+      cell.append(pill);
+    } else cell.append(el("div", "pillsp"));
+    w.append(cell);
+  });
+  for (var i = n; i < 5; i++){ var c = el("div", "cell"); c.append(el("div", "slot"), el("div", "pillsp")); w.append(c); }
+}
+function renderHand(){
+  var h = $("hand"); h.replaceChildren();
+  S.hand.forEach(function(t){
+    if (S.word.indexOf(t.id) >= 0){ h.append(el("div", "slot")); return; }
+    var d = tileEl(t, "hand");
+    if (S.phase === "pick" && t.keep) d.classList.add("keep");
+    if (t.fresh){ d.classList.add("fresh"); t.fresh = false; }
+    h.append(d);
+  });
+}
+function tileEl(t, where){
+  var d = el("div", "tile", tileChar(t));
+  d.dataset.id = t.id; d.setAttribute("role", "button");
+  d.addEventListener("pointerdown", function(e){ onDown(e, t, where, d); });
+  d.addEventListener("click", function(){
+    if (S.phase !== "pick" || where !== "hand") return;
+    if (!t.keep && S.hand.filter(function(x){ return x.keep; }).length >= 9){ S.pickWarn = true; render(); snd("reject"); return; }
+    S.pickWarn = false; t.keep = !t.keep; snd(t.keep ? "place" : "remove", S.hand.filter(function(x){ return x.keep; }).length - 1);
+    render();
+  });
+  return d;
+}
+
+/* ---- ドラッグとタップ ---- */
+var drag = null;
+function onDown(e, t, where, d){
+  if (S.phase !== "edit" || drag) return;
+  e.preventDefault();
+  drag = {t:t, where:where, d:d, x:e.clientX, y:e.clientY, moved:false, ghost:null};
+  try { d.setPointerCapture(e.pointerId); } catch (err){}
+  d.addEventListener("pointermove", onMove); d.addEventListener("pointerup", onUp); d.addEventListener("pointercancel", onCancel);
+}
+function onMove(e){
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10){
+    drag.moved = true;
+    var r = drag.d.getBoundingClientRect(), g = drag.d.cloneNode(true);
+    g.classList.add("ghost"); g.style.width = r.width + "px"; g.style.height = r.height + "px"; g.style.fontSize = getComputedStyle(drag.d).fontSize;
+    document.body.append(g); drag.ghost = g; drag.w = r.width; drag.h = r.height; drag.d.classList.add("lift");
+  }
+  if (drag.moved) drag.ghost.style.transform = "translate(" + (e.clientX - drag.w / 2) + "px," + (e.clientY - drag.h * .95) + "px) scale(1.12)";
+}
+function endDrag(){
+  var g = drag; drag = null; if (!g) return null;
+  g.d.removeEventListener("pointermove", onMove); g.d.removeEventListener("pointerup", onUp); g.d.removeEventListener("pointercancel", onCancel);
+  if (g.ghost) g.ghost.remove(); g.d.classList.remove("lift");
+  return g;
+}
+function onCancel(){ endDrag(); }
+function onUp(e){
+  var g = endDrag(); if (!g || S.phase !== "edit") return;
+  var id = g.t.id, at = S.word.indexOf(id);
+  if (!g.moved){
+    if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
+    else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
+  } else {
+    var wz = $("word").getBoundingClientRect(), hz = $("hand").getBoundingClientRect();
+    if (e.clientY < (wz.bottom + hz.top) / 2){
+      if (at >= 0) S.word.splice(at, 1);
+      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; }
+      var idx = S.word.length, cells = $("word").querySelectorAll(".cell[data-id]"), k = 0;
+      for (var i = 0; i < cells.length; i++){
+        if (cells[i].dataset.id === String(id)) continue;
+        var cr = cells[i].getBoundingClientRect();
+        if (e.clientX < cr.left + cr.width / 2){ idx = k; break; }
+        k++;
+      }
+      S.word.splice(idx, 0, id); snd("place", idx);
+    } else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
+  }
+  S.deepR = ""; setMsg(""); render();
+  if (S.word.some(function(w){ return VAR[findTile(w).b]; })) setMsg("黄色いボタンで、濁点や小さい文字に変わる");
+}
+
+$("bRedraw").addEventListener("click", function(){
+  if (!S.redraw) return;
+  if (S.phase === "edit"){
+    S.word = []; S.deepR = ""; S.hand.forEach(function(t){ t.v = 0; t.keep = false; });
+    S.phase = "pick"; S.pickWarn = false; setMsg(""); render(); snd("choose"); return;
+  }
+  if (S.phase !== "pick") return;
+  var kept = S.hand.filter(function(t){ return t.keep; }), fresh = deal(10 - kept.length, kept.map(function(t){ return t.b; }));
+  kept.forEach(function(t){ t.keep = false; });
+  S.hand = kept.concat(fresh.map(function(b){ return {id:++uid, b:b, v:0, fresh:true}; }))
+    .sort(function(a, b){ return ORDER.indexOf(a.b) - ORDER.indexOf(b.b); });
+  S.redraw = false; S.phase = "edit";
+  setMsg(kept.length ? kept.length + "個のこして引き直した" : "全部引き直した"); render(); snd("shuffle");
+});
+$("bClear").addEventListener("click", function(){
+  snd("remove");
+  if (S.phase === "pick"){ S.hand.forEach(function(t){ t.keep = false; }); S.phase = "edit"; setMsg(""); render(); return; }
+  if (S.phase === "choose"){ S.phase = "edit"; S.deepR = ""; setMsg(""); render(); return; }
+  if (S.phase !== "edit") return;
+  S.deepR = ""; S.word = []; S.hand.forEach(function(t){ t.v = 0; }); setMsg(""); render();
+});
+$("bSubmit").addEventListener("click", function(){
+  if (S.phase === "made"){ if (S.round < 3) nextRound(); else startBattle(); return; }
+  if (S.phase !== "edit") return;
+  if (S.word.length < 2){ setMsg("2文字以上ならべてから提出しよう", "bad"); snd("reject"); return; }
+  var r = wordStr(), round = S.round, match = S;
+  snd("submit");
+  S.phase = "judging"; setMsg("「" + r + "」を判定している…", "", true); render();
+  candidates(r).then(function(res){
+    if (S !== match || S.round !== round || S.phase !== "judging") return;
+    settle(r, res.list, res.why, res.ai);
+  });
+});
+function settle(r, list, why, ai){
+  if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
+  if (list.length === 1){
+    if (S.fighters.some(function(f){ return f.key === r + "|" + list[0].name; })){ S.phase = "edit"; setMsg("「" + r + "」はもう出した。同じものは1試合に1回まで", "bad"); render(); snd("reject"); return; }
+    accept(list[0], r); return;
+  }
+  S.opts = list; S.optR = r; S.deepR = r; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); snd("choose");
+}
+$("bDeep").addEventListener("click", function(){
+  var r = S.deepR, from = S.phase, round = S.round, match = S;
+  if (!r || (from !== "edit" && from !== "choose")) return;
+  S.phase = "judging"; setMsg("賢いAIで「" + r + "」を調べている…1分ほどかかることがある", "", true); render();
+  deepSearch(r).then(function(res){
+    if (S !== match || S.round !== round || S.phase !== "judging") return;
+    if (from === "choose"){
+      S.opts = res.list; S.phase = "choose";
+      setMsg(res.added ? "候補が " + res.added + "つ ふえた" : (res.why || "ほかの意味は見つからなかった"), res.added ? "" : "bad"); render(); snd(res.added ? "choose" : "reject"); return;
+    }
+    if (!res.list.length){ S.phase = "edit"; S.deepR = ""; setMsg("「" + r + "」は出せない：" + (res.why || "くわしく調べても見つからなかった"), "bad"); render(); snd("reject"); return; }
+    settle(r, res.list, res.why, true);
+  });
+});
+
+/* ---- 対戦画面（1体ずつ、同時にぶつかる） ---- */
+var B = null;
+var REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function ph(text){ return el("div", "ph", text); }
+function anim(node, frames, opts){ if (REDUCE || !node || !node.animate) return; try { node.animate(frames, opts); } catch (e){} }
+function wins(side){ return B.res.filter(function(r){ return r === side; }).length; }
+function paintMarks(){
+  [["mkM", 0], ["mkO", 1]].forEach(function(x){
+    var box = $(x[0]); box.replaceChildren();
+    for (var i = 0; i < 3; i++){
+      var r = B.res[i], m = el("i", r == null ? "" : r === 2 ? "d" : r === x[1] ? "w" : "l", r == null ? String(i + 1) : r === 2 ? "分" : r === x[1] ? "勝" : "負");
+      box.append(m);
+    }
+  });
+  $("wnM").textContent = wins(0) + "勝"; $("wnO").textContent = wins(1) + "勝";
+}
+function duelCard(f, small){
+  var w = el("div", "cw"), c = cardEl(f, small);
+  w.append(c); w._card = c; w._hpFill = c._hpFill; w._hpGhost = c._hpGhost; w._hpVal = c._hpVal; w._at = c._at;
+  return w;
+}
+function rollIn(c){
+  c._vals.forEach(function(v){ countTo(v.el, 0, v.n, 520); });
+  anim(c._hpFill, [{width:"0%"}, {width:"100%"}], {duration:540, easing:"cubic-bezier(.2,.8,.2,1)"});
+}
+function startBattle(){
+  B = {i:-1, lock:false, stage:"intro", me:S.fighters, op:S.cpu, res:[null, null, null], cm:null, co:null};
+  paintMarks();
+  $("cdM").replaceChildren(ph("じぶんの1体目")); $("cdO").replaceChildren(ph("あいての1体目"));
+  $("res").classList.remove("on");
+  $("bMsg").textContent = "3体そろった！"; $("bHint").textContent = "タップで1体目を出す";
+  show("sBattle"); bgmStart("battle"); snd("click");
+}
+function showPair(){
+  var i = B.i, m = B.me[i], o = B.op[i], small = window.innerHeight < 690;
+  var b = B;
+  B.lock = true; B.stage = "shown";
+  B.cm = duelCard(m, small); B.co = duelCard(o, small);
+  $("cdM").replaceChildren(B.cm); $("cdO").replaceChildren(B.co);
+  $("bMsg").textContent = (i + 1) + "体目"; $("bHint").textContent = "";
+  /* 札は全部そろった形で出す。出た直後に、ゲージが伸びて数字が数え上がる */
+  [B.cm._card, B.co._card].forEach(function(c){ c._vals.forEach(function(v){ v.el.textContent = "0"; }); });
+  snd("don");
+  setTimeout(function(){ if (B !== b || B.i !== i) return; rollIn(B.cm._card); rollIn(B.co._card); snd("count", 0.5); }, 230);
+  setTimeout(function(){ if (B !== b || B.i !== i) return; B.lock = false; $("bHint").textContent = "タップでぶつける！"; }, 900);
+}
+function showDmg(w, dmg){
+  var d = el("div", "dmgf"); d.append(el("span", "", "❤️"), el("b", "", "−" + dmg)); w.append(d);
+  anim(d, [{transform:"translateX(-50%) scale(.4)", opacity:0}, {transform:"translateX(-50%) scale(1.3)", opacity:1, offset:.6}, {transform:"translateX(-50%) scale(1)", opacity:1}], {duration:300});
+}
+/* 1体の勝負：相手の攻撃のぶんHPが減り、残ったHPの数字が大きいほうの勝ち。同じなら引き分け */
+function duelResult(m, o){ var ml = m.hp - o.atk, ol = o.hp - m.atk; return ml > ol ? 0 : ml < ol ? 1 : 2; }
+function drain(w, f, left){
+  w._hpGhost.style.width = "100%"; w._hpGhost.style.opacity = "1";
+  w._hpFill.style.width = Math.max(0, Math.round(left / f.hp * 100)) + "%";
+  setTimeout(function(){ w._hpGhost.style.opacity = "0"; }, 1500);
+  w._card.querySelector(".st.hp .lb").textContent = "❤️ のこりHP";
+  countTo(w._hpVal, f.hp, left, 900, function(){ if (left <= 0) w._hpVal.classList.add("zero"); });
+}
+function clash(){
+  var i = B.i, m = B.me[i], o = B.op[i], cm = B.cm, co = B.co, r = duelResult(m, o), ml = m.hp - o.atk, ol = o.hp - m.atk;
+  B.lock = true; B.stage = "clashing"; $("bHint").textContent = ""; $("bMsg").textContent = "";
+  snd("clash");
+  function lunge(dy){ return [{transform:"translateY(0)"}, {transform:"translateY(" + (-dy * .25) + "px)", offset:.18}, {transform:"translateY(" + dy + "px)", offset:.4},
+    {transform:"translateY(" + (dy * .85) + "px)", offset:.5}, {transform:"translateY(0)"}]; }
+  anim(cm, lunge(-44), {duration:560, easing:"ease-in-out"}); anim(co, lunge(44), {duration:560, easing:"ease-in-out"});
+  /* 1つずつ順番に見せる：ぶつかる → うけた数字 → ゲージがへる → 勝ち負け */
+  setTimeout(function(){
+    var fx = $("bFx"); fx.textContent = "💥";
+    anim(fx, [{transform:"scale(.3)", opacity:0}, {transform:"scale(1.5)", opacity:1, offset:.3}, {transform:"scale(1.1)", opacity:0}], {duration:520});
+    anim($("sBattle"), [{transform:"translate(0,0)"}, {transform:"translate(-6px,3px)"}, {transform:"translate(5px,-4px)"}, {transform:"translate(-3px,2px)"}, {transform:"translate(0,0)"}], {duration:260});
+  }, 210);
+  /* 相手の攻撃の数字が光ってから、そのぶんの数字が出る。目で「あの数字のぶん」とつながるように */
+  var FLASH = [{transform:"scale(1)"}, {transform:"scale(1.22)", background:"#ffd43b", offset:.35}, {transform:"scale(1)"}];
+  setTimeout(function(){ anim(cm._at, FLASH, {duration:520}); anim(co._at, FLASH, {duration:520}); showDmg(cm, o.atk); showDmg(co, m.atk); snd("dmg"); }, 700);
+  setTimeout(function(){ drain(cm, m, ml); drain(co, o, ol); snd("count", 0.9, true); }, 1350);
+  setTimeout(function(){
+    B.res[i] = r; paintMarks();
+    /* 勝敗を決めるのは残りHPの数字。勝ったほうの数字を目立たせる */
+    if (r !== 2) (r === 0 ? cm : co)._card.querySelector(".st.hp").classList.add("best");
+    cm.classList.add(r === 0 ? "won" : r === 1 ? "lost" : "even"); co.classList.add(r === 1 ? "won" : r === 0 ? "lost" : "even");
+    cm.append(el("div", "badge", r === 0 ? "勝ち" : r === 1 ? "負け" : "引き分け")); co.append(el("div", "badge", r === 1 ? "勝ち" : r === 0 ? "負け" : "引き分け"));
+    $("bMsg").textContent = r === 0 ? "じぶんの勝ち！" : r === 1 ? "あいての勝ち" : "引き分け";
+    snd("duel", r); B.stage = "judged";
+    setTimeout(function(){ B.lock = false; $("bHint").textContent = i < 2 ? "タップで次の1体" : "タップで結果を見る"; }, 450);
+  }, 2550);
+}
+function result(){
+  var w = wins(0), l = wins(1), dr = 3 - w - l, t = $("rT");
+  t.className = "rt " + (w > l ? "win" : w < l ? "lose" : "");
+  t.textContent = w > l ? "勝ち！" : w < l ? "負け…" : "引き分け";
+  $("rM").textContent = w + "勝"; $("rO").textContent = l + "勝";
+  $("rS").textContent = "多く勝ったほうの勝ち" + (dr ? "（引き分け " + dr + "）" : "");
+  B.stage = "result"; $("res").classList.add("on");
+  bgmQuiet(); snd(w > l ? "win" : w < l ? "lose" : "draw");
+}
+$("sBattle").addEventListener("click", function(){
+  if (!B || B.lock || B.stage === "result" || B.stage === "clashing") return;
+  if (B.stage === "shown"){ clash(); return; }
+  if (B.i < 2){ B.i++; showPair(); } else result();
+});
+$("bAgain").addEventListener("click", function(e){ e.stopPropagation(); newMatch(); });
+$("bHome").addEventListener("click", function(e){ e.stopPropagation(); show("sTitle"); bgmStart("main"); });
+function sndPaint(){ $("bSnd").textContent = sndLabel(); $("bSnd2").textContent = sndLabel(); }
+["bSnd", "bSnd2"].forEach(function(id){ $(id).addEventListener("click", function(){ sndCycle(); sndPaint(); }); });
+sndPaint();
+["bStart", "bTest", "bTestBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
+$("bStart").addEventListener("click", newMatch);
+
+/* ---- 判定テスト ---- */
+var TESTS = [
+  ["かものはし",["カモノハシ"]],["あるぱか",["アルパカ"]],["たぴおか",["タピオカ"]],["しゃもじ",["しゃもじ","杓文字"]],["そむりえ",["ソムリエ"]],
+  ["なべぶた",["鍋蓋","鍋ぶた","鍋ブタ"]],["おーろら",["オーロラ"]],["いんふれ",["インフレ"]],["でじゃぶ",["デジャブ","デジャヴ"]],["ねぼう",["寝坊"]],
+  ["のぶなが",["信長"]],["まさむね",["政宗","正宗"]],["ひじかた",["土方"]],["よしつね",["義経"]],["むさし",["武蔵"]],["ひみこ",["卑弥呼"]],
+  ["かんう",["関羽"]],["りょふ",["呂布"]],["しばい",["司馬懿"]],["ちょうりょう",["張遼"]],["こうがい",["黄蓋"]],["かくか",["郭嘉"]],
+  ["なぽれおん",["ナポレオン"]],["くれおぱとら",["クレオパトラ"]],["しーざー",["シーザー"]],
+  ["いたどり",["虎杖"]],["ごじょう",["五条"]],["ふしぐろ",["伏黒"]],["くぎさき",["釘崎"]],["げとう",["夏油"]],
+  ["えれん",["エレン"]],["りばい",["リヴァイ"]],["あるみん",["アルミン"]],["るふぃ",["ルフィ"]],["ちょっぱー",["チョッパー"]],
+  ["たんじろう",["炭治郎"]],["ぎゆう",["義勇"]],["かかし",["カカシ"]],["べじーた",["ベジータ"]],["あーにゃ",["アーニャ"]],
+  ["ふりーれん",["フリーレン"]],["まおまお",["猫猫"]],["ほわちょん",["花城"]],["しえりぇん",["謝憐"]],
+  ["ぴかちゅう",["ピカチュウ"]],["くらうど",["クラウド"]],["せふぃろす",["セフィロス"]],["かーびぃ",["カービィ"]],["すらいむ",["スライム"]],
+  ["あまてらす",["天照","アマテラス"]],["すさのお",["スサノオ","須佐之男","素戔嗚"]],["ぜうす",["ゼウス"]],["ぬらりひょん",["ぬらりひょん"]],["つちのこ",["ツチノコ","つちのこ"]],
+  ["きしゃ",["記者","汽車"],"all"],["こうしょう",["交渉","高尚"],"all"],["はし",["橋","箸"],"all"],["たいじん",["タイ人"]],
+  ["ぬぬ",[],"none"],["ほげぷー",[],"none"],["はしる",[],"none"]
+];
+var testBusy = false;
+function runTest(tier, label){
+  if (testBusy) return;
+  var msg = $("tMsg"), box = $("tRes");
+  testBusy = true; msg.className = "msg"; msg.replaceChildren(el("span", "spin"), document.createTextNode(label + "で調べている…" + (tier === "default" ? "1〜2分かかることがある" : "少し待ってね")));
+  ask({op:"test", tier:tier === "default" ? "deep" : "quick"}, 240000).then(function(j){
+    var d = j.d;
+    var ok = 0, rows = [];
+    TESTS.forEach(function(t){
+      var got = (d && Array.isArray(d[t[0]]) ? d[t[0]] : []).filter(function(c){ return c && toHira(c.yomi) === t[0]; }).map(function(c){ return String(c.name || "").slice(0, 16); });
+      function has(x){ return got.some(function(g){ return g.indexOf(x) >= 0; }); }
+      var pass = t[2] === "none" ? got.length === 0 : t[2] === "all" ? t[1].every(has) : t[1].some(has);
+      if (pass) ok++; else rows.push([t[0], t[2] === "none" ? "出ないのが正解" : "ほしかった: " + t[1].slice(0, 2).join(t[2] === "all" ? " と " : " / "), "出たもの: " + (got.length ? got.join("、") : "なし")]);
+    });
+    msg.textContent = "";
+    var head = el("div", "tsum"); head.append(el("b", "", label + "： " + TESTS.length + "語中 " + ok + "語 正しく判定"), el("span", "", rows.length ? "下が、うまくいかなかった言葉" : "全部うまくいった"));
+    var blk = el("div", "tblk"); blk.append(head);
+    rows.forEach(function(r){ var row = el("div", "trow2"); row.append(el("b", "", r[0]), el("span", "", r[1]), el("span", "", r[2])); blk.append(row); });
+    box.prepend(blk);
+  }).catch(function(err){
+    msg.className = "msg bad";
+    msg.textContent = err && (err.code === "none" || err.code === "net") ? "いまはAIにつながらない" : err && err.code === "cap" ? "きょうのテストは上限まで使った。あしたまた試してね" : ukWhy(err);
+  }).then(function(){ testBusy = false; });
+}
+/* 受付係の返事にかかる時間を、開くたびにはかって出す */
+function netTime(){
+  var n = $("tNet"), t0 = performance.now();
+  if (aiOff){ n.textContent = ""; return; }
+  n.textContent = "受付係の返事をはかっている…";
+  ask({op:"ping"}, 20000).then(function(j){ n.textContent = "受付係の返事：" + ((performance.now() - t0) / 1000).toFixed(1) + "秒" + (j.ai ? "" : "（AIはお休み中）"); }, function(){ n.textContent = "受付係に届かない"; });
+}
+$("bTest").addEventListener("click", function(){ show("sTest"); netTime(); });
+$("bTestBack").addEventListener("click", function(){ show("sTitle"); });
+$("bRunQ").addEventListener("click", function(){ runTest("quick", "速いAI"); });
+$("bRunD").addEventListener("click", function(){ runTest("default", "賢いAI"); });
+
+["くま", "のぶなが", "じかん"].forEach(function(r){ $("tMinis").append(miniEl(mk(EMB.get(r)[0], r))); });
+document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, tidy:tidy, toHira:toHira};
+})();
+</script>
+</body>
+</html>

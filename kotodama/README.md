@@ -1,0 +1,32 @@
+# ことだまバトル
+
+ひらがなの文字札をならべて言葉を作ると、その言葉がHPと攻撃を持って戦うゲーム。
+
+- 遊ぶページ: https://aass1010.github.io/cards2/kotodama/
+- いまの版: v0.18（ひとり用・対CPU）。手書きの図鑑399語で遊べる。図鑑にない言葉をAIが判定する「受付係」は、まだつないでいない。
+- このフォルダは、札の卓の置き場の中に間借りしている。**このフォルダの外（札の卓のファイル）には触れないこと。**
+
+## 中身
+
+| ファイル | 中身 |
+|---|---|
+| `index.html` | 遊ぶページ。これ1つで動く（`src/game/build.py` が作る `dist/index.html` の写し） |
+| `uketsuke.gs` | 受付係のプログラム（Googleシートの中に貼るもの）。`src/uketsuke/uketsuke.gs` と同じ |
+| `src/game/` | ページのもと。`template.html`（骨組みと見た目）、`script.js`（本体）、`sound.js`（音）、`zukan.txt`（手書きの図鑑。1行が「よみ・表記・絵文字・ジャンル・HP・攻撃・ひとこと」）、`build.py`（1つにまとめる）、`config.json`（受付係のURL。空なら手書きの図鑑だけ） |
+| `src/uketsuke/` | 受付係のプログラムの大もと（`uketsuke.template.gs`）。AIへの頼み方と数値の目安もここ。`build.py` が手書きの図鑑の表記を入れて `uketsuke.gs` を作る |
+| `src/sim/` | 作業場で確かめるための代役（受付係のプログラムそのものを動かす `daiyaku.js`、Googleの部品の代わり `gas_mock.js`、AIの代わり `fake_ai.js`）と、合格テスト `test_a.js` |
+| `src/game/t*.py` | 画面の検査（t8 対戦、t9 引き直し、t10 受付係とのやりとりを2台ぶん、t11 えらぶ画面の重なり、t6 音） |
+
+## 直すときの流れ
+
+1. `src/` の中身を `/home/claude/` に写す（検査がその道筋で書いてある: `/home/claude/game/`、`/home/claude/sim/`、`/home/claude/uketsuke/`）。
+2. `cd /home/claude/game && mkdir -p shots && python3 build.py`
+3. 別の窓で `node /home/claude/sim/daiyaku.js 8787`
+4. `node /home/claude/sim/test_a.js 8787 --real`、`python3 t10.py`、`python3 t11.py`、`python3 t8.py`、`python3 t9.py` が全部通ることを見る。
+5. `dist/index.html` を、このフォルダの `index.html` に写す。`uketsuke.gs` も同じように写す。
+
+## 決まり
+
+- ゲームのルールと見た目、手書きの図鑑399語は、持ち主と決めたもの。変えるときは、持ち主の了解を取る。
+- AIの鍵は、受付係（Googleシートの中の設定）にだけ置く。このフォルダにも、ページにも書かない。
+- 端末に覚えるデータの名前は `kotodama.` で始める（同じ住所の札の卓は `fuda2-` を使っている。保存場所を分け合っているので、大きくしすぎない）。
