@@ -105,6 +105,10 @@ p,h1,ol{margin:0}
 .how li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;font-size:15px}
 .how li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--pop);color:var(--ink);display:grid;place-items:center;font:400 15px/1 var(--f-disp)}
 .tl-btm{display:grid;gap:8px;justify-items:center}
+.tl-btns{display:grid;gap:8px;width:100%}
+/* 背の低い画面では、2つのボタンを横にならべる（1段ぶんの高さにおさめる） */
+@media (max-height:700px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}}
+@media (max-height:570px){.tl-btns .btn.big{min-height:48px}}
 .ai,.ver{font-size:12px;color:var(--soft);text-align:center}
 .ver .link{font-size:12px;min-height:28px;padding:0}
 @media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.mini .e{font-size:28px;margin:5px 0 2px}.how{gap:5px}.how li{font-size:14px}.tl-btm{gap:5px}}
@@ -122,9 +126,12 @@ p,h1,ol{margin:0}
     <li>1体ずつぶつけて、多く勝てば勝ち</li>
   </ol>
   <div class="tl-btm">
-    <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
+    <div class="tl-btns">
+      <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
+      <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
+    </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.19 ひとり用 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.20 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -137,6 +144,10 @@ p,h1,ol{margin:0}
 .pip .pn{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 .pip .pt{font:400 13px/1.1 var(--f-disp);align-self:start;font-variant-numeric:tabular-nums}
 .pip .solo{grid-column:1/-1;text-align:center;font-size:13px}
+.pip.tmd .solo{align-self:end}
+.pip .tm{grid-column:1/-1;text-align:center;align-self:start;font:400 15px/1.2 var(--f-disp);color:var(--pop);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pip .tm.hot{color:#ff9d9d}
+.opst{font-size:12px;color:var(--soft);white-space:nowrap}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .ask{font-size:16px;text-align:center}
 .word{display:flex;justify-content:center;gap:6px;min-height:calc(var(--ht) + 42px);width:100%}
@@ -211,6 +222,8 @@ p,h1,ol{margin:0}
   </div>
   <div class="foot">
     <button class="link" id="bSnd2" type="button"></button>
+    <button class="link" id="bQuit" type="button" hidden>部屋を出る</button>
+    <span class="opst" id="opSt"></span>
   </div>
 </section>
 
@@ -269,9 +282,27 @@ p,h1,ol{margin:0}
     <p class="rt" id="rT"></p>
     <div class="rr"><div><span>じぶん</span><b id="rM"></b></div><div><span>あいて</span><b id="rO"></b></div></div>
     <p class="rs" id="rS"></p>
+    <p class="rs" id="rN" hidden></p>
     <button class="btn go big" id="bAgain" type="button">もう一度あそぶ</button>
     <button class="btn" id="bHome" type="button">タイトルへ</button>
   </div>
+</section>
+
+<style>
+#sRoom{gap:12px}
+.rurl{background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.rsp{flex:1;min-height:0}
+</style>
+<section class="scr" id="sRoom">
+  <h2 class="th">友だちと対戦</h2>
+  <p class="tp" id="rLead"></p>
+  <div class="rurl" id="rUrl" hidden></div>
+  <button class="btn go big" id="bShare" type="button" hidden>URLを送る</button>
+  <button class="btn" id="bCopy" type="button" hidden>URLをコピー</button>
+  <button class="btn go big" id="bJoin" type="button" hidden>対戦に入る</button>
+  <p class="msg" id="rMsg" role="status" aria-live="polite"></p>
+  <div class="rsp"></div>
+  <button class="btn" id="bLeave" type="button">やめる</button>
 </section>
 
 <style>
@@ -945,6 +976,10 @@ var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひ�
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
 var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v1", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var NT_URL = "https://ntfy.sh";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
+var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
+var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
+var NET_OK = !!(NT_URL && window.EventSource && window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder);
 var UK_URL = "https://script.google.com/macros/s/AKfycbyKqGhAunarv7v_jdiE5lFTfxbxN3i3UZuIWB3TM3WuqaqcTWd36DrThnv5zAVtbJuO/exec";   /* 受付係の場所。build.py が入れる。空なら、手書きの図鑑だけで遊ぶ */
 
 function needOf(r){ var n = {}; Array.from(r).forEach(function(c){ var b = BASEOF[c] || c; n[b] = (n[b] || 0) + 1; }); return n; }
@@ -1162,7 +1197,7 @@ function countTo(node, from, to, ms, done, suf){
     if (p < 1) requestAnimationFrame(step); else if (done) done();
   })(t0);
 }
-function show(id){ ["sTitle", "sBuild", "sBattle", "sTest"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+function show(id){ ["sTitle", "sBuild", "sBattle", "sTest", "sRoom"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
 
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
@@ -1175,24 +1210,34 @@ function setMsg(text, cls, spin){
   m.append(document.createTextNode(text || ""));
 }
 function newMatch(){
-  S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:""};
+  S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound();
 }
 function dealHand(){
   S.hand = []; S.word = [];
   deal(10).forEach(function(b){ S.hand.push({id:++uid, b:b, v:0}); });
 }
-function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); setMsg(""); render(); snd("shuffle"); }
+function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); if (S.net){ S.dl = Date.now() + T_WORD; S.left = 0; } setMsg(""); render(); snd("shuffle"); }
 function accept(e, r){
-  var f = mk(e, r); S.fighters.push(f);
-  S.phase = "made"; setMsg(""); render(); snd("card", f.star);
+  var f = mk(e, r); f.src = {r:r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note};
+  took(f);
+}
+function took(f){
+  S.fighters.push(f);
+  S.phase = "made"; S.left = 0; if (S.net) S.dl = S.round < 3 ? Date.now() + T_MADE : 0;
+  setMsg(f.to ? "時間切れ！" : "", f.to ? "bad" : ""); render();
+  if (f.to) snd("reject"); else snd("card", f.star);
+  if (S.net) nCard();
 }
 function render(){
   var pips = $("pips"); pips.replaceChildren();
   for (var i = 0; i < 3; i++){
     var f = S.fighters[i], p = el("div", "pip" + (f ? " done" : i === S.round - 1 ? " now" : ""));
     if (f) p.append(el("span", "pe", f.emoji), el("span", "pn", f.name), el("span", "pt", String(f.total)));
-    else p.append(el("span", "solo", (i + 1) + "体目" + (i === S.round - 1 ? " を作る" : "")));
+    else {
+      p.append(el("span", "solo", (i + 1) + "体目" + (i === S.round - 1 ? " を作る" : "")));
+      if (S.net && i === S.round - 1){ var tm = el("b", "tm"); tm.id = "tm"; p.classList.add("tmd"); p.append(tm); }   /* 友だち対戦：残り時間 */
+    }
     pips.append(p);
   }
   var ph = S.phase, editing = ph === "edit" || ph === "judging" || ph === "pick", shown = ph === "made";
@@ -1225,6 +1270,7 @@ function render(){
     sb.classList.add("tight");
     if (stg.scrollHeight > stg.clientHeight + 1) sb.classList.add("tight2");   /* それでも入りきらなければ、候補の札を少しつめる */
   }
+  if (S.net){ nPaint(); nKeep(); }
 }
 function renderOpts(){
   var box = $("opts"); box.replaceChildren(); box.classList.toggle("two", S.opts.length > 3);
@@ -1354,7 +1400,7 @@ $("bClear").addEventListener("click", function(){
   S.deepR = ""; S.word = []; S.hand.forEach(function(t){ t.v = 0; }); setMsg(""); render();
 });
 $("bSubmit").addEventListener("click", function(){
-  if (S.phase === "made"){ if (S.round < 3) nextRound(); else startBattle(); return; }
+  if (S.phase === "made"){ if (S.round < 3) nextRound(); else if (S.net) nGo(); else startBattle(S.fighters, S.cpu, 0); return; }
   if (S.phase !== "edit") return;
   if (S.word.length < 2){ setMsg("2文字以上ならべてから提出しよう", "bad"); snd("reject"); return; }
   var r = wordStr(), round = S.round, match = S;
@@ -1413,8 +1459,8 @@ function rollIn(c){
   c._vals.forEach(function(v){ countTo(v.el, 0, v.n, 520); });
   anim(c._hpFill, [{width:"0%"}, {width:"100%"}], {duration:540, easing:"cubic-bezier(.2,.8,.2,1)"});
 }
-function startBattle(){
-  B = {i:-1, lock:false, stage:"intro", me:S.fighters, op:S.cpu, res:[null, null, null], cm:null, co:null};
+function startBattle(me, op, net){
+  B = {i:-1, lock:false, stage:"intro", me:me, op:op, res:[null, null, null], cm:null, co:null, net:net, step:0, want:0};
   paintMarks();
   $("cdM").replaceChildren(ph("じぶんの1体目")); $("cdO").replaceChildren(ph("あいての1体目"));
   $("res").classList.remove("on");
@@ -1432,7 +1478,7 @@ function showPair(){
   [B.cm._card, B.co._card].forEach(function(c){ c._vals.forEach(function(v){ v.el.textContent = "0"; }); });
   snd("don");
   setTimeout(function(){ if (B !== b || B.i !== i) return; rollIn(B.cm._card); rollIn(B.co._card); snd("count", 0.5); }, 230);
-  setTimeout(function(){ if (B !== b || B.i !== i) return; B.lock = false; $("bHint").textContent = "タップでぶつける！"; }, 900);
+  setTimeout(function(){ if (B !== b || B.i !== i) return; B.lock = false; $("bHint").textContent = "タップでぶつける！"; nPump(); }, 900);
 }
 function showDmg(w, dmg){
   var d = el("div", "dmgf"); d.append(el("span", "", "❤️"), el("b", "", "−" + dmg)); w.append(d);
@@ -1448,7 +1494,7 @@ function drain(w, f, left){
   countTo(w._hpVal, f.hp, left, 900, function(){ if (left <= 0) w._hpVal.classList.add("zero"); });
 }
 function clash(){
-  var i = B.i, m = B.me[i], o = B.op[i], cm = B.cm, co = B.co, r = duelResult(m, o), ml = m.hp - o.atk, ol = o.hp - m.atk;
+  var i = B.i, m = B.me[i], o = B.op[i], cm = B.cm, co = B.co, r = duelResult(m, o), ml = m.hp - o.atk, ol = o.hp - m.atk, b = B;
   B.lock = true; B.stage = "clashing"; $("bHint").textContent = ""; $("bMsg").textContent = "";
   snd("clash");
   function lunge(dy){ return [{transform:"translateY(0)"}, {transform:"translateY(" + (-dy * .25) + "px)", offset:.18}, {transform:"translateY(" + dy + "px)", offset:.4},
@@ -1465,6 +1511,7 @@ function clash(){
   setTimeout(function(){ anim(cm._at, FLASH, {duration:520}); anim(co._at, FLASH, {duration:520}); showDmg(cm, o.atk); showDmg(co, m.atk); snd("dmg"); }, 700);
   setTimeout(function(){ drain(cm, m, ml); drain(co, o, ol); snd("count", 0.9, true); }, 1350);
   setTimeout(function(){
+    if (B !== b) return;
     B.res[i] = r; paintMarks();
     /* 勝敗を決めるのは残りHPの数字。勝ったほうの数字を目立たせる */
     if (r !== 2) (r === 0 ? cm : co)._card.querySelector(".st.hp").classList.add("best");
@@ -1472,7 +1519,7 @@ function clash(){
     cm.append(el("div", "badge", r === 0 ? "勝ち" : r === 1 ? "負け" : "引き分け")); co.append(el("div", "badge", r === 1 ? "勝ち" : r === 0 ? "負け" : "引き分け"));
     $("bMsg").textContent = r === 0 ? "じぶんの勝ち！" : r === 1 ? "あいての勝ち" : "引き分け";
     snd("duel", r); B.stage = "judged";
-    setTimeout(function(){ B.lock = false; $("bHint").textContent = i < 2 ? "タップで次の1体" : "タップで結果を見る"; }, 450);
+    setTimeout(function(){ if (B !== b) return; B.lock = false; $("bHint").textContent = i < 2 ? "タップで次の1体" : "タップで結果を見る"; nPump(); }, 450);
   }, 2550);
 }
 function result(){
@@ -1482,20 +1529,344 @@ function result(){
   $("rM").textContent = w + "勝"; $("rO").textContent = l + "勝";
   $("rS").textContent = "多く勝ったほうの勝ち" + (dr ? "（引き分け " + dr + "）" : "");
   B.stage = "result"; $("res").classList.add("on");
+  $("bAgain").textContent = "もう一度あそぶ"; $("bAgain").classList.remove("off"); $("rN").hidden = true;
   bgmQuiet(); snd(w > l ? "win" : w < l ? "lose" : "draw");
+  nPaintRes();
+}
+/* 1手進める：1体を出す → ぶつける → 次の1体 … → 結果 */
+function bAdvance(){
+  B.step++;
+  if (B.stage === "shown"){ clash(); return; }
+  if (B.i < 2){ B.i++; showPair(); } else result();
 }
 $("sBattle").addEventListener("click", function(){
   if (!B || B.lock || B.stage === "result" || B.stage === "clashing") return;
-  if (B.stage === "shown"){ clash(); return; }
-  if (B.i < 2){ B.i++; showPair(); } else result();
+  if (B.net) nTap(); else bAdvance();
 });
-$("bAgain").addEventListener("click", function(e){ e.stopPropagation(); newMatch(); });
-$("bHome").addEventListener("click", function(e){ e.stopPropagation(); show("sTitle"); bgmStart("main"); });
+$("bAgain").addEventListener("click", function(e){ e.stopPropagation(); if (N) nAgain(); else newMatch(); });
+$("bHome").addEventListener("click", function(e){ e.stopPropagation(); if (N) nLeave(); else { show("sTitle"); bgmStart("main"); } });
 function sndPaint(){ $("bSnd").textContent = sndLabel(); $("bSnd2").textContent = sndLabel(); }
 ["bSnd", "bSnd2"].forEach(function(id){ $(id).addEventListener("click", function(){ sndCycle(); sndPaint(); }); });
 sndPaint();
-["bStart", "bTest", "bTestBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
+["bStart", "bTest", "bTestBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep", "bFriend", "bJoin", "bLeave", "bShare", "bCopy", "bQuit"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
 $("bStart").addEventListener("click", newMatch);
+
+/* ---- 友だち対戦 ----
+   通り道は ntfy.sh（札の卓と同じ。名前は kotodama1-部屋 なので、ほかのゲームとは混ざらない）。部屋でやりとりするのは短い知らせだけ：
+   hi（入った）／p（何体できたか）／c（3体そろった。中身は当てられない印だけ）／r（中身。2人とも c を出して「対戦をはじめる」を押してから）／
+   s（対戦を何手目まで進めたか）／a（もう一度）／bye（部屋を出た）。
+   画面は、通り道に残っている知らせを最初から読み直して組み立てる。だから、閉じて開き直しても続きから遊べる。
+   決まりはCPU戦と同じ。友だち対戦だけ、1体を作るのは60秒まで（AIの判定中は時計を止める）。時間切れの1体は「じかんぎれ」の札になる。 */
+function rnd(n, A){ var s = "", a = new Uint32Array(n); crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += A.charAt(a[i] % A.length); return s; }
+function sha(s){ return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){ return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+function mkTimeout(i){ return {r:"", name:"じかんぎれ", key:"!to|" + i, emoji:"⏰", g:"x", note:"時間切れ", hp:5, atk:5, total:10, bonus:0, star:1, to:1, src:{to:1}}; }
+/* 知らせで届いた3体（または、端末に覚えておいた自分の札）を、札の形にもどす。手書きの図鑑にある言葉は、手書きの数値を使う。決まりに合わないものがあれば null */
+function teamFrom(list){
+  if (!Array.isArray(list) || list.length > 3) return null;
+  var out = [], seen = {};
+  for (var i = 0; i < list.length; i++){
+    var c = list[i], f = null;
+    if (c && c.to === 1) f = mkTimeout(i + 1);
+    else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,8}$/.test(c.r)){
+      var e = (EMB.get(c.r) || []).filter(function(x){ return x.name === c.name; })[0] || tidy([c], c.r)[0];
+      if (e){ f = mk(e, c.r); f.src = {r:c.r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note}; }
+    }
+    if (!f || seen[f.key]) return null;
+    seen[f.key] = 1; out.push(f);
+  }
+  return out;
+}
+function nKey(code){ return ROOM_KEY + code + (SLOT ? "." + SLOT : ""); }
+function nSave(){ if (!N) return; N.rec.at = Date.now(); try { localStorage.setItem(nKey(N.code), JSON.stringify(N.rec)); } catch (e){} }
+function nLoad(code){ try { var r = JSON.parse(localStorage.getItem(nKey(code)) || "null"); if (r && typeof r === "object" && /^[a-z0-9]{12}$/.test(r.pid)) return r; } catch (e){} return null; }
+function nSweep(){   /* 1日より前の部屋の覚えは捨てる */
+  try {
+    var old = [];
+    for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (k && k.indexOf(ROOM_KEY) === 0){ var r = null; try { r = JSON.parse(localStorage.getItem(k) || "null"); } catch (e){} if (!r || !(Date.now() - r.at < 864e5)) old.push(k); } }
+    old.forEach(function(k){ localStorage.removeItem(k); });
+  } catch (e){}
+}
+/* 通り道につなぐ。切れたら1本だけつなぎ直す（間を倍ずつあける）。送るほうは、届くまで送り直す。札の卓・3枚ならべで動いている作りと同じ */
+function nConnect(topic, onMsg, onOpen, warn){
+  var base = NT_URL + "/" + topic, es = null, last = "all", tmr = null, wait = 1500, alive = Date.now(), closed = false, pend = [];
+  function open(){
+    clearTimeout(tmr); tmr = null; if (closed) return;
+    try { if (es) es.close(); } catch (e){}
+    alive = Date.now();
+    var me = es = new EventSource(base + "/sse?since=" + last);
+    me.onopen = function(){ if (me !== es) return; wait = 1500; alive = Date.now(); warn(""); onOpen(); };
+    me.addEventListener("keepalive", function(){ if (me === es) alive = Date.now(); });
+    me.onmessage = function(e){
+      if (me !== es) return; wait = 1500; alive = Date.now();
+      try { var d = JSON.parse(e.data); if (d.event && d.event !== "message") return; if (d.id) last = d.id; onMsg(JSON.parse(d.message), d.id); } catch (x){}
+    };
+    me.onerror = function(){ if (me !== es) return; try { me.close(); } catch (x){} if (!tmr && !closed){ tmr = setTimeout(open, wait); if (wait > 1500) warn("net"); wait = Math.min(wait * 2, 60000); } };
+  }
+  function rm(job){ var i = pend.indexOf(job); if (i >= 0) pend.splice(i, 1); }
+  function kick(){ pend.slice().forEach(function(j){ if (j.tmr){ clearTimeout(j.tmr); j.go(); } }); }
+  function vis(){ if (!document.hidden && !closed){ open(); kick(); } }
+  function onl(){ if (!closed){ open(); kick(); } }
+  var dog = setInterval(function(){ if (!closed && !document.hidden && Date.now() - alive > 100000) open(); }, 15000);   /* 100秒なにも来ない＝線が切れた */
+  document.addEventListener("visibilitychange", vis); window.addEventListener("online", onl);
+  function post(m){
+    return fetch(base, {method:"POST", body:JSON.stringify(m)}).then(function(r){
+      if (r.status === 429) return r.json().catch(function(){ return null; }).then(function(j){ throw (j && (j.code === 42908 || /daily|quota/i.test(j.error || ""))) ? "cap" : 429; });
+      if (!r.ok) throw 0;
+    });
+  }
+  function send(m){
+    var job = {n:0, tmr:null};
+    job.go = function(){
+      job.tmr = null; if (closed) return;
+      post(m).then(function(){ rm(job); }, function(e){
+        job.n++; if (closed){ rm(job); return; }
+        if (e === "cap") warn("cap"); else if (job.n >= 3) warn("net");
+        job.tmr = setTimeout(job.go, e === "cap" || job.n > 20 ? 60000 : e === 429 ? Math.min(6000 * job.n, 30000) : Math.min(800 * job.n, 15000));
+      });
+    };
+    pend.push(job); job.go();
+  }
+  open();
+  return {send:send,
+    bye:function(m){ try { fetch(base, {method:"POST", body:JSON.stringify(m), keepalive:true}).catch(function(){}); } catch (e){} },
+    close:function(){ closed = true; clearTimeout(tmr); clearInterval(dog); pend.forEach(function(j){ clearTimeout(j.tmr); }); pend = [];
+      document.removeEventListener("visibilitychange", vis); window.removeEventListener("online", onl); try { if (es) es.close(); } catch (e){} }};
+}
+function nOpen(code, fresh){
+  nSweep();
+  var rec = (!fresh && nLoad(code)) || {pid:rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789"), hi:0, n:0, b:null, salt:"", kk:"", h:"", go:0, at:0};
+  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
+  N.conn = nConnect("kotodama1-" + code.toLowerCase(), function(m, id){
+    if (N !== me) return;
+    if (id){ if (N.ids[id]) return; N.ids[id] = 1; }
+    nApply(m); nSync();
+  }, function(){
+    if (N !== me || N.live || N.liveT) return;
+    N.liveT = setTimeout(function(){ if (N !== me) return; N.live = true; nSync(); }, fresh ? 0 : 2000);   /* たまっていた知らせを読み終えるまで、少し待つ */
+  }, function(w){ if (N !== me || N.warn === w) return; N.warn = w; if ($("sRoom").classList.contains("on")) nSync(); else if (S && S.net) nPaint(); });
+  return N;
+}
+function nRd(n){ return N.rd[n] || (N.rd[n] = {k:{}, c:{}, r:{}, v:{}, a:{}, s:0}); }
+/* いま何試合目か：2人とも「もう一度」を出した試合は、終わった試合 */
+function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.pl[0]] && N.rd[n].a[N.pl[1]]) n++; return n; }
+/* 知らせを1つ受け取る。同じ知らせが何度届いても、結果は同じになるように書く */
+function nApply(m){
+  if (!m || typeof m !== "object" || typeof m.p !== "string" || !/^[a-z0-9]{12}$/.test(m.p)) return;
+  var p = m.p, t = m.t, n = m.n | 0;
+  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2) N.pl.push(p); if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
+  if (N.pl.indexOf(p) < 0) return;   /* 部屋の2人以外の知らせは使わない */
+  if (t === "bye"){ N.gone[p] = 1; return; }
+  if (!(n >= 1 && n <= 9999)) return;
+  var d = nRd(n);
+  if (t === "p") d.k[p] = Math.max(d.k[p] || 0, Math.min(2, Math.max(0, m.k | 0)));
+  else if (t === "c"){ if (!d.c[p] && /^[0-9a-f]{64}$/.test(String(m.h))) d.c[p] = m.h; }
+  else if (t === "r"){
+    if (d.c[p] && !d.r[p] && typeof m.s === "string" && typeof m.kk === "string" && m.kk.length <= 3000){
+      d.r[p] = 1;
+      var me = N;
+      sha(m.s + "|" + m.kk).then(function(h){   /* 先に出した印と合うかを確かめる（そろったあとで札をすりかえられないように） */
+        if (N !== me) return;
+        var team = null; try { team = h === d.c[p] ? teamFrom(JSON.parse(m.kk)) : null; } catch (e){}
+        if (team && team.length === 3) d.v[p] = team; else N.bad = true;
+        nSync();
+      });
+    }
+  }
+  else if (t === "s") d.s = Math.max(d.s, Math.min(7, Math.max(0, m.i | 0)));
+  else if (t === "a") d.a[p] = 1;
+}
+/* 自分の知らせを送る。同じ知らせは、この画面を開いている間に1回だけ（届くまでの送り直しは nConnect がやる） */
+function nWant(key, m){
+  if (!N || !N.live || N.out[key]) return;
+  N.out[key] = 1; m.p = N.rec.pid; N.conn.send(m);
+}
+/* 通り道の知らせと、端末に覚えてあることから、いまの画面を決める。何度呼んでもよい */
+function nSync(){
+  if (!N) return;
+  var me = N.rec.pid, inRoom = N.pl.indexOf(me) >= 0, rec = N.rec;
+  if (N.bad){ nRoom("bad"); return; }
+  if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
+  if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
+  if (!N.live){ nRoom("conn"); return; }
+  if (!inRoom) nWant("hi", {t:"hi"});
+  if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
+  var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
+  if (rec.n !== n){ rec.n = n; rec.b = null; rec.salt = rec.kk = rec.h = ""; rec.go = 0; N.goAt = 0; nSave(); }   /* 新しい試合 */
+  if (d.v[me] && d.v[op]){   /* 2人とも中身を出した：対戦 */
+    if (!B || B.net !== n) nBattle(n, d.v[me], d.v[op], d.s);
+    else { B.want = Math.max(B.want, d.s); nPump(); nPaintRes(); }
+    return;
+  }
+  var fresh = !S || S.net !== n;
+  if (fresh) nBuild(n);
+  if (rec.kk){
+    if (!d.c[me]) nWant("c" + n, {t:"c", n:n, h:rec.h});
+    else if (d.c[op]){
+      if (!N.goAt) N.goAt = Date.now() + T_GO;
+      if (rec.go === n && !d.r[me]) nWant("r" + n, {t:"r", n:n, s:rec.salt, kk:rec.kk});
+    }
+  }
+  if (fresh || S.phase === "made") render(); else nPaint();   /* 文字をならべている途中は、画面を作り直さない（つかんでいる文字札が落ちないように） */
+}
+function nRoom(kind){
+  var url = location.href.split("#")[0].split("?")[0] + "?r=" + N.code, w = N.warn;
+  show("sRoom");
+  $("rLead").textContent = kind === "wait" ? "このURLを友だちに送ってね。友だちが開いたら、はじまる。" : kind === "invite" ? "友だちから、対戦のさそいが来ているよ。" : kind === "resume" ? "対戦のつづきがあるよ。"
+    : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : "";
+  $("rUrl").hidden = kind !== "wait"; $("rUrl").textContent = url;
+  $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
+  $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
+  $("bLeave").textContent = kind === "full" || kind === "bad" ? "タイトルへ" : "やめる";
+  if (N.rk !== kind + "|" + w){   /* 同じ中身なら書き直さない（くるくるが止まらないように） */
+    N.rk = kind + "|" + w;
+    var m = $("rMsg"), t = w === "cap" ? "通信が、きょうの上限に来た。あしたまた遊んでね" : w === "net" ? "つながりにくい…電波をたしかめてね" : kind === "wait" ? "友だちを待っている…" : kind === "conn" ? "つないでいる…" : "";
+    m.className = "msg" + (w ? " bad" : ""); m.replaceChildren();
+    if (!w && (kind === "wait" || kind === "conn")) m.append(el("span", "spin"));
+    m.append(document.createTextNode(t));
+  }
+}
+/* 作る画面をはじめる。途中まで作ってあれば、そこから（手札と残り時間も、閉じる前のまま） */
+function nBuild(n){
+  var b = N.rec.b, fs = b && b.n === n ? teamFrom(b.fs) : null;
+  B = null; $("res").classList.remove("on");
+  S = {round:0, fighters:[], cpu:null, redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:"", net:n, dl:0, left:0};
+  show("sBuild"); bgmStart("main");
+  if (fs && b.round >= 1 && b.round <= 3 && fs.length <= b.round && fs.length >= b.round - 1 && Array.isArray(b.hand) && b.hand.length === 10){
+    S.fighters = fs; S.round = b.round; S.redraw = !!b.redraw;
+    S.hand = b.hand.map(function(t){ return {id:++uid, b:W[t && t.b] ? t.b : "ん", v:0}; });
+    S.phase = fs.length >= S.round ? "made" : "edit";
+    S.dl = S.phase === "made" ? (S.round < 3 ? Date.now() + T_MADE : 0) : b.left > 0 ? Date.now() + b.left : (b.dl || Date.now() + T_WORD);
+    setMsg("");
+    if (fs.length === 3 && !N.rec.kk) nSeal();
+  } else nextRound();
+}
+/* 作っている途中を、端末に覚える（開き直しても、同じ手札・同じ残り時間から） */
+function nKeep(){
+  if (!N || !S || !S.net) return;
+  N.rec.b = {n:S.net, round:S.round, fs:S.fighters.map(function(f){ return f.src; }), hand:S.hand.map(function(t){ return {b:t.b}; }), redraw:S.redraw, dl:S.dl, left:S.phase === "judging" ? S.left : 0};
+  nSave();
+}
+/* 1体できた：何体目かだけを知らせる。3体そろったら、中身を当てられない印（c）を作る */
+function nCard(){
+  var k = S.fighters.length;
+  if (k < 3){ nWant("p" + S.net + "." + k, {t:"p", n:S.net, k:k}); return; }
+  nSeal();
+}
+function nSeal(){
+  var me = N, n = S.net, kk = JSON.stringify(S.fighters.map(function(f){ return f.src; })), salt = rnd(32, "0123456789abcdef");
+  sha(salt + "|" + kk).then(function(h){ if (N !== me || N.rec.n !== n || N.rec.kk) return; N.rec.kk = kk; N.rec.salt = salt; N.rec.h = h; nSave(); nSync(); });
+}
+/* 「対戦をはじめる」を押した：自分の3体の中身を出す。2人とも出したら、対戦がはじまる */
+function nGo(){
+  var d = nRd(S.net);
+  if (!N.rec.kk || !d.c[N.rec.pid] || !d.c[N.op] || N.rec.go === S.net) return;
+  N.rec.go = S.net; nSave(); nSync();
+}
+/* 作る画面の、友だち対戦のときだけの表示：残り時間、あいてのようす、ボタンの文字 */
+function nPaint(){
+  if (!N || !S || !S.net) return;
+  var d = nRd(S.net), me = N.rec.pid, op = N.op, b = $("bSubmit"), now = Date.now(), k = d.c[op] ? 3 : (d.k[op] || 0);
+  $("opSt").textContent = N.warn === "cap" ? "通信がきょうの上限に来た" : N.warn === "net" ? "つながりにくい…" : N.gone[op] ? "あいて：部屋を出た" : "あいて：" + (k === 3 ? "3体そろった！" : k ? k + "体できた" : "作っている…");
+  $("bQuit").hidden = false;
+  if (!(N.quitAt && now - N.quitAt < 3000)) $("bQuit").textContent = "部屋を出る";
+  var tm = $("tm");
+  if (tm){ var s = Math.ceil((S.phase === "judging" && S.left ? S.left : Math.max(0, S.dl - now)) / 1000); tm.textContent = "のこり " + s + "秒"; tm.classList.toggle("hot", s <= 10); }
+  if (S.phase !== "made") return;
+  if (S.round < 3){ b.textContent = (S.round + 1) + "体目を作る（" + Math.max(0, Math.ceil((S.dl - now) / 1000)) + "）"; return; }
+  var both = !!(d.c[me] && d.c[op]), went = N.rec.go === S.net;
+  b.textContent = !both ? "あいてを待っている…" : went ? "あいてのタップを待っている…" : "対戦をはじめる" + (N.goAt ? "（" + Math.max(0, Math.ceil((N.goAt - now) / 1000)) + "）" : "");
+  b.classList.toggle("off", !both || went);
+}
+/* 時間切れ：候補をえらんでいる途中なら、いちばん上の候補に決まる。そうでなければ「じかんぎれ」の札 */
+function nTimeout(){
+  if (drag) endDrag();
+  if (S.phase === "choose"){
+    var e = S.opts.filter(function(x){ return !S.fighters.some(function(f){ return f.key === S.optR + "|" + x.name; }); })[0];
+    if (e){ accept(e, S.optR); setMsg("時間切れ。いちばん上の候補に決まった"); return; }
+  }
+  took(mkTimeout(S.round));
+}
+setInterval(function(){
+  if (!N || !S || !S.net || !$("sBuild").classList.contains("on")) return;
+  var now = Date.now();
+  if (S.phase === "judging"){ if (!S.left && S.dl){ S.left = Math.max(1, S.dl - now); S.dl = 0; } nPaint(); return; }   /* AIの判定中は、時計を止める */
+  if (S.left){ S.dl = now + S.left; S.left = 0; }
+  if (S.phase === "made"){
+    if (S.round < 3){ if (S.dl && now >= S.dl){ nextRound(); return; } }
+    else if (N.goAt && now >= N.goAt && N.rec.go !== S.net) nGo();
+    nPaint(); return;
+  }
+  if (S.dl && now >= S.dl){ nTimeout(); return; }
+  nPaint();
+}, 250);
+/* 対戦：2人の画面を同じところまで進める。どちらかがタップしたら、2人とも1手進む。開き直したときは、いまの1体から見せる */
+function nBattle(n, mine, theirs, want){
+  S = null;
+  startBattle(mine, theirs, n);
+  var s0 = want >= 1 ? 2 * Math.floor((want - 1) / 2) : 0;
+  for (var j = 0; j < s0 / 2; j++) B.res[j] = duelResult(mine[j], theirs[j]);
+  B.step = s0; B.i = s0 / 2 - 1; B.want = want;
+  if (s0){ B.stage = "judged"; paintMarks(); $("bMsg").textContent = ""; $("bHint").textContent = ""; }
+  nPump();
+}
+function nTap(){
+  var i = B.step + 1; if (i > 7) return;
+  B.want = Math.max(B.want, i);
+  nWant("s" + B.net + "." + i, {t:"s", n:B.net, i:i});
+  nPump();
+}
+function nPump(){
+  if (!B || !B.net || B.lock || B.stage === "result" || B.stage === "clashing" || B.step >= B.want) return;
+  bAdvance();
+}
+function nPaintRes(){
+  if (!N || !B || !B.net || B.stage !== "result") return;
+  var d = nRd(B.net), b = $("bAgain"), note = $("rN");
+  var mine = !!d.a[N.rec.pid] || !!N.out["a" + B.net], theirs = !!d.a[N.op], gone = !!N.gone[N.op];
+  b.textContent = gone ? "あいては部屋を出た" : mine ? "あいての返事を待っている…" : "もう一度あそぶ";
+  b.classList.toggle("off", gone || mine);
+  note.hidden = !(theirs && !mine && !gone); note.textContent = "あいてが「もう一度」をえらんだ！";
+}
+function nAgain(){
+  if (!B || !B.net || B.stage !== "result" || N.gone[N.op]) return;
+  nWant("a" + B.net, {t:"a", n:B.net}); nPaintRes();
+}
+function nLeave(){
+  var me = N; if (!me) return;
+  if (me.pl.indexOf(me.rec.pid) >= 0) me.conn.bye({p:me.rec.pid, t:"bye"});
+  me.conn.close(); clearTimeout(me.liveT);
+  try { localStorage.removeItem(nKey(me.code)); } catch (e){}
+  N = null; S = null; B = null; $("res").classList.remove("on"); $("bQuit").hidden = true; $("opSt").textContent = "";
+  try { history.replaceState(null, "", location.pathname + (SLOT ? "?slot=" + SLOT : "")); } catch (e){}
+  show("sTitle"); bgmStart("main");
+}
+$("bFriend").addEventListener("click", function(){
+  if (!NET_OK || N) return;
+  var code = rnd(8, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
+  nOpen(code, true); N.rec.hi = 1; N.go = true; nSave();
+  try { history.replaceState(null, "", "?r=" + code + (SLOT ? "&slot=" + SLOT : "")); } catch (e){}
+  bgmStart("main"); nSync();
+});
+$("bJoin").addEventListener("click", function(){ if (!N) return; N.rec.hi = 1; N.go = true; nSave(); bgmStart("main"); nSync(); });
+$("bLeave").addEventListener("click", nLeave);
+$("bQuit").addEventListener("click", function(){   /* まちがえて押しても出ないように、2回押してもらう */
+  if (!N) return;
+  if (N.quitAt && Date.now() - N.quitAt < 3000){ nLeave(); return; }
+  N.quitAt = Date.now(); $("bQuit").textContent = "もう一度押すと、部屋を出る";
+});
+$("bShare").addEventListener("click", function(){
+  if (!N || !navigator.share) return;
+  try { navigator.share({title:"ことだまバトル", text:"ことだまバトルで対戦しよう", url:$("rUrl").textContent}).catch(function(){}); } catch (e){}
+});
+$("bCopy").addEventListener("click", function(){
+  if (!N) return;
+  var url = $("rUrl").textContent, b = $("bCopy");
+  function done(ok){ b.textContent = ok ? "コピーした！" : "コピーできなかった。上のURLを長押ししてね"; setTimeout(function(){ b.textContent = "URLをコピー"; }, 2500); }
+  function old(){ var t = document.createElement("textarea"); t.value = url; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-999px;top:0"; document.body.append(t); t.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e){} t.remove(); done(ok); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ done(true); }, old); else old();
+});
+if (!NET_OK) $("bFriend").hidden = true;
+else (function(){ var code = (QS.get("r") || "").toUpperCase(); if (/^[A-HJ-NP-Z2-9]{8}$/.test(code)){ nOpen(code, false); nSync(); } })();
 
 /* ---- 判定テスト ---- */
 var TESTS = [

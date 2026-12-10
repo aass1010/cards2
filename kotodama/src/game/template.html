@@ -105,6 +105,10 @@ p,h1,ol{margin:0}
 .how li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;font-size:15px}
 .how li::before{content:counter(h);width:28px;height:28px;border-radius:50%;background:var(--pop);color:var(--ink);display:grid;place-items:center;font:400 15px/1 var(--f-disp)}
 .tl-btm{display:grid;gap:8px;justify-items:center}
+.tl-btns{display:grid;gap:8px;width:100%}
+/* 背の低い画面では、2つのボタンを横にならべる（1段ぶんの高さにおさめる） */
+@media (max-height:700px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}}
+@media (max-height:570px){.tl-btns .btn.big{min-height:48px}}
 .ai,.ver{font-size:12px;color:var(--soft);text-align:center}
 .ver .link{font-size:12px;min-height:28px;padding:0}
 @media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.mini .e{font-size:28px;margin:5px 0 2px}.how{gap:5px}.how li{font-size:14px}.tl-btm{gap:5px}}
@@ -122,9 +126,12 @@ p,h1,ol{margin:0}
     <li>1体ずつぶつけて、多く勝てば勝ち</li>
   </ol>
   <div class="tl-btm">
-    <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
+    <div class="tl-btns">
+      <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
+      <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
+    </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.19 ひとり用 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.20 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -137,6 +144,10 @@ p,h1,ol{margin:0}
 .pip .pn{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 .pip .pt{font:400 13px/1.1 var(--f-disp);align-self:start;font-variant-numeric:tabular-nums}
 .pip .solo{grid-column:1/-1;text-align:center;font-size:13px}
+.pip.tmd .solo{align-self:end}
+.pip .tm{grid-column:1/-1;text-align:center;align-self:start;font:400 15px/1.2 var(--f-disp);color:var(--pop);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pip .tm.hot{color:#ff9d9d}
+.opst{font-size:12px;color:var(--soft);white-space:nowrap}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .ask{font-size:16px;text-align:center}
 .word{display:flex;justify-content:center;gap:6px;min-height:calc(var(--ht) + 42px);width:100%}
@@ -211,6 +222,8 @@ p,h1,ol{margin:0}
   </div>
   <div class="foot">
     <button class="link" id="bSnd2" type="button"></button>
+    <button class="link" id="bQuit" type="button" hidden>部屋を出る</button>
+    <span class="opst" id="opSt"></span>
   </div>
 </section>
 
@@ -269,9 +282,27 @@ p,h1,ol{margin:0}
     <p class="rt" id="rT"></p>
     <div class="rr"><div><span>じぶん</span><b id="rM"></b></div><div><span>あいて</span><b id="rO"></b></div></div>
     <p class="rs" id="rS"></p>
+    <p class="rs" id="rN" hidden></p>
     <button class="btn go big" id="bAgain" type="button">もう一度あそぶ</button>
     <button class="btn" id="bHome" type="button">タイトルへ</button>
   </div>
+</section>
+
+<style>
+#sRoom{gap:12px}
+.rurl{background:var(--bg-deep);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.rsp{flex:1;min-height:0}
+</style>
+<section class="scr" id="sRoom">
+  <h2 class="th">友だちと対戦</h2>
+  <p class="tp" id="rLead"></p>
+  <div class="rurl" id="rUrl" hidden></div>
+  <button class="btn go big" id="bShare" type="button" hidden>URLを送る</button>
+  <button class="btn" id="bCopy" type="button" hidden>URLをコピー</button>
+  <button class="btn go big" id="bJoin" type="button" hidden>対戦に入る</button>
+  <p class="msg" id="rMsg" role="status" aria-live="polite"></p>
+  <div class="rsp"></div>
+  <button class="btn" id="bLeave" type="button">やめる</button>
 </section>
 
 <style>
