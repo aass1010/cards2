@@ -19,7 +19,7 @@ os.makedirs("dist", exist_ok=True); os.makedirs("test", exist_ok=True)
 open("dist/index.html", "w", encoding="utf-8").write(out)
 # 検査用：受付係の代役（sim/daiyaku.js）につなぐ。小さな窓口（__t）も足す
 tout = filled.replace('"__UKETSUKE__"', json.dumps(os.environ.get("KOTODAMA_TEST_URL", "http://127.0.0.1:8787/exec"))).replace('"__NTFY__"', json.dumps(os.environ.get("KOTODAMA_TEST_NTFY", "http://127.0.0.1:8788")))
-hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, times:function(w, m, g){ T_WORD = w; T_MADE = m; T_GO = g; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
+hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, times:function(w, m, g, h){ T_WORD = w; T_MADE = m; T_GO = g; if (h != null) T_HURRY = h; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
 i = tout.rindex("})();")
 open("test/index.html", "w", encoding="utf-8").write(tout[:i] + hook + tout[i + 5:])
 print("built", len(out.encode("utf-8")), "bytes", "| 受付係:", uk or "（まだなし）")

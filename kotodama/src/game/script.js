@@ -14,7 +14,7 @@ var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
 var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v1", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
-var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
+var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
 var NET_OK = !!(NT_URL && window.EventSource && window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder);
 var UK_URL = "__UKETSUKE__";   /* 受付係の場所。build.py が入れる。空なら、手書きの図鑑だけで遊ぶ */
@@ -806,8 +806,15 @@ function nPaint(){
   $("opSt").textContent = N.warn === "cap" ? "通信がきょうの上限に来た" : N.warn === "net" ? "つながりにくい…" : N.gone[op] ? "あいて：部屋を出た" : "あいて：" + (k === 3 ? "3体そろった！" : k ? k + "体できた" : "作っている…");
   $("bQuit").hidden = false;
   if (!(N.quitAt && now - N.quitAt < 3000)) $("bQuit").textContent = "部屋を出る";
-  var tm = $("tm");
-  if (tm){ var s = Math.ceil((S.phase === "judging" && S.left ? S.left : Math.max(0, S.dl - now)) / 1000); tm.textContent = "のこり " + s + "秒"; tm.classList.toggle("hot", s <= 10); }
+  var tm = $("tm"), big = $("tmBig"), s = Math.ceil((S.phase === "judging" && S.left ? S.left : Math.max(0, S.dl - now)) / 1000);
+  if (tm){ tm.textContent = "のこり " + s + "秒"; tm.classList.toggle("hot", s <= 10); }
+  /* のこり10秒からは、手札のすぐ上に大きく出す（上の小さい表示は、文字札を見ていると気づかないので）。えらんでいる途中は、候補の下の知らせに出す */
+  var hurry = s <= T_HURRY && S.dl > 0, txt = "のこり " + s + "秒";
+  if (hurry && (S.phase === "edit" || S.phase === "pick")){
+    big.classList.toggle("up", S.phase === "pick");
+    if (big.hidden || big.textContent !== txt){ big.hidden = false; big.textContent = txt; big.classList.remove("tick"); void big.offsetWidth; big.classList.add("tick"); }
+  } else big.hidden = true;
+  if (hurry && S.phase === "choose" && S.hurryS !== s){ S.hurryS = s; setMsg(txt + "！ えらばないと一番上に決まる", "hot"); }
   if (S.phase !== "made") return;
   if (S.round < 3){ b.textContent = (S.round + 1) + "体目を作る（" + Math.max(0, Math.ceil((S.dl - now) / 1000)) + "）"; return; }
   var both = !!(d.c[me] && d.c[op]), went = N.rec.go === S.net;
@@ -873,7 +880,7 @@ function nLeave(){
   if (me.pl.indexOf(me.rec.pid) >= 0) me.conn.bye({p:me.rec.pid, t:"bye"});
   me.conn.close(); clearTimeout(me.liveT);
   try { localStorage.removeItem(nKey(me.code)); } catch (e){}
-  N = null; S = null; B = null; $("res").classList.remove("on"); $("bQuit").hidden = true; $("opSt").textContent = "";
+  N = null; S = null; B = null; $("res").classList.remove("on"); $("bQuit").hidden = true; $("opSt").textContent = ""; $("tmBig").hidden = true;
   try { history.replaceState(null, "", location.pathname + (SLOT ? "?slot=" + SLOT : "")); } catch (e){}
   show("sTitle"); bgmStart("main");
 }

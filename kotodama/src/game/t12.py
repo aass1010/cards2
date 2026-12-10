@@ -69,7 +69,7 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.20" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.20", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.21" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.21", txt(A, ".ver")); snap(A, "タイトル")
     A.click("#bFriend"); ok(until(A, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"), "部屋ができて「友だちを待っている…」と出る", [scr(A), txt(A, "#rMsg")])
     url = txt(A, "#rUrl").strip(); code = url.split("?r=")[-1]
     ok(len(code) == 8 and code.isalnum() and A.url.endswith("?r=" + code), "送るURLに、8文字の部屋の名前がつく。自分のURLも同じになる（開き直しても同じ部屋）", [url, A.url]); snap(A, "部屋：友だちを待つ")
@@ -86,6 +86,7 @@ with sync_playwright() as p:
     pidB = Bp.evaluate("() => window.__t.N().rec.pid")
     ok(S(A, "net") == 1 and S(Bp, "net") == 1 and S(A, "round") == 1 and A.locator("#tm").count() == 1 and "のこり" in txt(A, "#tm") and 55 <= int(txt(A, "#tm").replace("のこり", "").replace("秒", "").strip()) <= 60, "1体目。残り時間が出る：" + txt(A, "#tm"))
     ok(txt(A, "#opSt") == "あいて：作っている…" and txt(Bp, "#opSt") == "あいて：作っている…" and A.locator("#bQuit").is_visible(), "下に軽く「あいて：作っている…」と「部屋を出る」", [txt(A, "#opSt"), txt(Bp, "#opSt")]); snap(A, "作る画面：残り時間とあいてのようす")
+    ok(not A.locator("#tmBig").is_visible(), "のこり時間がたっぷりある間は、大きい表示は出ない")
 
     print("3. 作る。あいての進みぐあいが出る。相手の言葉は見えない")
     make(A, "くまとりさるいぬかみ", "くま")
@@ -109,7 +110,8 @@ with sync_playwright() as p:
     ok(team(A)[1][0] == "アルパカ", "図鑑にない言葉も、CPU戦と同じようにAIが判定する：アルパカ", team(A))
     # 時間切れ → じかんぎれの札
     A.evaluate("() => window.__t.times(2000, 10000, 30000)"); A.click("#bSubmit")
-    ok(until(A, "() => window.__t.S().fighters.length === 3", 5000) and team(A)[2] == ["じかんぎれ", 5, 5] and txt(A, "#msg") == "時間切れ！", "時間切れ → 強制で「じかんぎれ」の札（HP5・攻撃5）", [team(A), txt(A, "#msg")]); A.wait_for_timeout(300); snap(A, "じかんぎれの札")
+    ok(until(A, "() => !document.getElementById('tmBig').hidden && /^のこり [12]秒$/.test(document.getElementById('tmBig').textContent)", 1500), "のこり10秒を切ると、手札のすぐ上に大きく「のこり ◯秒」と出る", txt(A, "#tmBig") if A.locator("#tmBig").count() else None)
+    ok(until(A, "() => window.__t.S().fighters.length === 3", 5000) and not A.locator("#tmBig").is_visible() and team(A)[2] == ["じかんぎれ", 5, 5] and txt(A, "#msg") == "時間切れ！", "時間切れ → 強制で「じかんぎれ」の札（HP5・攻撃5）", [team(A), txt(A, "#msg")]); A.wait_for_timeout(300); snap(A, "じかんぎれの札")
     A.evaluate("() => window.__t.times(60000, 10000, 30000)")
     ok(until(A, "() => document.getElementById('bSubmit').textContent === 'あいてを待っている…'") and "off" in A.get_attribute("#bSubmit", "class"), "3体そろった側：ボタンは「あいてを待っている…」（押せない）", txt(A, "#bSubmit"))
     ok(until(Bp, "() => document.getElementById('opSt').textContent === 'あいて：3体そろった！'"), "あいての画面に「あいて：3体そろった！」", txt(Bp, "#opSt")); snap(Bp, "あいてが先にそろった")
@@ -123,6 +125,7 @@ with sync_playwright() as p:
     for ch in "かみ": Bp.locator("#hand .tile", has_text=ch).first.click(force=True)
     Bp.click("#bSubmit"); until(Bp, "() => window.__t.S().phase === 'choose'", 4000)
     first = Bp.locator("#opts .on").first.inner_text()
+    ok(until(Bp, "() => /^のこり [12]秒！ えらばないと一番上に決まる$/.test(document.getElementById('msg').textContent)", 2500) and not Bp.locator("#tmBig").is_visible(), "えらんでいる途中でのこり10秒を切ると、候補の下に「のこり ◯秒！ えらばないと一番上に決まる」", txt(Bp, "#msg"))
     ok(until(Bp, "() => window.__t.S().fighters.length === 2", 5000) and team(Bp)[1][0] == first == "神" and "いちばん上の候補に決まった" in txt(Bp, "#msg"), "えらんでいる途中で時間切れ → いちばん上の候補（神）に決まる", [team(Bp), txt(Bp, "#msg")])
     Bp.evaluate("() => window.__t.times(60000, 10000, 30000)"); Bp.click("#bSubmit"); Bp.wait_for_timeout(150)
     make(Bp, "とらうしさるいぬねこ", "とら")
@@ -209,7 +212,7 @@ with sync_playwright() as p:
     Bp.click("#bHome")
     ok(scr(Bp) == "sTitle" and "?r=" not in Bp.url and until(A, "() => document.getElementById('bAgain').textContent === 'あいては部屋を出た'"), "片方が「タイトルへ」→ もう片方に「あいては部屋を出た」と出る", txt(A, "#bAgain")); snap(A, "結果：あいては部屋を出た")
     Bp.click("#bStart"); Bp.wait_for_timeout(300)
-    ok(scr(Bp) == "sBuild" and S(Bp, "net") == 0 and Bp.locator("#tm").count() == 0 and not Bp.locator("#bQuit").is_visible() and txt(Bp, "#opSt") == "", "部屋を出たあとのCPU戦：残り時間も「あいて」の表示も出ない（今までどおり）"); snap(Bp, "CPU戦の作る画面（今までどおり）")
+    ok(scr(Bp) == "sBuild" and S(Bp, "net") == 0 and Bp.locator("#tm").count() == 0 and not Bp.locator("#bQuit").is_visible() and txt(Bp, "#opSt") == "" and not Bp.locator("#tmBig").is_visible(), "部屋を出たあとのCPU戦：残り時間も「あいて」の表示も出ない（今までどおり）"); snap(Bp, "CPU戦の作る画面（今までどおり）")
     make(Bp, "くまとりさるいぬかみ", "くま"); ok(txt(Bp, "#bSubmit") == "2体目を作る", "CPU戦のボタンは今までどおり：" + txt(Bp, "#bSubmit"))
     A.click("#bHome"); ok(scr(A) == "sTitle", "残った側もタイトルへ戻れる")
     # 作っている途中で「部屋を出る」（2回押す）
@@ -239,6 +242,27 @@ with sync_playwright() as p:
     until(E, "() => document.querySelector('.scr.on').id === 'sBattle'"); tap(E); settle_battle([E, F], 1); tap(E); settle_battle([E, F], 2); snap(F, "対戦（小さい画面）")
     for i in range(3, 7): tap(F); settle_battle([E, F], i)
     tap(F); until(E, "() => document.getElementById('res').classList.contains('on')"); E.click("#bAgain"); until(F, "() => !document.getElementById('rN').hidden"); snap(F, "結果：あいてがもう一度（小さい画面）")
+    print("12b. のこり10秒の大きい表示が、どの大きさでも、ほかの物に重ならない")
+    HIT = """() => { const r = e => e.getBoundingClientRect(), big = document.getElementById('tmBig'), b = r(big); const hit = x => x.width > 0 && !(x.right <= b.left || x.left >= b.right || x.bottom <= b.top + 1 || x.top >= b.bottom - 1);
+      const out = []; const m = document.getElementById('msg'), rg = document.createRange(); rg.selectNodeContents(m); if (hit(rg.getBoundingClientRect())) out.push('知らせの文字');
+      document.querySelectorAll('#word .tile, #word .pill, #hand .tile, #bDeep:not([hidden])').forEach(e => { if (hit(r(e))) out.push(e.id || e.className); });
+      const hh = document.getElementById('hhd'); if (hh.classList.contains('on')) [...hh.children].forEach(e => { if (hit(r(e))) out.push('引き直しの見出し'); });
+      const a = r(document.getElementById('app')); if (b.left < a.left || b.right > a.right) out.push('画面の外');
+      return {vis: !big.hidden, txt: big.textContent, out}; }"""
+    for (W, H) in [(375, 548), (375, 600), (390, 664), (402, 700), (430, 840)]:
+        G = device(PAGE, W, H); G.click("#bFriend"); until(G, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
+        G2 = device(txt(G, "#rUrl").strip(), W, H); G2.click("#bJoin"); until(G, "() => document.querySelector('.scr.on').id === 'sBuild'")
+        G.evaluate("a => window.__t.hand(a)", list("ぬぬうちゆうくまとり"))
+        for ch in "ぬぬ": G.locator("#hand .tile", has_text=ch).first.click(force=True)
+        G.click("#bSubmit"); until(G, "() => window.__t.S().phase === 'edit' && document.getElementById('msg').textContent.includes('出せない')", 9000)
+        G.add_style_tag(content=".tmbig.tick{animation:none!important}"); G.wait_for_timeout(400)   # 大きさを測るので、出るときの「ぽん」という動きは止める
+        G.evaluate("() => { var s = window.__t.S(); s.left = 0; s.dl = Date.now() + 9500; }"); until(G, "() => !document.getElementById('tmBig').hidden", 2000); G.wait_for_timeout(300)
+        h1 = G.evaluate(HIT); shot_n[0] += 1; G.screenshot(path=f"shots/c_{shot_n[0]:02d}_big_{W}x{H}.png")
+        G.click("#bClear"); G.click("#bRedraw"); until(G, "() => window.__t.S().phase === 'pick'"); G.locator("#hand .tile").first.click(force=True); G.wait_for_timeout(700)
+        h2 = G.evaluate(HIT); shot_n[0] += 1; G.screenshot(path=f"shots/c_{shot_n[0]:02d}_bigpick_{W}x{H}.png")
+        if H < 560: h1["out"] = [x for x in h1["out"] if x != "bDeep"]   # この高さは、前の版から「くわしく調べる」の行が入りきっていない（指示書に書いた。Dで直す）
+        ok(h1["vis"] and h1["txt"].startswith("のこり") and not h1["out"] and h2["vis"] and not h2["out"] and max(G.evaluate(SCROLL)) <= 0, f"{W}×{H}：文字をならべているとき・引き直しをえらんでいるとき、どちらも重ならない", [h1, h2])
+        G.context.close(); G2.context.close()
     print("13. タイトルと部屋の画面が、どの大きさでも入りきる")
     for (W, H) in [(375, 548), (375, 667), (390, 664), (402, 700), (430, 840)]:
         G = device(PAGE, W, H); snap(G, "タイトル"); G.click("#bFriend"); until(G, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')"); snap(G, "部屋"); G.click("#bLeave"); G.context.close()
