@@ -75,7 +75,7 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.50" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.50", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.51" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.51", txt(A, ".ver")); snap(A, "タイトル")
     how = A.evaluate("() => ({steps: [...document.querySelectorAll('#tHow .fs p')].map(e => e.textContent), tiles: [...document.querySelectorAll('#tHow .ft .tile')].map(e => e.textContent).join(''), mini: document.querySelector('#tHow .mini').innerText.replace(/\\s+/g, ' '), pts: [...document.querySelectorAll('#tHow .pts li')].map(e => e.textContent), all: document.getElementById('sTitle').textContent})")
     ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and "時間" not in how["all"],
        "タイトルのあそび方：「く・ま」→ 熊の札（260／210）→ ぶつける、の3コマと、決まり3行。前の札（織田信長・時間）は出ていない", how)
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     ok(ph == "judging" and tm1 == tm2, "AIが判定している間、残り時間は止まっている（" + tm1 + " のまま）", [ph, tm1, tm2])
     ok(team(A)[1][0] == "アルパカ", "図鑑にない言葉も、CPU戦と同じようにAIが判定する：アルパカ", team(A))
     # 時間切れ → じかんぎれの札
-    A.evaluate("() => window.__t.times(2000, 10000, 30000)"); A.click("#bSubmit")
+    A.evaluate("() => { window.__t.times(2000, 10000, 30000); window.__t.S().bank = 0; }"); A.click("#bSubmit")   # v0.51 から、前の体の余りが足される。ここは時間切れを見る所なので、余りを0にしておく（くりこしの検査は t21.py）
     ok(until(A, "() => !document.getElementById('tmBig').hidden && /^のこり [12]秒$/.test(document.getElementById('tmBig').textContent)", 1500), "のこり10秒を切ると、手札のすぐ上に大きく「のこり ◯秒」と出る", txt(A, "#tmBig") if A.locator("#tmBig").count() else None)
     ok(until(A, "() => window.__t.S().fighters.length === 3", 5000) and not A.locator("#tmBig").is_visible() and team(A)[2] == ["じかんぎれ", 5, 5] and txt(A, "#msg") == "時間切れ！", "時間切れ → 強制で「じかんぎれ」の札（HP5・攻撃5）", [team(A), txt(A, "#msg")]); A.wait_for_timeout(300); snap(A, "じかんぎれの札")
     A.evaluate("() => window.__t.times(60000, 10000, 30000)")
