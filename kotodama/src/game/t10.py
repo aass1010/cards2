@@ -65,7 +65,7 @@ with sync_playwright() as p:
     A = device()
     A.wait_for_function("() => document.getElementById('aiStat').textContent.indexOf('準備している') < 0", timeout=8000)
     ok(A.inner_text("#aiStat") == "図鑑にない言葉はAIが判定する", "タイトルに「図鑑にない言葉はAIが判定する」と出る", A.inner_text("#aiStat"))
-    ok("v0.44" in A.inner_text(".ver"), "版の表示が v0.44"); snap(A, "タイトル")
+    ok("v0.45" in A.inner_text(".ver"), "版の表示が v0.45"); snap(A, "タイトル")
     A.click("#bStart"); A.wait_for_timeout(300)
     make(A, "たいしんかみくまとり", "たいしん", pills="じ"); ph = wait_phase(A, ["choose", "made", "edit"])
     ok(ph == "choose" and opts(A) == ["対人", "退陣", "タイ人", "大人"], "たいじん → 対人・退陣・タイ人・大人から選ぶ（大人物は出ない）", [ph, opts(A)])
