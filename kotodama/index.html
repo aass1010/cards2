@@ -141,7 +141,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.36 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.37 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -171,7 +171,7 @@ p,h1,ol{margin:0}
 .word{position:relative;display:flex;justify-content:center;gap:6px;min-height:calc(var(--ht) + 42px);width:100%}
 /* 文字をならべる所：決まった数の枠ではなく、横長の置き場1つ（8文字まで置けるので、5つの枠に見せない） */
 .word::before{content:"";position:absolute;left:0;right:0;top:-6px;height:calc(var(--t) + 12px);border:2px dashed rgba(255,255,255,.3);border-radius:18px;pointer-events:none}
-.word.empty::after{content:"ここに文字をならべる（2〜8文字）";position:absolute;left:0;right:0;top:0;height:var(--t);display:grid;place-items:center;font-size:14px;color:var(--soft);opacity:.85;pointer-events:none}
+.word.empty::after{content:"ここに文字をならべる（2〜10文字）";position:absolute;left:0;right:0;top:0;height:var(--t);display:grid;place-items:center;font-size:14px;color:var(--soft);opacity:.85;pointer-events:none}
 .gapc{width:var(--t);height:var(--t)}
 .cell{display:flex;flex-direction:column;align-items:center;gap:8px}
 .pill{width:var(--t);height:34px;border-radius:10px;border:2px solid var(--ink);background:var(--pop);color:var(--ink);font:900 17px/1 var(--f-body);box-shadow:0 3px 0 var(--ink);cursor:pointer;touch-action:manipulation;padding:0}
@@ -2439,7 +2439,7 @@ var ZUKAN2_SRC = `いぬ|=
 たたみ|畳|🟩|o|80|10|のへりをふむな
 たちば|立場|🧍|k|100|80|が人をつくる
 たっきゅう|卓球|🏓|k|120|150|温泉でやる
-たつ|竜|🐉|m|450|450|の落とし子
+たつ|竜|🐉|m|450|450|天にのぼる
 たつ|辰|🐲|k|200|200|年は出世する
 たつまき|竜巻|🌪️|n|300|480|車も飛ぶ
 たな|棚|🗄️|o|80|10|からぼたもち
@@ -3534,12 +3534,12 @@ var ZUKAN2_SRC = `いぬ|=
 しばえん|司馬炎|👑|h|330|300|晋の始祖
 とうがい|鄧艾|⛰️|h|330|380|崖をこえて蜀へ
 しょうかい|鍾会|📜|h|260|370|野心の秀才
-しょかつりょう|諸葛亮|🪶|h|250|420|三顧の礼
-げんとく|劉備玄徳|👂|h|330|250|むしろを売っていた
-しりゅう|趙雲子龍|🐉|h|370|390|全身これ胆
-うんちょう|関羽雲長|🧔|h|400|420|美しいひげ
-もうとく|曹操孟徳|🍷|h|340|360|治世の能臣
-ちゅうたつ|司馬懿仲達|🐺|h|330|380|死せる孔明に走る
+しょかつりょう|諸葛亮孔明|🪶|h|250|420|天才軍師
+げんとく|劉備|🤝|h|330|250|仁徳の人
+しりゅう|趙雲|🔱|h|370|390|一騎当千
+うんちょう|関羽|🐉|h|400|420|三国志の武神
+もうとく|曹操|👑|h|340|360|乱世の奸雄
+ちゅうたつ|司馬懿|🦊|h|330|380|孔明の宿敵
 こうう|項羽|🐎|h|410|470|覇王
 りゅうほう|劉邦|🐉|h|350|260|人を使う天才
 かんしん|韓信|⚔️|h|300|440|国士無双
@@ -3566,7 +3566,7 @@ var ZUKAN2_SRC = `いぬ|=
 だっき|妲己|🦊|h|250|400|国をかたむける
 ちゅうおう|紂王|🍷|h|380|350|酒池肉林
 さんぞう|三蔵|📿|h|300|150|西へ経をとりに
-そんごくう|孫悟空|🐵|c|450|470|きんと雲と如意棒
+そんごくう|孫悟空（西遊記）|🐵|c|450|470|きんと雲と如意棒
 ちょはっかい|猪八戒|🐷|c|380|330|食いしんぼう
 さごじょう|沙悟浄|🥒|c|340|340|川の妖怪
 ぎゅうまおう|牛魔王|🐂|c|450|440|火焔山の主
@@ -3592,7 +3592,7 @@ var ZUKAN2_SRC = `いぬ|=
 みつなり|石田三成|🍵|h|260|300|三杯のお茶
 さこん|島左近|👹|h|350|380|三成にすぎたるもの
 よしつぐ|大谷吉継|🤝|h|280|340|友のために
-きよまさ|加藤清正|🐯|h|330|350|虎退治
+きよまさ|加藤清正|🐅|h|330|350|虎退治
 まさのり|福島正則|🍶|h|340|350|酒で槍をなくす
 ただかつ|本多忠勝|🦌|h|420|420|生涯かすり傷なし
 なおまさ|井伊直政|👹|h|340|380|赤鬼
@@ -5475,7 +5475,7 @@ var ZUKAN2_SRC = `いぬ|=
 むかいかぜ|向かい風|🌬️|n|150|200|自転車がすすまない
 にわかあめ|にわか雨|🌦️|n|150|100|かさがない
 かみなりぐも|雷雲|⚡|n|350|400|へそをかくせ
-はっとり|服部半蔵|🥷|h|300|380|伊賀の頭
+はっとり|服部半蔵|🥷|h|240|330|忍びの頭
 ふうま|風魔|🌪️|h|300|350|北条の忍び
 いが|伊賀|🥷|h|300|350|忍びの里
 こうが|甲賀|🥷|h|300|350|くすりと忍び
@@ -5735,7 +5735,48 @@ var ZUKAN2_SRC = `いぬ|=
 ぴんず|筒子|🀄|o|100|100|丸の牌
 そーず|索子|🎋|o|100|100|竹の牌
 じはい|字牌|🀄|o|120|120|風と三元
-いーぴん|一筒|⚪|o|60|60|大きな丸`;
+いーぴん|一筒|⚪|o|60|60|大きな丸
+いたどりゆうじ|虎杖悠仁|👊|c|380|400|呪術高専の一年
+ゆうじ|虎杖悠仁|👊|c|380|400|呪術高専の一年
+ごじょうさとる|五条悟|♾️|c|480|470|最強の呪術師
+さとる|五条悟|♾️|c|480|470|最強の呪術師
+ふしぐろめぐみ|伏黒恵|🐺|c|320|340|式神使い
+くぎさきのばら|釘崎野薔薇|🔨|c|300|380|くぎとかなづち
+げとうすぐる|夏油傑|🌀|c|440|450|呪霊をあやつる
+すぐる|夏油傑|🌀|c|440|450|呪霊をあやつる
+ななみけんと|七海建人|👔|c|380|420|定時で帰りたい
+おっこつゆうた|乙骨憂太|🗡️|c|440|460|特級の先輩
+とうどうあおい|東堂葵|👏|c|420|430|拍手で入れかわる
+いぬまきとげ|狗巻棘|🍙|c|280|400|おにぎりの具で話す
+ぜんいんまき|禪院真希|👓|c|360|400|呪具の達人
+ふしぐろとうじ|伏黒甚爾|🗡️|c|400|470|術師殺し
+うずまきなると|うずまきナルト|🍥|c|420|420|火影をめざす
+うちはさすけ|うちはサスケ|⚡|c|380|440|写輪眼
+はたけかかし|はたけカカシ|⚡|c|380|420|コピー忍者
+はるのさくら|春野サクラ|🌸|c|300|340|しゃーんなろー
+うちはいたち|うちはイタチ|🐦|c|400|460|カラスの幻術
+うちはまだら|うちはマダラ|🔥|c|470|480|伝説のうちは
+かまどたんじろう|竈門炭治郎|🎴|c|350|380|長男だから
+かまどねずこ|竈門禰豆子|🎋|c|340|330|竹をくわえた妹
+あがつまぜんいつ|我妻善逸|⚡|c|250|400|眠ると強い
+えどがわこなん|江戸川コナン|🔍|c|120|260|見た目は子供
+のびのびた|野比のび太|👓|c|60|90|射撃だけは天才
+おだのぶなが|織田信長|🔥|h|330|380|第六天魔王
+とよとみひでよし|豊臣秀吉|🐒|h|320|330|天下人
+とくがわいえやす|徳川家康|🦝|h|400|290|待つ男
+たけだしんげん|武田信玄|🏔️|h|350|340|甲斐の虎
+うえすぎけんしん|上杉謙信|🐉|h|330|370|越後の龍
+だてまさむね|伊達政宗|🌙|h|300|330|独眼竜
+さなだゆきむら|真田幸村|🔱|h|290|360|日本一の兵
+あけちみつひで|明智光秀|🔔|h|270|290|敵は本能寺にあり
+さかもとりょうま|坂本龍馬|🚢|h|260|270|日本の夜明け
+みやもとむさし|宮本武蔵|⚔️|h|320|400|二刀流
+おきたそうじ|沖田総司|⚔️|h|230|380|天才剣士
+ひじかたとしぞう|土方歳三|⚔️|h|290|340|鬼の副長
+さいごうたかもり|西郷隆盛|🐕|h|360|290|敬天愛人
+はっとりはんぞう|服部半蔵|🥷|h|240|330|忍びの頭
+しょかつこうめい|諸葛亮孔明|🪶|h|250|420|天才軍師
+ひむらけんしん|緋村剣心|🗡️|c|380|440|不殺の剣`;
 var W = {"あ": 16, "い": 47, "う": 62, "え": 12, "お": 21, "か": 49, "き": 36, "く": 29, "け": 15, "こ": 35, "さ": 23, "し": 61, "す": 18, "せ": 11, "そ": 13, "た": 34, "ち": 17, "つ": 28, "て": 13, "と": 32, "な": 18, "に": 10, "ぬ": 4, "ね": 10, "の": 13, "は": 27, "ひ": 21, "ふ": 17, "へ": 5, "ほ": 17, "ま": 24, "み": 22, "む": 9, "め": 10, "も": 13, "や": 21, "ゆ": 18, "よ": 22, "ら": 23, "り": 24, "る": 10, "れ": 7, "ろ": 13, "わ": 9, "ん": 62, "ー": 14};
 var ORDER = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー";
 var VAR = {"か":"かが","き":"きぎ","く":"くぐ","け":"けげ","こ":"こご","さ":"さざ","し":"しじ","す":"すず","せ":"せぜ","そ":"そぞ",
@@ -5746,7 +5787,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 2, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "https://ntfy.sh";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -5767,7 +5808,7 @@ function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.cla
 function r5(x){ return Math.max(5, Math.round(x / 5) * 5); }
 function starOf(t){ return t < 180 ? 1 : t < 400 ? 2 : t < 650 ? 3 : t < 900 ? 4 : 5; }
 function mk(e, r){
-  var len = Array.from(r).length, b = Math.min(4, Math.max(0, len - 2)), m = 1 + b / 10;
+  var len = Array.from(r).length, b = len >= 10 ? 10 : Math.max(0, len - 2), m = 1 + b / 10;   /* 2文字 なし、3文字 +10%、4文字 +20% … 9文字 +70%、10文字だけ +100% */
   var hp = r5(e.hp * m), atk = r5(e.atk * m);
   return {r:r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
 }
@@ -5797,6 +5838,11 @@ function toHira(s){
   return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
 }
 /* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
+function canon(name){   /* 人の名前・キャラ・伝説（c h m）だけ。ふつうの言葉は、読みがちがえば別の言葉のことがあるので、そろえない */
+  var hit = null, look = function(l){ if (!hit) l.forEach(function(e){ if (!hit && e.name === name && (e.g === "c" || e.g === "h" || e.g === "m")) hit = e; }); };
+  EMB.forEach(look); if (!hit && typeof BIG !== "undefined") BIG.forEach(look);
+  return hit;
+}
 function tidy(list, r){
   var seen = {}, out = [];
   (Array.isArray(list) ? list : []).forEach(function(d){
@@ -5804,6 +5850,8 @@ function tidy(list, r){
     var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
     if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
     var g = GNAME[d.g] ? d.g : "x";
+    var same = canon(name);   /* 図鑑にいる人やキャラと同じ名前なら、どの読みで出ても図鑑の数字にする（例: いたどりゆうじ → 虎杖悠仁は、いたどり と同じ強さ） */
+    if (same){ seen[name] = 1; out.push({r:r, name:name, emoji:same.emoji, g:same.g, hp:same.hp, atk:same.atk, note:same.note, gloss:String(d.gloss || "").slice(0, 12)}); return; }
     seen[name] = 1;
     out.push({r:r, name:name, emoji:firstGrapheme(d.emoji) || GEMO[g], g:g, hp:hp, atk:atk, note:String(d.note || "").slice(0, 14), gloss:String(d.gloss || "").slice(0, 12)});
   });
@@ -6071,7 +6119,7 @@ function render(){
 function renderOpts(){
   var box = $("opts"); box.replaceChildren(); box.classList.toggle("two", S.opts.length > 3);
   S.opts.forEach(function(e){
-    var used = S.fighters.some(function(f){ return f.key === S.optR + "|" + e.name; });
+    var used = S.fighters.some(function(f){ return f.name === e.name; });
     var b = el("button", "opt" + (used ? " used" : "")); b.type = "button";
     b.append(el("span", "oe", e.emoji), el("span", "on", e.name), el("span", "og", used ? "もう出した" : (e.gloss || GNAME[e.g] || "")));
     b.addEventListener("click", function(){
@@ -6156,13 +6204,13 @@ function onUp(e){
   var g = endDrag(); if (!g || S.phase !== "edit") return;
   var id = g.t.id, at = S.word.indexOf(id);
   if (!g.moved){
-    if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
+    if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
     else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
   } else {
     var wz = $("word").getBoundingClientRect(), hz = $("hand").getBoundingClientRect();
     if (e.clientY < (wz.bottom + hz.top) / 2){
       if (at >= 0) S.word.splice(at, 1);
-      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; }
+      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; }
       var idx = S.word.length, cells = $("word").querySelectorAll(".cell[data-id]"), k = 0;
       for (var i = 0; i < cells.length; i++){
         if (cells[i].dataset.id === String(id)) continue;
@@ -6214,7 +6262,7 @@ $("bSubmit").addEventListener("click", function(){
 function settle(r, list, why, ai){
   if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
   if (list.length === 1){
-    if (S.fighters.some(function(f){ return f.key === r + "|" + list[0].name; })){ S.phase = "edit"; setMsg("「" + r + "」はもう出した。同じものは1試合に1回まで", "bad"); render(); snd("reject"); return; }
+    if (S.fighters.some(function(f){ return f.name === list[0].name; })){ S.phase = "edit"; setMsg("「" + list[0].name + "」はもう出した。同じ札は1試合に1回まで", "bad"); render(); snd("reject"); return; }
     S.soloNext = {r:r, e:list[0], round:S.round, left:S.left || Math.max(1, S.dl - Date.now())};   /* 候補が1つで、えらばずに札になった。「ちがう言葉だった？」で、さがし直せるようにする */
     accept(list[0], r); return;
   }
@@ -6229,7 +6277,7 @@ $("bDeep").addEventListener("click", function(){
     S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg("賢いAIで「" + so.r + "」のほかの意味をさがしている…1分ほどかかることがある", "", true); render();
     deepSearch(so.r).then(function(res){
       if (S !== match || S.round !== round || S.phase !== "judging") return;
-      var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.key === so.r + "|" + x.name; }); });
+      var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); });
       if (res.added && list.length > 1){
         S.opts = list; S.optR = so.r; S.deepR = so.r; S.must = true; S.phase = "choose";
         setMsg("候補が " + res.added + "つ ふえた。えらび直そう"); render(); snd("choose"); return;
@@ -6387,12 +6435,13 @@ function teamFrom(list){
   for (var i = 0; i < list.length; i++){
     var c = list[i], f = null;
     if (c && c.to === 1) f = mkTimeout(i + 1);
-    else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,8}$/.test(c.r)){
+    else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,10}$/.test(c.r)){
       var e = knownOf(c.r).filter(function(x){ return x.name === c.name; })[0] || tidy([c], c.r)[0];
       if (e){ f = mk(e, c.r); f.src = {r:c.r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note}; }
     }
-    if (!f || seen[f.key]) return null;
-    seen[f.key] = 1; out.push(f);
+    var sk = f && (f.to ? f.key : f.name);   /* 同じ名前は同じ札。ただし「じかんぎれ」は3体まで並ぶ */
+    if (!f || seen[sk]) return null;
+    seen[sk] = 1; out.push(f);
   }
   return out;
 }
@@ -6455,7 +6504,7 @@ function nConnect(topic, onMsg, onOpen, warn){
 function nOpen(code, fresh){
   nSweep();
   var rec = (!fresh && nLoad(code)) || {pid:rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789"), hi:0, n:0, b:null, salt:"", kk:"", h:"", go:0, at:0};
-  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
+  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
   N.conn = nConnect("kotodama1-" + code.toLowerCase(), function(m, id){
     if (N !== me) return;
     if (id){ if (N.ids[id]) return; N.ids[id] = 1; }
@@ -6473,7 +6522,7 @@ function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.p
 function nApply(m){
   if (!m || typeof m !== "object" || typeof m.p !== "string" || !/^[a-z0-9]{12}$/.test(m.p)) return;
   var p = m.p, t = m.t, n = m.n | 0;
-  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2) N.pl.push(p); if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
+  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
   if (N.pl.indexOf(p) < 0) return;   /* 部屋の2人以外の知らせは使わない */
   if (t === "bye"){ N.gone[p] = 1; return; }
   if (!(n >= 1 && n <= 9999)) return;
@@ -6512,9 +6561,10 @@ function nSync(){
   if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
   if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
   if (!N.live){ nRoom("conn"); return; }
-  if (!inRoom) nWant("hi", {t:"hi"});
+  if (!inRoom) nWant("hi", {t:"hi", v:RULE});
   if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
   var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
+  if ((N.vs[me] | 0) !== (N.vs[op] | 0)){ nRoom("ver"); return; }   /* 片方だけ古い版だと、札の強さの計算が食いちがう */
   if (rec.n !== n){ rec.n = n; rec.b = null; rec.salt = rec.kk = rec.h = ""; rec.go = 0; N.goAt = 0; nSave(); }   /* 新しい試合 */
   if (d.v[me] && d.v[op]){   /* 2人とも中身を出した：対戦 */
     if (!B || B.net !== n) nBattle(n, d.v[me], d.v[op], d.s);
@@ -6536,11 +6586,11 @@ function nRoom(kind){
   var url = location.href.split("#")[0].split("?")[0] + "?r=" + N.code, w = N.warn;
   show("sRoom");
   $("rLead").textContent = kind === "wait" ? "このURLを友だちに送ってね。友だちが開いたら、はじまる。" : kind === "invite" ? "友だちから、対戦のさそいが来ているよ。" : kind === "resume" ? "対戦のつづきがあるよ。"
-    : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : "";
+    : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : kind === "ver" ? "友だちとゲームの版がちがうみたい。2人とも開き直して、新しい部屋で遊んでね。" : "";
   $("rUrl").hidden = kind !== "wait"; $("rUrl").textContent = url;
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
-  $("bLeave").textContent = kind === "full" || kind === "bad" ? "タイトルへ" : "やめる";
+  $("bLeave").textContent = kind === "full" || kind === "bad" || kind === "ver" ? "タイトルへ" : "やめる";
   $("rHow").hidden = kind !== "invite";   /* はじめての友だちに、あそび方を見せる */
   if (N.rk !== kind + "|" + w){   /* 同じ中身なら書き直さない（くるくるが止まらないように） */
     N.rk = kind + "|" + w;
@@ -6617,7 +6667,7 @@ function nPaint(){
 function nTimeout(){
   if (drag) endDrag();
   if (S.phase === "choose"){
-    var e = S.opts.filter(function(x){ return !S.fighters.some(function(f){ return f.key === S.optR + "|" + x.name; }); })[0];
+    var e = S.opts.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); })[0];
     if (e){ accept(e, S.optR); setMsg("時間切れ。いちばん上の候補に決まった"); return; }
   }
   took(mkTimeout(S.round));

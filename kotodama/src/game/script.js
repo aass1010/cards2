@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 2, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -34,7 +34,7 @@ function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.cla
 function r5(x){ return Math.max(5, Math.round(x / 5) * 5); }
 function starOf(t){ return t < 180 ? 1 : t < 400 ? 2 : t < 650 ? 3 : t < 900 ? 4 : 5; }
 function mk(e, r){
-  var len = Array.from(r).length, b = Math.min(4, Math.max(0, len - 2)), m = 1 + b / 10;
+  var len = Array.from(r).length, b = len >= 10 ? 10 : Math.max(0, len - 2), m = 1 + b / 10;   /* 2文字 なし、3文字 +10%、4文字 +20% … 9文字 +70%、10文字だけ +100% */
   var hp = r5(e.hp * m), atk = r5(e.atk * m);
   return {r:r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
 }
@@ -64,6 +64,11 @@ function toHira(s){
   return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
 }
 /* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
+function canon(name){   /* 人の名前・キャラ・伝説（c h m）だけ。ふつうの言葉は、読みがちがえば別の言葉のことがあるので、そろえない */
+  var hit = null, look = function(l){ if (!hit) l.forEach(function(e){ if (!hit && e.name === name && (e.g === "c" || e.g === "h" || e.g === "m")) hit = e; }); };
+  EMB.forEach(look); if (!hit && typeof BIG !== "undefined") BIG.forEach(look);
+  return hit;
+}
 function tidy(list, r){
   var seen = {}, out = [];
   (Array.isArray(list) ? list : []).forEach(function(d){
@@ -71,6 +76,8 @@ function tidy(list, r){
     var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
     if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
     var g = GNAME[d.g] ? d.g : "x";
+    var same = canon(name);   /* 図鑑にいる人やキャラと同じ名前なら、どの読みで出ても図鑑の数字にする（例: いたどりゆうじ → 虎杖悠仁は、いたどり と同じ強さ） */
+    if (same){ seen[name] = 1; out.push({r:r, name:name, emoji:same.emoji, g:same.g, hp:same.hp, atk:same.atk, note:same.note, gloss:String(d.gloss || "").slice(0, 12)}); return; }
     seen[name] = 1;
     out.push({r:r, name:name, emoji:firstGrapheme(d.emoji) || GEMO[g], g:g, hp:hp, atk:atk, note:String(d.note || "").slice(0, 14), gloss:String(d.gloss || "").slice(0, 12)});
   });
@@ -338,7 +345,7 @@ function render(){
 function renderOpts(){
   var box = $("opts"); box.replaceChildren(); box.classList.toggle("two", S.opts.length > 3);
   S.opts.forEach(function(e){
-    var used = S.fighters.some(function(f){ return f.key === S.optR + "|" + e.name; });
+    var used = S.fighters.some(function(f){ return f.name === e.name; });
     var b = el("button", "opt" + (used ? " used" : "")); b.type = "button";
     b.append(el("span", "oe", e.emoji), el("span", "on", e.name), el("span", "og", used ? "もう出した" : (e.gloss || GNAME[e.g] || "")));
     b.addEventListener("click", function(){
@@ -423,13 +430,13 @@ function onUp(e){
   var g = endDrag(); if (!g || S.phase !== "edit") return;
   var id = g.t.id, at = S.word.indexOf(id);
   if (!g.moved){
-    if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
+    if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
     else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
   } else {
     var wz = $("word").getBoundingClientRect(), hz = $("hand").getBoundingClientRect();
     if (e.clientY < (wz.bottom + hz.top) / 2){
       if (at >= 0) S.word.splice(at, 1);
-      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは8文字まで", "bad"); return; }
+      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; }
       var idx = S.word.length, cells = $("word").querySelectorAll(".cell[data-id]"), k = 0;
       for (var i = 0; i < cells.length; i++){
         if (cells[i].dataset.id === String(id)) continue;
@@ -481,7 +488,7 @@ $("bSubmit").addEventListener("click", function(){
 function settle(r, list, why, ai){
   if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
   if (list.length === 1){
-    if (S.fighters.some(function(f){ return f.key === r + "|" + list[0].name; })){ S.phase = "edit"; setMsg("「" + r + "」はもう出した。同じものは1試合に1回まで", "bad"); render(); snd("reject"); return; }
+    if (S.fighters.some(function(f){ return f.name === list[0].name; })){ S.phase = "edit"; setMsg("「" + list[0].name + "」はもう出した。同じ札は1試合に1回まで", "bad"); render(); snd("reject"); return; }
     S.soloNext = {r:r, e:list[0], round:S.round, left:S.left || Math.max(1, S.dl - Date.now())};   /* 候補が1つで、えらばずに札になった。「ちがう言葉だった？」で、さがし直せるようにする */
     accept(list[0], r); return;
   }
@@ -496,7 +503,7 @@ $("bDeep").addEventListener("click", function(){
     S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg("賢いAIで「" + so.r + "」のほかの意味をさがしている…1分ほどかかることがある", "", true); render();
     deepSearch(so.r).then(function(res){
       if (S !== match || S.round !== round || S.phase !== "judging") return;
-      var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.key === so.r + "|" + x.name; }); });
+      var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); });
       if (res.added && list.length > 1){
         S.opts = list; S.optR = so.r; S.deepR = so.r; S.must = true; S.phase = "choose";
         setMsg("候補が " + res.added + "つ ふえた。えらび直そう"); render(); snd("choose"); return;
@@ -654,12 +661,13 @@ function teamFrom(list){
   for (var i = 0; i < list.length; i++){
     var c = list[i], f = null;
     if (c && c.to === 1) f = mkTimeout(i + 1);
-    else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,8}$/.test(c.r)){
+    else if (c && typeof c.r === "string" && /^[ぁ-んー]{2,10}$/.test(c.r)){
       var e = knownOf(c.r).filter(function(x){ return x.name === c.name; })[0] || tidy([c], c.r)[0];
       if (e){ f = mk(e, c.r); f.src = {r:c.r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note}; }
     }
-    if (!f || seen[f.key]) return null;
-    seen[f.key] = 1; out.push(f);
+    var sk = f && (f.to ? f.key : f.name);   /* 同じ名前は同じ札。ただし「じかんぎれ」は3体まで並ぶ */
+    if (!f || seen[sk]) return null;
+    seen[sk] = 1; out.push(f);
   }
   return out;
 }
@@ -722,7 +730,7 @@ function nConnect(topic, onMsg, onOpen, warn){
 function nOpen(code, fresh){
   nSweep();
   var rec = (!fresh && nLoad(code)) || {pid:rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789"), hi:0, n:0, b:null, salt:"", kk:"", h:"", go:0, at:0};
-  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
+  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
   N.conn = nConnect("kotodama1-" + code.toLowerCase(), function(m, id){
     if (N !== me) return;
     if (id){ if (N.ids[id]) return; N.ids[id] = 1; }
@@ -740,7 +748,7 @@ function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.p
 function nApply(m){
   if (!m || typeof m !== "object" || typeof m.p !== "string" || !/^[a-z0-9]{12}$/.test(m.p)) return;
   var p = m.p, t = m.t, n = m.n | 0;
-  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2) N.pl.push(p); if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
+  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
   if (N.pl.indexOf(p) < 0) return;   /* 部屋の2人以外の知らせは使わない */
   if (t === "bye"){ N.gone[p] = 1; return; }
   if (!(n >= 1 && n <= 9999)) return;
@@ -779,9 +787,10 @@ function nSync(){
   if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
   if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
   if (!N.live){ nRoom("conn"); return; }
-  if (!inRoom) nWant("hi", {t:"hi"});
+  if (!inRoom) nWant("hi", {t:"hi", v:RULE});
   if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
   var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
+  if ((N.vs[me] | 0) !== (N.vs[op] | 0)){ nRoom("ver"); return; }   /* 片方だけ古い版だと、札の強さの計算が食いちがう */
   if (rec.n !== n){ rec.n = n; rec.b = null; rec.salt = rec.kk = rec.h = ""; rec.go = 0; N.goAt = 0; nSave(); }   /* 新しい試合 */
   if (d.v[me] && d.v[op]){   /* 2人とも中身を出した：対戦 */
     if (!B || B.net !== n) nBattle(n, d.v[me], d.v[op], d.s);
@@ -803,11 +812,11 @@ function nRoom(kind){
   var url = location.href.split("#")[0].split("?")[0] + "?r=" + N.code, w = N.warn;
   show("sRoom");
   $("rLead").textContent = kind === "wait" ? "このURLを友だちに送ってね。友だちが開いたら、はじまる。" : kind === "invite" ? "友だちから、対戦のさそいが来ているよ。" : kind === "resume" ? "対戦のつづきがあるよ。"
-    : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : "";
+    : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : kind === "ver" ? "友だちとゲームの版がちがうみたい。2人とも開き直して、新しい部屋で遊んでね。" : "";
   $("rUrl").hidden = kind !== "wait"; $("rUrl").textContent = url;
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
-  $("bLeave").textContent = kind === "full" || kind === "bad" ? "タイトルへ" : "やめる";
+  $("bLeave").textContent = kind === "full" || kind === "bad" || kind === "ver" ? "タイトルへ" : "やめる";
   $("rHow").hidden = kind !== "invite";   /* はじめての友だちに、あそび方を見せる */
   if (N.rk !== kind + "|" + w){   /* 同じ中身なら書き直さない（くるくるが止まらないように） */
     N.rk = kind + "|" + w;
@@ -884,7 +893,7 @@ function nPaint(){
 function nTimeout(){
   if (drag) endDrag();
   if (S.phase === "choose"){
-    var e = S.opts.filter(function(x){ return !S.fighters.some(function(f){ return f.key === S.optR + "|" + x.name; }); })[0];
+    var e = S.opts.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); })[0];
     if (e){ accept(e, S.optR); setMsg("時間切れ。いちばん上の候補に決まった"); return; }
   }
   took(mkTimeout(S.round));

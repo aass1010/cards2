@@ -6,7 +6,7 @@ MAP = {}
 for a, b in zip("がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "かきくけこさしすせそたちつてとはひふへほはひふへほ"): MAP[a] = b
 for a, b in zip("ぁぃぅぇぉゃゅょっ", "あいうえおやゆよつ"): MAP[a] = b
 def yomi_bad(r):
-    if not (2 <= len(r) <= 8): return "長さ"
+    if not (2 <= len(r) <= 10): return "長さ"
     cnt = collections.Counter()
     for ch in r:
         if ch == "ー": cnt["ー"] += 1; continue
@@ -19,9 +19,11 @@ def yomi_bad(r):
         if k != "ー" and v > 2: return "同じ文字が3個 " + k
     return ""
 hand = collections.defaultdict(list)
+same = {}   # キャラ・れきし・でんせつ：同じ名前なら、どの読みでも同じ数字（同じ人が、読みで強さが変わらないように）
 for line in open("zukan.txt", encoding="utf-8"):
     p = line.rstrip("\n").split("|")
     if len(p) == 7: hand[p[0]].append(p[1])
+    if len(p) == 7 and p[3] in "chm": same.setdefault(p[1], (p[4], p[5], "手書き"))
 out, seen, bad, warn = [], {}, 0, 0
 done = set(); per = collections.Counter(); genres = collections.Counter(); files = sorted(glob.glob("z2/*.txt"))
 for f in files:
@@ -53,6 +55,9 @@ for f in files:
         if len(note) > 12: err("ひとことが長い（" + str(len(note)) + "字）")
         elif len(note) > 10: warn += 1
         if len(name) > 14: err("表記が長い")
+        if g in "chm":
+            s0 = same.setdefault(name, (str(hp), str(atk), where))
+            if (s0[0], s0[1]) != (str(hp), str(atk)): err("同じ名前なのに数字がちがう（" + s0[2] + " では " + s0[0] + "/" + s0[1] + "）")
         seen[(r, name)] = where; done.add(r); per[r] += 1; genres[g] += 1; out.append(line)
 many = [r for r in per if per[r] + len(hand.get(r, [])) > 8]
 for r in many: print("△ 候補が8つをこえる（うしろは出ない）:", r, per[r] + len(hand.get(r, [])))
