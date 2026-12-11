@@ -39,6 +39,8 @@ const RESET_MAX = 500;                        // 試運転の言葉をまっさ�
 const SH_ZUKAN = '図鑑', SH_YOMI = '調べた読み', SH_LOG = '記録', BK = '図鑑の写し ';
 const ZHEAD = ['よみ', '表記', '絵文字', 'ジャンル', 'HP', '攻撃', 'ひとこと', '説明', '登録日時', '調べたAI'];
 const YHEAD = ['よみ', '調べ方', '日時'];
+// すご単語（第3版から）：みんなが出した長い言葉（6文字以上）の覚え。数値は入れない。だれが出したかも残さない
+const SH_SUGO = 'すご単語', SHEAD = ['よみ', '表記', '絵文字', '文字数', '回数', 'さいしょ', 'さいご'], SUGO_MIN = 6, SUGO_MAX = 3000, SUGO_PER_DAY = 40;
 const LHEAD = ['日時', 'よみ', '種類', 'AI', '入力トークン', '出力トークン', 'ドル', '結果'];
 const GNAME = { a: 'どうぶつ', f: 'たべもの', n: 'しぜん', o: 'もの', p: 'ひと', h: 'れきし', c: 'キャラ', m: 'でんせつ', k: 'ものごと', x: 'そのた' };
 const GKEY = {}; Object.keys(GNAME).forEach(function (k) { GKEY[GNAME[k]] = k; });
@@ -79,6 +81,7 @@ function sheet_(name, head) {
     s.appendRow(head); s.setFrozenRows(1);
     try { if (name === SH_ZUKAN) { s.getRange('A:D').setNumberFormat('@'); s.getRange('G:H').setNumberFormat('@'); s.getRange('J:J').setNumberFormat('@'); }
       if (name === SH_YOMI) s.getRange('A:B').setNumberFormat('@');
+      if (name === SH_SUGO) s.getRange('A:C').setNumberFormat('@');
       if (name === SH_LOG) { s.getRange('B:D').setNumberFormat('@'); s.getRange('H:H').setNumberFormat('@'); } } catch (e) {}   // 文字の列は「書式なしテキスト」（=や数字に化けないように）
   }
   return s;
@@ -514,6 +517,44 @@ function hello_(q) {
   if (q.op === 'check') lines.push(check_());
   return lines.join('\n');
 }
+// すご単語：6文字以上の札ができたら、ページが知らせてくる。図鑑（手書き・大きな図鑑・みんなの図鑑）にある言葉だけ受けつける（好きな文字は書きこませない）
+function feat_(r, name, cid) {
+  if (Array.from(r).length < SUGO_MIN || typeof name !== 'string' || !name || name.length > 16) return { ok: 0, why: 'bad' };
+  let emoji = '', known = (BASE[r] || []).indexOf(name) >= 0;
+  if (!known) read_(r).list.forEach(function (e) { if (e.name === name) { known = true; emoji = e.emoji || ''; } });
+  if (!known) return { ok: 0, why: 'bad' };
+  const cache = CacheService.getScriptCache(), ck = 'sugo:' + day_() + ':' + cid, used = parseInt(cache.get(ck), 10) || 0;
+  if (used >= SUGO_PER_DAY) return { ok: 0, why: 'busy' };   // 1台につき1日40回まで
+  cache.put(ck, String(used + 1), 21600);
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) { return { ok: 0, why: 'busy' }; }
+  try {
+    const s = sheet_(SH_SUGO, SHEAD), n = s.getLastRow(), now = new Date();
+    if (n > 1) {
+      const rows = s.getRange(2, 1, n - 1, 5).getValues();
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][0]) === r && String(rows[i][1]) === name) {
+          const k = (parseInt(rows[i][4], 10) || 0) + 1;
+          s.getRange(i + 2, 5).setValue(k); s.getRange(i + 2, 7).setValue(now);
+          return { ok: 1, n: k };
+        }
+      }
+    }
+    if (n - 1 >= SUGO_MAX) return { ok: 0, why: 'full' };
+    s.appendRow([r, name, emoji, Array.from(r).length, 1, now, now]);
+    return { ok: 1, n: 1, first: 1 };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function tnum_(v) { return v instanceof Date ? v.getTime() : (Date.parse(String(v)) || 0); }
+function wall_() {
+  const s = sheet_(SH_SUGO, SHEAD), n = s.getLastRow(), out = [];
+  if (n > 1) s.getRange(2, 1, n - 1, 7).getValues().forEach(function (v) {
+    const r = String(v[0]), name = String(v[1]);
+    if (okYomi_(r) && name) out.push({ r: r, name: name.slice(0, 16), emoji: String(v[2] || '').slice(0, 8), n: parseInt(v[4], 10) || 1, t: tnum_(v[6]) });
+  });
+  out.sort(function (a, b) { return Array.from(b.r).length - Array.from(a.r).length || b.t - a.t; });   // 長い順、同じ長さなら新しい順
+  return { ok: 1, list: out.slice(0, 300) };
+}
 function route_(m) {
   try {
     const op = String(m.op || ''), cid = okCid_(m.c) ? m.c : 'anon';
@@ -521,6 +562,8 @@ function route_(m) {
     if (op === 'test') return test_(m.tier === 'deep' ? 'deep' : 'quick');
     if (op === 'reset') return reset_();
     if (op === 'launch') return launch_();
+    if (op === 'wall') return wall_();
+    if (op === 'feat') return okYomi_(m.r) ? feat_(m.r, m.name, cid) : { ok: 0, why: 'bad' };
     if (op === 'look' || op === 'deep') {
       if (!okYomi_(m.r)) return { ok: 0, why: 'bad' };
       return op === 'look' ? look_(m.r, cid) : deep_(m.r, cid);

@@ -22,6 +22,8 @@ const get = q => fetch(BASE + "/exec" + (q || "")).then(x => x.text());
   ok(l2.ok === 1 && l2.list.some(e => e.name === "タイ人" && e.hp === 90 && e.atk === 60), "ふつうの判定は今までどおり（国や地域の人は 90/60）");
   const g = await post({ op: "ping" });
   ok(typeof g.gen === "string" && g.gen.length > 2 && g.v === 3, "接続だめしに、図鑑の世代の番号がつく：" + g.gen);
+  const fb1 = await post({ op: "feat", r: "せいしょうなごん", name: "清少納言", c: "devsugob01" }), fb2 = await post({ op: "feat", r: "せいしょうなごん", name: "でたらめ", c: "devsugob01" }), wb = await post({ op: "wall" });
+  ok(fb1.ok === 1 && fb1.n === 1 && fb2.ok === 0 && wb.ok === 1 && wb.list.length === 1 && wb.list[0].name === "清少納言" && wb.list[0].hp === undefined, "すご単語：大きな図鑑の長い言葉（清少納言）も覚える。図鑑にない表記は受けつけない。一覧に数値は入らない", [fb1, fb2, wb]);
   console.log("\n合計: ○ " + pass + " ／ × " + fail);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("検査そのものが止まった: " + (e && e.stack || e)); process.exit(2); });

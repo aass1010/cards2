@@ -219,6 +219,19 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
 
   console.log("15d. 試運転の言葉をまっさらにする／本番にする／記録を読む");
   await fresh(); await look("たいじん"); await look("かみ"); await look("ぬぬ"); st = await state(); const aiB = st.ai.length;
+  // すご単語（第3版）
+  const HL = Object.keys(JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "game", "hand6.json"), "utf8")));
+  const h6 = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "game", "hand6.json"), "utf8")), hr = HL[0], hn = h6[hr];
+  const sg_f0 = await post({ op: "feat", r: "かみ", name: "神", c: "devsugo001" }), sg_f1 = await post({ op: "feat", r: hr, name: "<script>alert(1)</script>", c: "devsugo001" }), sg_f1b = await post({ op: "feat", r: hr, name: "でたらめ", c: "devsugo001" });
+  ok(sg_f0.ok === 0 && sg_f1.ok === 0 && sg_f1b.ok === 0, "すご単語：5文字以下の言葉・図鑑にない表記は、受けつけない（好きな文字は書きこめない）", [sg_f0, sg_f1, sg_f1b]);
+  const sg_f2 = await post({ op: "feat", r: hr, name: hn, c: "devsugo001" }), sg_f3 = await post({ op: "feat", r: hr, name: hn, c: "devsugo002" });
+  ok(sg_f2.ok === 1 && sg_f2.n === 1 && sg_f2.first === 1 && sg_f3.ok === 1 && sg_f3.n === 2, "すご単語：図鑑にある6文字以上の言葉は覚える。2回目からは回数がふえるだけ（" + hr + "＝" + hn + "）", [sg_f2, sg_f3]);
+  await look("ふらんすじん"); const sg_f4 = await post({ op: "feat", r: "ふらんすじん", name: "フランス人", c: "devsugo001" });
+  const wl = await post({ op: "wall" });
+  ok(sg_f4.ok === 1 && wl.ok === 1 && wl.list.length === 2 && wl.list.some(e => e.r === hr && e.name === hn && e.n === 2) && wl.list.some(e => e.name === "フランス人" && e.emoji === "🧑")
+    && wl.list.every(e => Object.keys(e).sort().join() === "emoji,n,name,r,t"), "すご単語の一覧：読み・表記・絵文字・回数だけ（数値も、だれが出したかも入っていない）", wl);
+  st = await state(); const sg = st.book.sheets.find(x => x.name === "すご単語");
+  ok(sg && sg.rows.length === 3 && sg.rows[0].join() === "よみ,表記,絵文字,文字数,回数,さいしょ,さいご" && !JSON.stringify(sg.rows).includes("devsugo"), "「すご単語」のシートに、見出しと2行。端末の印は残っていない", sg && sg.rows.map(r => r.slice(0, 5)));
   const g1 = await post({ op: "ping" }), g1b = await post({ op: "ping" });
   const rs1 = await post({ op: "reset" }); st = await state();
   const tabs = st.book.sheets.map(x => x.name);   // 「まっさら」の直後のようす（このあと接続だめしをすると、空の図鑑がすぐ作り直される）
@@ -226,8 +239,9 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   ok(typeof g1.gen === "string" && g1.gen.length > 2 && g1.gen === g1b.gen && g2.gen && g2.gen !== g1.gen, "第3版：図鑑の世代の番号は、ふだんは同じで、図鑑を作り直すと変わる：" + g1.gen + " → " + g2.gen);
   st = await state();
   ok(rs1.ok === 1 && rs1.moved === 2 && tabs.filter(n => /^図鑑 試し\d+$/.test(n)).length === 1 && tabs.filter(n => /^調べた読み 試し\d+$/.test(n)).length === 1 && !tabs.includes("図鑑"), "まっさらにする：図鑑と「調べた読み」を別の名前によける（消さない）：" + tabs.filter(n => n.includes("試し")).join("、"), tabs);
+  const aiC = (await state()).ai.length;
   const again = await look("たいじん"); st = await state();
-  ok(again.ok === 1 && again.list.length === 4 && st.ai.length === aiB + 1 && rowsOf(st, "たいじん").length === 4 && sheet(st, "図鑑").length === 5, "そのあとは、新しい図鑑に一から登録される");
+  ok(again.ok === 1 && again.list.length === 4 && st.ai.length === aiC + 1 && rowsOf(st, "たいじん").length === 4 && sheet(st, "図鑑").length === 5, "そのあとは、新しい図鑑に一から登録される");
   const lj = JSON.parse(await get("?op=log"));
   ok(lj.ok === 1 && lj.rows.length >= 4 && lj.rows.length <= 40 && lj.rows.every(r => r.length === 8 && /^\d\d-\d\d \d\d:\d\d:\d\d$/.test(r[0]) && typeof r[6] === "number") && !JSON.stringify(lj).includes(KEY), "?op=log で「記録」の新しい行を読める（鍵は入っていない）：" + lj.rows.length + "行", lj.rows.slice(-1));
   const la = await post({ op: "launch" }), rs2 = await post({ op: "reset" }); st = await state();
