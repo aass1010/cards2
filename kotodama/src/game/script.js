@@ -545,6 +545,7 @@ function rollIn(c){
   anim(c._hpFill, [{width:"0%"}, {width:"100%"}], {duration:540, easing:"cubic-bezier(.2,.8,.2,1)"});
 }
 function startBattle(me, op, net){
+  stReset(!!net);
   B = {i:-1, lock:false, stage:"intro", me:me, op:op, res:[null, null, null], cm:null, co:null, net:net, step:0, want:0};
   paintMarks();
   $("cdM").replaceChildren(ph("じぶんの1体目")); $("cdO").replaceChildren(ph("あいての1体目"));
@@ -625,6 +626,7 @@ function bAdvance(){
   if (B.i < 2){ B.i++; showPair(); } else result();
 }
 $("sBattle").addEventListener("click", function(){
+  if (!$("stPanel").hidden){ stClose(); return; }
   if (!B || B.lock || B.stage === "result" || B.stage === "clashing") return;
   if (B.net) nTap(); else bAdvance();
 });
@@ -759,6 +761,10 @@ function nApply(m){
   }
   else if (t === "s") d.s = Math.max(d.s, Math.min(7, Math.max(0, m.i | 0)));
   else if (t === "a") d.a[p] = 1;
+  else if (t === "e"){   /* スタンプ。番号だけを受けとる（文字は送らせない）。たまっていた古い知らせでは出さない */
+    d.e = (d.e || 0) + 1;
+    if (N.live && p !== N.rec.pid && d.e <= 60 && B && B.net === n) stShow(m.k | 0, false);
+  }
 }
 /* 自分の知らせを送る。同じ知らせは、この画面を開いている間に1回だけ（届くまでの送り直しは nConnect がやる） */
 function nWant(key, m){
@@ -907,6 +913,45 @@ function nBattle(n, mine, theirs, want){
   if (s0){ B.stage = "judged"; paintMarks(); $("bMsg").textContent = ""; $("bHint").textContent = ""; }
   nPump();
 }
+/* スタンプ：友だち対戦の、札を見せ合う画面と結果の画面で使う。2秒に1回、1試合20回まで（通り道に1日の上限があるため） */
+var STAMPS = [["すっご！", "#ff8fab"], ["つよ！", "#ffd43b"], ["やるやん", "#8ce0c4"], ["天才か", "#c5a3ff"], ["なにそれ！？", "#8fd3ff"], ["草", "#b6f08a"], ["うそやん…", "#ffd9c7"], ["まいった", "#d9dcf0"], ["もう一回！", "#ffb86b"]];
+var ST = {at:0, n:0};
+function stClose(){ $("stPanel").hidden = true; $("bStamp").classList.remove("on"); $("bStamp2").classList.remove("on"); }
+function stReset(net){ ST = {at:0, n:0}; stClose(); $("bStamp").hidden = $("bStamp2").hidden = !net; Array.prototype.forEach.call(document.querySelectorAll(".stamp"), function(e){ e.remove(); }); }
+function stShow(k, mine){
+  var def = STAMPS[k]; if (!def || !$("sBattle").classList.contains("on")) return;
+  var e = document.createElement("div"); e.className = "stamp"; e.textContent = def[0]; e.style.background = def[1];
+  if (!mine){ var w = document.createElement("small"); w.textContent = "あいて"; e.appendChild(w); }
+  var res = B && B.stage === "result", card = $(mine ? "cdM" : "cdO").getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  e.style.right = Math.max(10, vw - card.right + 14) + "px";
+  if (res){ if (mine) e.style.bottom = "20px"; else e.style.top = "26px"; }
+  else if (mine) e.style.top = Math.max(8, card.top - 18) + "px";
+  else e.style.top = Math.min(vh - 70, card.bottom - 46) + "px";
+  Array.prototype.forEach.call(document.querySelectorAll(".stamp" + (mine ? ".mine" : ":not(.mine)")), function(x){ x.remove(); });   /* 同じ側に重ねない */
+  if (mine) e.classList.add("mine");
+  $("sBattle").appendChild(e); snd("pill");
+  setTimeout(function(){ e.remove(); }, 2000);
+}
+function stSend(k){
+  stClose();
+  if (!N || !N.live || !B || !B.net || !STAMPS[k]) return;
+  var now = Date.now();
+  if (now - ST.at < 2000 || ST.n >= 20) return;
+  ST.at = now; ST.n++;
+  N.conn.send({p:N.rec.pid, t:"e", n:B.net, k:k, x:rnd(4, "abcdefghijklmnopqrstuvwxyz0123456789")});
+  stShow(k, true);
+}
+(function(){
+  var box = $("stPanel");
+  STAMPS.forEach(function(d, k){ var b = document.createElement("button"); b.type = "button"; b.className = "st"; b.textContent = d[0]; b.style.background = d[1]; b.addEventListener("click", function(ev){ ev.stopPropagation(); stSend(k); }); box.appendChild(b); });
+  box.addEventListener("click", function(ev){ ev.stopPropagation(); });
+  ["bStamp", "bStamp2"].forEach(function(id){ $(id).addEventListener("click", function(ev){
+    ev.stopPropagation();
+    if (!box.hidden){ stClose(); return; }
+    if (ST.n >= 20){ return; }
+    box.hidden = false; $(id).classList.add("on");
+  }); });
+})();
 function nTap(){
   var i = B.step + 1; if (i > 7) return;
   B.want = Math.max(B.want, i);

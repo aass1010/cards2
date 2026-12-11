@@ -141,7 +141,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.35 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.36 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -256,6 +256,17 @@ p,h1,ol{margin:0}
 .side>b{font-size:13px;color:var(--ink);border-radius:8px;padding:3px 9px;white-space:nowrap}
 .side.me>b{background:var(--me)}.side.cpu>b{background:var(--cpu)}
 .marks{display:flex;gap:7px}
+/* スタンプ（友だち対戦で、札を見せ合う画面と結果の画面に出る） */
+.side.me{grid-template-columns:auto 1fr auto auto}
+.stbtn{appearance:none;border:3px solid var(--ink);background:var(--pop);color:var(--ink);border-radius:999px;font-family:inherit;font-weight:900;font-size:18px;line-height:1;padding:4px 9px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.stbtn.on{background:#ff8fab}.stbtn.wide{font-size:16px;padding:7px 16px}.stbtn[hidden]{display:none}
+.stpanel{position:fixed;left:50%;transform:translateX(-50%);width:min(362px,calc(100vw - 28px));bottom:64px;z-index:30;box-sizing:border-box;background:#fffdf5;border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);display:flex;flex-wrap:wrap;gap:12px 9px;padding:14px 12px 16px;justify-content:center}
+.stpanel[hidden]{display:none}
+.st{appearance:none;border:3px solid var(--ink);border-radius:14px;padding:6px 11px;font-family:inherit;font-weight:900;font-size:17px;line-height:1.2;color:var(--ink);box-shadow:0 3px 0 var(--ink);white-space:nowrap;cursor:pointer}
+.st:nth-child(odd){transform:rotate(-2deg)}.st:nth-child(even){transform:rotate(2deg)}
+.stamp{position:fixed;z-index:40;pointer-events:none;border:3px solid var(--ink);border-radius:16px;padding:8px 18px;font-family:inherit;font-weight:900;font-size:30px;line-height:1.2;color:var(--ink);box-shadow:0 5px 0 var(--ink);white-space:nowrap;animation:stpop 1.9s ease-out forwards}
+.stamp small{position:absolute;left:12px;top:-15px;font-size:11px;line-height:1.3;background:#fffdf5;border:2px solid var(--ink);border-radius:999px;padding:1px 8px}
+@keyframes stpop{0%{transform:scale(.3) rotate(-14deg);opacity:0}10%{transform:scale(1.18) rotate(-5deg);opacity:1}18%{transform:scale(1) rotate(-7deg)}84%{transform:scale(1) rotate(-7deg);opacity:1}100%{transform:scale(.92) rotate(-7deg) translateY(-12px);opacity:0}}
 .marks i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 14px/1 var(--f-body);font-style:normal;border:2px dashed rgba(255,255,255,.32);color:var(--soft)}
 .marks i.w{background:var(--pop);color:var(--ink);border:2px solid var(--ink)}
 .marks i.l{background:#48528a;color:#c9d0f6;border:2px solid var(--ink)}
@@ -300,12 +311,14 @@ p,h1,ol{margin:0}
   <div class="bslot" id="cdO"></div>
   <div class="mid"><p class="big" id="bMsg"></p><p class="hint" id="bHint"></p><span class="fx" id="bFx" aria-hidden="true"></span></div>
   <div class="bslot" id="cdM"></div>
-  <div class="side me"><b>じぶん</b><div class="marks" id="mkM"></div><span class="wn" id="wnM">0勝</span></div>
+  <div class="side me"><b>じぶん</b><div class="marks" id="mkM"></div><button class="stbtn" id="bStamp" type="button" aria-label="スタンプ" hidden>😆</button><span class="wn" id="wnM">0勝</span></div>
+  <div class="stpanel" id="stPanel" hidden></div>
   <div class="res" id="res">
     <p class="rt" id="rT"></p>
     <div class="rr"><div><span>じぶん</span><b id="rM"></b></div><div><span>あいて</span><b id="rO"></b></div></div>
     <p class="rs" id="rS"></p>
     <p class="rs" id="rN" hidden></p>
+    <button class="stbtn wide" id="bStamp2" type="button" hidden>😆 スタンプ</button>
     <button class="btn go big" id="bAgain" type="button">もう一度あそぶ</button>
     <button class="btn" id="bHome" type="button">タイトルへ</button>
   </div>
