@@ -277,12 +277,13 @@ function dealHand(){
   S.hand = []; S.word = [];
   deal(10).forEach(function(b){ S.hand.push({id:++uid, b:b, v:0}); });
 }
-function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.redraw = true; dealHand(); S.dl = Date.now() + T_WORD; S.left = 0; setMsg(""); render(); snd("shuffle"); }
+function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; dealHand(); S.dl = Date.now() + T_WORD; S.left = 0; setMsg(""); render(); snd("shuffle"); }
 function accept(e, r){
   var f = mk(e, r); f.src = {r:r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note};
   took(f);
 }
 function took(f){
+  S.solo = S.soloNext || null; S.soloNext = null; S.must = false;
   S.fighters.push(f);
   S.phase = "made"; S.left = 0; S.dl = S.round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;   /* できた札を見せる時間。3体目のあと、CPU戦は少し待って対戦へ（友だち対戦は、2人そろってから数える） */
   setMsg(f.to ? "時間切れ！" : "", f.to ? "bad" : ""); render();
@@ -315,15 +316,17 @@ function render(){
   var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
   $("acts").classList.toggle("one", ph === "made" || ph === "choose");
   $("acts").classList.toggle("three", canRedraw && ph === "edit");
-  $("bClear").hidden = ph === "made"; $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
+  $("bClear").hidden = ph === "made" || (ph === "choose" && !!S.must);   /* さがし直したあとは、言葉の作り直しはできない（札の強さを見てからの、やり直しになるので） */ $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
   $("bRedraw").hidden = !canRedraw;
   $("bRedraw").textContent = ph === "pick" ? (nk ? (10 - nk) + "個を引き直す" : "全部引き直す") : "引き直す";
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
   $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "判定中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
   var canDeep = !aiOff && S.deepR && !isDeep(S.deepR) && ((ph === "edit" && wordStr() === S.deepR) || (ph === "choose" && S.optR === S.deepR && S.opts.length < MAXALL));
-  $("bDeep").hidden = !canDeep;
-  $("bDeep").textContent = ph === "choose" ? "ほかの意味をさがす" : "賢いAIでくわしく調べる";
+  /* 候補が1つでそのまま札になったとき：ちがう言葉だったら、賢いAIでさがし直せる（1つの読みにつき1回。友だち対戦の3体目は、もう相手に封をして送っているので出さない） */
+  var canWrong = ph === "made" && !aiOff && !!S.solo && S.solo.round === S.round && S.fighters.length === S.round && !isDeep(S.solo.r) && !(S.net && S.round >= 3);
+  $("bDeep").hidden = !canDeep && !canWrong;
+  $("bDeep").textContent = ph === "made" ? "ちがう言葉だった？" : ph === "choose" ? "ほかの意味をさがす" : "賢いAIでくわしく調べる";
   /* 候補が入りきらない画面では、えらぶ間だけ手札をかくす */
   var sb = $("sBuild"), stg = $("stage"); sb.classList.remove("tight", "tight2");
   if (ph === "choose" && stg.scrollHeight > stg.clientHeight + 1){
@@ -479,12 +482,30 @@ function settle(r, list, why, ai){
   if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
   if (list.length === 1){
     if (S.fighters.some(function(f){ return f.key === r + "|" + list[0].name; })){ S.phase = "edit"; setMsg("「" + r + "」はもう出した。同じものは1試合に1回まで", "bad"); render(); snd("reject"); return; }
+    S.soloNext = {r:r, e:list[0], round:S.round, left:S.left || Math.max(1, S.dl - Date.now())};   /* 候補が1つで、えらばずに札になった。「ちがう言葉だった？」で、さがし直せるようにする */
     accept(list[0], r); return;
   }
   S.opts = list; S.optR = r; S.deepR = r; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); snd("choose");
 }
 $("bDeep").addEventListener("click", function(){
   var r = S.deepR, from = S.phase, round = S.round, match = S;
+  if (from === "made"){
+    var so = S.solo;
+    if (aiOff || !so || so.round !== round || S.fighters.length !== round || isDeep(so.r) || (S.net && round >= 3)) return;
+    var back = S.fighters.pop(); S.solo = null;   /* できた札をいったん取り消して、さがし直す。時計は、言葉を出したときの残りにもどす（さがしている間は止まる） */
+    S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg("賢いAIで「" + so.r + "」のほかの意味をさがしている…1分ほどかかることがある", "", true); render();
+    deepSearch(so.r).then(function(res){
+      if (S !== match || S.round !== round || S.phase !== "judging") return;
+      var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.key === so.r + "|" + x.name; }); });
+      if (res.added && list.length > 1){
+        S.opts = list; S.optR = so.r; S.deepR = so.r; S.must = true; S.phase = "choose";
+        setMsg("候補が " + res.added + "つ ふえた。えらび直そう"); render(); snd("choose"); return;
+      }
+      S.fighters.push(back); S.phase = "made"; S.left = 0; S.dl = round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;
+      setMsg(res.why || "ほかの意味は見つからなかった", "bad"); render(); snd("reject");
+    });
+    return;
+  }
   if (!r || (from !== "edit" && from !== "choose")) return;
   S.phase = "judging"; setMsg("賢いAIで「" + r + "」を調べている…1分ほどかかることがある", "", true); render();
   deepSearch(r).then(function(res){
