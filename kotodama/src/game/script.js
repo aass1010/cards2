@@ -187,6 +187,46 @@ function ask(o, ms){
     return j;
   }, function(){ clearTimeout(tm); throw {code:"net"}; });
 }
+/* ---- すご単語：みんなが作った、6文字以上の言葉。数値は見せない・送らない（「10枚の文字札から長い言葉を作れた」ことだけをよろこぶ場所） ---- */
+var SUGO_MIN = 6, WALL_KEY = "kotodama.wall.v1", wallSeq = 0;
+function featTell(f){   /* 札が決まって次へ進むときに、受付係に知らせる。失敗しても遊びは止めない。時間切れの札と、CPUの札は知らせない */
+  if (!f || f.to || !UK_URL || !S || Array.from(f.r).length < SUGO_MIN) return;
+  S.told = S.told || {}; if (S.told[f.key]) return; S.told[f.key] = 1;
+  ask({op:"feat", r:f.r, name:f.name}, 20000).catch(function(){});
+}
+function wallClean(list){
+  var seen = {}, out = [];
+  (Array.isArray(list) ? list : []).forEach(function(w){
+    if (!w || typeof w.r !== "string" || !/^[ぁ-んー]{6,10}$/.test(w.r) || typeof w.name !== "string" || !w.name.trim()) return;
+    var name = w.name.trim().slice(0, 16), k = w.r + "|" + name; if (seen[k]) return; seen[k] = 1;
+    out.push({r:w.r, name:name, emoji:typeof w.emoji === "string" ? w.emoji.slice(0, 8) : "", t:Number(w.t) || 0});
+  });
+  return out.sort(function(a, b){ return Array.from(b.r).length - Array.from(a.r).length || b.t - a.t; }).slice(0, 300);   /* 長い順。同じ長さなら新しい順 */
+}
+function wallPaint(list, note){
+  var box = $("wList"), cur = 0, grp = null; box.replaceChildren();
+  list.forEach(function(w){
+    var len = Array.from(w.r).length, k = knownOf(w.r).filter(function(x){ return x.name === w.name; })[0], row = el("div", "wr");
+    if (len !== cur){ cur = len; box.appendChild(el("h3", "wh", len + "文字")); grp = el("div", "wg"); box.appendChild(grp); }
+    row.append(el("span", "we", (k && k.emoji) || firstGrapheme(w.emoji) || "✨"), el("b", "wn", w.name), el("span", "wy", w.r));
+    grp.appendChild(row);
+  });
+  $("wCnt").textContent = list.length ? "いま " + list.length + "こ" : "";
+  $("wMsg").textContent = note || (list.length ? "" : "まだ1つもない。6文字以上の言葉を作ると、ここにのる");
+}
+function wallOpen(){
+  var old = [], my = ++wallSeq;
+  try { old = wallClean(JSON.parse(localStorage.getItem(WALL_KEY) || "[]")); } catch (e){}
+  show("sWall");
+  if (!UK_URL){ wallPaint([], "いまは見られない"); return; }
+  wallPaint(old, "読みこんでいる…");   /* 前に見たときのものを先に出しておく */
+  ask({op:"wall"}, 20000).then(function(j){
+    if (my !== wallSeq) return;
+    var list = wallClean(j.list);
+    try { localStorage.setItem(WALL_KEY, JSON.stringify(list)); } catch (e){}
+    wallPaint(list);
+  }, function(){ if (my === wallSeq) wallPaint(old, old.length ? "つながらなかった。前に見たときのものを出している" : "つながらなかった。電波をたしかめて、もう一度"); });
+}
 function ukWhy(err){
   var c = err && err.code;
   if (c === "none") return "図鑑にない言葉。AI判定がいまは使えない";
@@ -263,7 +303,7 @@ function countTo(node, from, to, ms, done, suf){
     if (p < 1) requestAnimationFrame(step); else if (done) done();
   })(t0);
 }
-function show(id){ ["sTitle", "sBuild", "sBattle", "sTest", "sRoom"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+function show(id){ ["sTitle", "sBuild", "sBattle", "sTest", "sRoom", "sWall"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
 
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
@@ -284,7 +324,7 @@ function dealHand(){
   S.hand = []; S.word = [];
   deal(10).forEach(function(b){ S.hand.push({id:++uid, b:b, v:0}); });
 }
-function nextRound(){ S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; dealHand(); S.dl = Date.now() + T_WORD; S.left = 0; setMsg(""); render(); snd("shuffle"); }
+function nextRound(){ featTell(S.fighters[S.round - 1]); S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; dealHand(); S.dl = Date.now() + T_WORD; S.left = 0; setMsg(""); render(); snd("shuffle"); }
 function accept(e, r){
   var f = mk(e, r); f.src = {r:r, name:e.name, emoji:e.emoji, g:e.g, hp:e.hp, atk:e.atk, note:e.note};
   took(f);
@@ -293,7 +333,8 @@ function took(f){
   S.solo = S.soloNext || null; S.soloNext = null; S.must = false;
   S.fighters.push(f);
   S.phase = "made"; S.left = 0; S.dl = S.round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;   /* できた札を見せる時間。3体目のあと、CPU戦は少し待って対戦へ（友だち対戦は、2人そろってから数える） */
-  setMsg(f.to ? "時間切れ！" : "", f.to ? "bad" : ""); render();
+  var sg = !f.to && !!UK_URL && Array.from(f.r).length >= SUGO_MIN;
+  setMsg(f.to ? "時間切れ！" : sg ? "✨ " + Array.from(f.r).length + "文字！ すご単語だ" : "", f.to ? "bad" : sg ? "hot" : ""); render();
   if (f.to) snd("reject"); else snd("card", f.star);
   if (S.net) nCard();
 }
@@ -552,6 +593,7 @@ function rollIn(c){
   anim(c._hpFill, [{width:"0%"}, {width:"100%"}], {duration:540, easing:"cubic-bezier(.2,.8,.2,1)"});
 }
 function startBattle(me, op, net){
+  me.forEach(featTell);
   stReset(!!net);
   B = {i:-1, lock:false, stage:"intro", me:me, op:op, res:[null, null, null], cm:null, co:null, net:net, step:0, want:0};
   paintMarks();
@@ -642,7 +684,7 @@ $("bHome").addEventListener("click", function(e){ e.stopPropagation(); if (N) nL
 function sndPaint(){ $("bSnd").textContent = sndLabel(); $("bSnd2").textContent = sndLabel(); }
 ["bSnd", "bSnd2"].forEach(function(id){ $(id).addEventListener("click", function(){ sndCycle(); sndPaint(); }); });
 sndPaint();
-["bStart", "bTest", "bTestBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep", "bFriend", "bJoin", "bLeave", "bShare", "bCopy", "bQuit"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
+["bStart", "bTest", "bTestBack", "bWall", "bWallBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep", "bFriend", "bJoin", "bLeave", "bShare", "bCopy", "bQuit"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
 $("bStart").addEventListener("click", newMatch);
 
 /* ---- 友だち対戦 ----
@@ -1072,6 +1114,9 @@ function netTime(){
   ask({op:"ping"}, 20000).then(function(j){ genSeen(j); n.textContent = "受付係の返事：" + ((performance.now() - t0) / 1000).toFixed(1) + "秒" + (j.ai ? "" : "（AIはお休み中）"); }, function(){ n.textContent = "受付係に届かない"; });
 }
 $("bTest").addEventListener("click", function(){ show("sTest"); netTime(); });
+$("bWall").hidden = !UK_URL;
+$("bWall").addEventListener("click", wallOpen);
+$("bWallBack").addEventListener("click", function(){ wallSeq++; show("sTitle"); });
 $("bTestBack").addEventListener("click", function(){ show("sTitle"); });
 $("bRunQ").addEventListener("click", function(){ runTest("quick", "速いAI"); });
 $("bRunD").addEventListener("click", function(){ runTest("default", "賢いAI"); });
