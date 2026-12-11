@@ -703,6 +703,20 @@ function showPair(){
 function showDmg(w, dmg){
   var d = el("div", "dmgf"); d.append(el("span", "", "❤️"), el("b", "", "−" + dmg)); w.append(d);
   anim(d, [{transform:"translateX(-50%) scale(.4)", opacity:0}, {transform:"translateX(-50%) scale(1.3)", opacity:1, offset:.6}, {transform:"translateX(-50%) scale(1)", opacity:1}], {duration:300});
+  return d;
+}
+/* 減る数字は、くらった間だけ見せて消す（v0.50。2026-12-12 まさちゃんの案）。
+   わけ：勝ち負けを決めるのは「のこりHP」。赤くて大きい「−500」が最後まで残っていると、そちらに目が行って、「大きく減ったほうが負け」と一瞬かんちがいする
+   （図鑑の札どうしで数えると、勝負のついた組の8回に1回は、勝った側のほうが大きいマイナスを受けている）。
+   出ている時間：攻撃の数字が光るのと同時に出て、HPゲージが減りきるところまで。勝ち負けの札が付く前に消える */
+function hideDmg(d){
+  if (!d) return;
+  var done = function(){ if (d.parentNode) d.parentNode.removeChild(d); };
+  if (REDUCE || !d.animate){ done(); return; }
+  try {
+    var a = d.animate([{transform:"translateX(-50%) scale(1)", opacity:1}, {transform:"translateX(-50%) scale(.8)", opacity:0}], {duration:300, easing:"ease-in", fill:"forwards"});
+    a.onfinish = done; setTimeout(done, 400);
+  } catch (e){ done(); }
 }
 /* 1体の勝負：相手の攻撃のぶんHPが減り、残ったHPの数字が大きいほうの勝ち。同じなら引き分け */
 function duelResult(m, o){ var ml = m.hp - o.atk, ol = o.hp - m.atk; return ml > ol ? 0 : ml < ol ? 1 : 2; }
@@ -720,7 +734,7 @@ function clash(){
   function lunge(dy){ return [{transform:"translateY(0)"}, {transform:"translateY(" + (-dy * .25) + "px)", offset:.18}, {transform:"translateY(" + dy + "px)", offset:.4},
     {transform:"translateY(" + (dy * .85) + "px)", offset:.5}, {transform:"translateY(0)"}]; }
   anim(cm, lunge(-44), {duration:560, easing:"ease-in-out"}); anim(co, lunge(44), {duration:560, easing:"ease-in-out"});
-  /* 1つずつ順番に見せる：ぶつかる → うけた数字 → ゲージがへる → 勝ち負け */
+  /* 1つずつ順番に見せる：ぶつかる → うけた数字 → ゲージがへる → （うけた数字が消える）→ 勝ち負け */
   setTimeout(function(){
     var fx = $("bFx"); fx.textContent = "💥";
     anim(fx, [{transform:"scale(.3)", opacity:0}, {transform:"scale(1.5)", opacity:1, offset:.3}, {transform:"scale(1.1)", opacity:0}], {duration:520});
@@ -728,8 +742,10 @@ function clash(){
   }, 210);
   /* 相手の攻撃の数字が光ってから、そのぶんの数字が出る。目で「あの数字のぶん」とつながるように */
   var FLASH = [{transform:"scale(1)"}, {transform:"scale(1.22)", background:"#ffd43b", offset:.35}, {transform:"scale(1)"}];
-  setTimeout(function(){ anim(cm._at, FLASH, {duration:520}); anim(co._at, FLASH, {duration:520}); showDmg(cm, o.atk); showDmg(co, m.atk); snd("dmg"); }, 700);
+  var dM = null, dO = null;
+  setTimeout(function(){ anim(cm._at, FLASH, {duration:520}); anim(co._at, FLASH, {duration:520}); dM = showDmg(cm, o.atk); dO = showDmg(co, m.atk); snd("dmg"); }, 700);
   setTimeout(function(){ drain(cm, m, ml); drain(co, o, ol); snd("count", 0.9, true); }, 1350);
+  setTimeout(function(){ hideDmg(dM); hideDmg(dO); }, 2150);   /* ゲージが減りきるころに消しはじめる（勝ち負けが出るのは 2550） */
   setTimeout(function(){
     if (B !== b) return;
     B.res[i] = r; paintMarks();
