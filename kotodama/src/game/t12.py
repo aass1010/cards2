@@ -75,7 +75,7 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.39" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.39", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.40" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.40", txt(A, ".ver")); snap(A, "タイトル")
     how = A.evaluate("() => ({steps: [...document.querySelectorAll('#tHow .fs p')].map(e => e.textContent), tiles: [...document.querySelectorAll('#tHow .ft .tile')].map(e => e.textContent).join(''), mini: document.querySelector('#tHow .mini').innerText.replace(/\\s+/g, ' '), pts: [...document.querySelectorAll('#tHow .pts li')].map(e => e.textContent), all: document.getElementById('sTitle').textContent})")
     ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and "時間" not in how["all"],
        "タイトルのあそび方：「く・ま」→ 熊の札（260／210）→ ぶつける、の3コマと、決まり3行。前の札（織田信長・時間）は出ていない", how)
@@ -322,7 +322,7 @@ with sync_playwright() as p:
         ok(all(x[0] == xs[0][0] for x in xs[:5]) and all(xs[i][:i] == xs[i - 1][:i] for i in range(1, 5)), "5文字までは、置いた文字の場所が動かない", xs[:5])
         ok(len(xs[7]) == 8 and J.evaluate(FIT), "8文字ならべても、置き場の中におさまる", xs[7]); snap(J, "8文字ならべた")
         for ch in "みー": J.locator("#hand .tile", has_text=ch).first.click(force=True)
-        ok(len(J.evaluate(WORDX)) == 10 and J.evaluate(FIT), "10文字ぜんぶならべても、置き場の中におさまる（v0.39で10文字までに）", J.evaluate(WORDX)); snap(J, "10文字ならべた")
+        ok(len(J.evaluate(WORDX)) == 10 and J.evaluate(FIT), "10文字ぜんぶならべても、置き場の中におさまる（v0.40で10文字までに）", J.evaluate(WORDX)); snap(J, "10文字ならべた")
         J.click("#bClear")
         for ch in "くま": J.locator("#hand .tile", has_text=ch).first.click(force=True)
         h0 = hand_of(J); J.click("#bRedraw"); J.wait_for_timeout(150)
@@ -353,7 +353,7 @@ with sync_playwright() as p:
         for ch in word: K.locator("#hand .tile", has_text=ch).first.click(force=True)
         for ch in pills: K.locator("#word .pill", has_text=ch).first.click()
         t0 = time.time(); K.click("#bSubmit"); until(K, "() => window.__t.S().phase !== 'judging' && window.__t.S().phase !== 'edit'", 3000); return time.time() - t0
-    dt = quick("にんきくまとりさるい", "にんき")   # 「あお」は v0.39 で 蒼 が足されて2つになったので、1つだけの言葉に替えた
+    dt = quick("にんきくまとりさるい", "にんき")   # 「あお」は v0.40 で 蒼 が足されて2つになったので、1つだけの言葉に替えた
     ok(S(K, "phase") == "made" and team(K)[0][0] == "人気" and dt < 0.6 and not asked, "大きな図鑑の言葉（にんき＝人気）：待たずに札になる。受付係には聞いていない（%.2f秒）" % dt, [S(K, "phase"), team(K), asked])
     K.click("#bSubmit"); K.wait_for_timeout(150); dt = quick("くまとりさるいぬかみ", "くま")
     ok(S(K, "phase") == "choose" and [x.inner_text() for x in K.locator("#opts .on").all()] == ["熊", "隈"] and dt < 0.6 and not asked, "手書きの言葉と同じ読み（くま＝熊・隈）：すぐ候補が出る。手書きの399語が先にならぶ", [[x.inner_text() for x in K.locator("#opts .on").all()], asked])

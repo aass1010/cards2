@@ -86,6 +86,10 @@ with sync_playwright() as p:
     ok(K.inner_text("#wCnt") == "いま 2こ" and K.inner_text("#wMsg") == "", "「いま 2こ」と出る", [K.inner_text("#wCnt"), K.inner_text("#wMsg")])
     emo = K.locator("#wList .wr .we").all_inner_texts()
     ok(len(emo) == 2 and all(e.strip() for e in emo), "図鑑の言葉は、図鑑の絵文字が出る：" + " ".join(emo), emo)
+    fam = K.evaluate("""() => [".wr .wnm", ".wr .wy", "#bWallBack"].map(q => { const c = getComputedStyle(document.querySelector(q)); return [c.fontFamily.split(",")[0].replace(/["']/g, "").trim(), c.whiteSpace]; })""")
+    ok(all(f[0] == "Zen Maru Gothic" for f in fam) and fam[0][1] == "normal", "一覧の言葉は、ふつうの文字の形（札の名前と同じ）で出る。題の太い飾り文字にならない", fam)
+    cls = K.evaluate("""() => { const mine = new Set(); document.querySelectorAll("#sWall *, #bWall, #bWall *").forEach(e => e.classList.forEach(c => mine.add(c))); const other = new Set(); document.querySelectorAll("body *").forEach(e => { if (!e.closest("#sWall") && !e.closest("#bWall")) e.classList.forEach(c => other.add(c)); }); return [...mine].filter(c => other.has(c) && !["th", "tp", "msg", "btn"].includes(c)); }""")
+    ok(not cls, "すご単語の部品の名前が、ほかの画面の部品の名前とぶつかっていない", cls)
     K.screenshot(path="shots/t17_wall.png")
     # つながらないとき：前に見たものを出す
     K.click("#bWallBack"); cx.set_offline(True); K.click("#bWall"); K.wait_for_timeout(1500)

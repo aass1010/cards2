@@ -208,7 +208,7 @@ function wallPaint(list, note){
   list.forEach(function(w){
     var len = Array.from(w.r).length, k = knownOf(w.r).filter(function(x){ return x.name === w.name; })[0], row = el("div", "wr");
     if (len !== cur){ cur = len; box.appendChild(el("h3", "wh", len + "文字")); grp = el("div", "wg"); box.appendChild(grp); }
-    row.append(el("span", "we", (k && k.emoji) || firstGrapheme(w.emoji) || "✨"), el("b", "wn", w.name), el("span", "wy", w.r));
+    row.append(el("span", "we", (k && k.emoji) || firstGrapheme(w.emoji) || "✨"), el("b", "wnm", w.name), el("span", "wy", w.r));
     grp.appendChild(row);
   });
   $("wCnt").textContent = list.length ? "いま " + list.length + "こ" : "";

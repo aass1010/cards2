@@ -150,7 +150,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.39 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.40 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -361,9 +361,10 @@ p,h1,ol{margin:0}
 .wall{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:grid;gap:6px;align-content:start}
 .wh{font-family:var(--f-disp);font-weight:400;font-size:18px;line-height:1.2;color:var(--pop);margin:8px 0 0;text-shadow:0 2px 0 var(--ink)}
 .wg{display:grid;gap:6px}
-.wr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:6px 12px}
+/* 一覧の1行。中の名前は .wnm（.wn は対戦画面で前から使っている名前なので、使わない） */
+.wr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:6px 12px;font-family:var(--f-body)}
 .wr .we{font-size:24px;line-height:1;grid-row:1/3}
-.wr .wn{font-size:17px;font-weight:900;line-height:1.25;overflow-wrap:anywhere;align-self:end}
+.wr .wnm{font-family:var(--f-body);font-size:17px;font-weight:900;line-height:1.25;white-space:normal;overflow-wrap:anywhere;align-self:end}
 .wr .wy{font-size:12px;line-height:1.3;color:#5a618c;align-self:start}
 .th{font:400 26px/1.2 var(--f-disp);margin:6px 0 0;text-shadow:0 3px 0 var(--ink)}
 .tp{font-size:14px;line-height:1.6;color:var(--soft)}
@@ -6010,7 +6011,7 @@ function wallPaint(list, note){
   list.forEach(function(w){
     var len = Array.from(w.r).length, k = knownOf(w.r).filter(function(x){ return x.name === w.name; })[0], row = el("div", "wr");
     if (len !== cur){ cur = len; box.appendChild(el("h3", "wh", len + "文字")); grp = el("div", "wg"); box.appendChild(grp); }
-    row.append(el("span", "we", (k && k.emoji) || firstGrapheme(w.emoji) || "✨"), el("b", "wn", w.name), el("span", "wy", w.r));
+    row.append(el("span", "we", (k && k.emoji) || firstGrapheme(w.emoji) || "✨"), el("b", "wnm", w.name), el("span", "wy", w.r));
     grp.appendChild(row);
   });
   $("wCnt").textContent = list.length ? "いま " + list.length + "こ" : "";
