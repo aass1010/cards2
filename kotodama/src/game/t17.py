@@ -1,4 +1,4 @@
-# すご単語：6文字以上の札が決まったら受付係に知らせる。ホームのボタンから一覧を見られる。数値は出さない（v0.38）
+# すご単語：6文字以上の札が決まったら受付係に知らせる。ホームのボタンから一覧を見られる。数値は出さない（v0.38。v0.39 で入口を右上のアイコンに変えた）
 # 先に: node ../sim/daiyaku.js 8787 ／ python3 build.py
 import json, re, urllib.request
 from playwright.sync_api import sync_playwright
@@ -18,19 +18,24 @@ with sync_playwright() as p:
     K.on("request", lambda r: posts.append(r.post_data) if r.method == "POST" and r.post_data and '"feat"' in r.post_data else None)
     K.goto("file:///home/claude/game/test/index.html"); K.wait_for_timeout(1500)
     # ホーム：ボタンが出ていて、ほかの部品に重ならない（2つの画面の大きさで）
-    def boxes():
-        return K.evaluate("""() => ["bStart","bFriend","bWall","aiStat","tHow"].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return {id, x:r.left, y:r.top, r:r.right, b:r.bottom}; }).concat([(() => { const r = document.querySelector(".ver").getBoundingClientRect(); return {id:"ver", x:r.left, y:r.top, r:r.right, b:r.bottom}; })(), (() => { const r = document.querySelector(".logo").getBoundingClientRect(); return {id:"logo", x:r.left, y:r.top, r:r.right, b:r.bottom}; })()])""")
-    def clash(bs, w, h):
-        bad = [a["id"] for a in bs if a["x"] < -0.5 or a["y"] < -0.5 or a["r"] > w + 0.5 or a["b"] > h + 0.5]
-        for i, a in enumerate(bs):
-            for c in bs[i + 1:]:
-                if a["x"] < c["r"] - 0.5 and c["x"] < a["r"] - 0.5 and a["y"] < c["b"] - 0.5 and c["y"] < a["b"] - 0.5: bad.append(a["id"] + "×" + c["id"])
+    def boxes():   # 文字は、文字そのものの広さで測る（タイトルの行は横いっぱいの箱なので）
+        return K.evaluate("""() => { const R = (id, el) => { const r = el.getBoundingClientRect(); return {id, x:r.left, y:r.top, r:r.right, b:r.bottom}; };
+          const T = (id, el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return {id, x:r.left, y:r.top, r:r.right, b:r.bottom}; };
+          const bs = ["bWall","bStart","bFriend","aiStat","tHow"].map(id => R(id, document.getElementById(id))); bs.push(R("ver", document.querySelector(".ver")));
+          document.querySelectorAll(".logo span").forEach((e, i) => bs.push(T("logo" + (i + 1), e))); bs.push(T("lead", document.querySelector(".lead"))); bs.push(T("eyebrow", document.querySelector(".eyebrow"))); return bs; }""")
+    def clash(bs, w, h):   # 「すご単」のアイコンが、ほかの部品や文字に重ならないか・画面からはみ出さないか
+        a = bs[0]; bad = [x["id"] for x in bs[:6] if x["x"] < -0.5 or x["y"] < -0.5 or x["r"] > w + 0.5 or x["b"] > h + 0.5]
+        for c in bs[1:]:
+            if a["x"] < c["r"] - 0.5 and c["x"] < a["r"] - 0.5 and a["y"] < c["b"] - 0.5 and c["y"] < a["b"] - 0.5: bad.append(a["id"] + "×" + c["id"])
         return bad
-    ok(K.is_visible("#bWall") and "すご単語" in K.inner_text("#bWall"), "ホームに「すご単語を見る」のボタンがある：" + K.inner_text("#bWall"))
-    c1 = clash(boxes(), 390, 740); K.screenshot(path="shots/t17_home_390.png")
-    K.set_viewport_size({"width": 375, "height": 548}); K.wait_for_timeout(200); c2 = clash(boxes(), 375, 548); K.screenshot(path="shots/t17_home_375.png")
+    ok(K.is_visible("#bWall") and "すご単" in K.inner_text("#bWall") and K.evaluate("() => { const r = document.getElementById('bWall').getBoundingClientRect(); return r.width >= 60 && r.height >= 60 && r.left > innerWidth / 2 && r.top < innerHeight / 4; }"), "ホームの右上に「すご単」の押せるアイコンがある（60px以上）：" + K.inner_text("#bWall").replace("\n", " "))
+    ok(K.locator(".tl-btns .btn").count() == 2, "対戦のボタンの段には、対戦の2つだけ")
+    cs = {}
+    for (w, h) in ((390, 740), (375, 548), (320, 568), (360, 640), (393, 852), (430, 932)):
+        K.set_viewport_size({"width": w, "height": h}); K.wait_for_timeout(150); c = clash(boxes(), w, h)
+        if c: cs["%dx%d" % (w, h)] = c
     K.set_viewport_size({"width": 390, "height": 740}); K.wait_for_timeout(200)
-    ok(not c1 and not c2, "ホームの部品は重ならず、はみ出さない（390×740 と 375×548）", [c1, c2])
+    ok(not cs, "アイコンは、タイトルの文字にもほかの部品にも重ならず、はみ出さない（6つの画面の大きさ）", cs)
     # はじめは一覧が空
     K.click("#bWall"); K.wait_for_timeout(900)
     ok(K.is_visible("#sWall") and "まだ1つもない" in K.inner_text("#wMsg") and K.locator("#wList .wr").count() == 0, "まだだれも作っていないときは「まだ1つもない」と出る", K.inner_text("#wMsg"))

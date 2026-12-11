@@ -35,7 +35,6 @@ p,h1,ol{margin:0}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .btn.go{background:var(--pop)}
 .btn.big{min-height:60px;font-size:21px;width:100%}
-.btn.sub{min-height:44px;font-size:16px;width:100%;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.55);box-shadow:none}
 .btn:focus-visible,.link:focus-visible,.pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .btn.off{background:#8f97bd;color:#2a3163}
 .link{background:none;border:0;color:var(--soft);font:700 13px/1 var(--f-body);min-height:32px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:center}
@@ -119,21 +118,27 @@ p,h1,ol{margin:0}
 .pts li{font-size:14px;line-height:1.45;padding-left:16px;position:relative}
 .pts li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--pop)}
 .hh{font-size:14px;font-weight:900;margin-bottom:8px}
+/* すご単語への入口：対戦のボタンとは役目がちがうので、タイトルの右上に、文字札のような「押せるアイコン」で置く（v0.39。まさちゃんの案） */
+.tl-top{position:relative}
+.sgbtn{position:absolute;top:0;right:0;width:66px;height:66px;display:grid;place-items:center;align-content:center;gap:4px;padding:0;background:var(--paper);color:var(--ink);
+  border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);font-family:var(--f-body);cursor:pointer;touch-action:manipulation;transform:rotate(4deg)}
+.sgbtn:active{transform:rotate(4deg) translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.sgbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sgbtn .sge{font-size:24px;line-height:1}
+.sgbtn .sgt{font-size:13px;font-weight:900;line-height:1;white-space:nowrap}
 .tl-btm{display:grid;gap:8px;justify-items:center}
 .tl-btns{display:grid;gap:8px;width:100%}
 /* 背の低い画面では、2つのボタンを横にならべる（1段ぶんの高さにおさめる） */
-/* 「すご単語を見る」の段が入るように（v0.38）：高さ780pxまでは対戦のボタンを横に2つ並べる。700pxまでは説明の絵をつめる。600pxまではタイトルを1行にする */
-@media (max-height:780px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}.tl-btns .btn.sub{grid-column:1/-1;min-height:38px;font-size:15px}}
+@media (max-height:700px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}}
 @media (max-height:570px){.tl-btns .btn.big{min-height:48px}}
 .ai,.ver{font-size:12px;color:var(--soft);text-align:center}
 .ver .link{font-size:12px;min-height:28px;padding:0}
-@media (max-height:640px){.logo{font-size:40px}}
-@media (max-height:600px){.logo{font-size:38px}.logo span{display:inline}}
-@media (max-height:700px){#sTitle{padding-top:12px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}.tl-btns .btn.sub{min-height:34px;font-size:14px}
+@media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}
   .howto{gap:8px}.fv{height:102px}.fa{margin-top:41px}.ft{--t:34px}.ft .tile{font-size:19px}.fv .mini .e{font-size:21px;margin:2px 0 0}.fs{gap:5px}.pts{gap:3px}.pts li{font-size:13px}.hh{margin-bottom:5px}}
 </style>
 <section class="scr on" id="sTitle">
-  <div>
+  <div class="tl-top">
+    <button class="sgbtn" id="bWall" type="button" aria-label="すご単語を見る"><span class="sge" aria-hidden="true">✨</span><span class="sgt">すご単</span></button>
     <p class="eyebrow">ひらがな ことば対戦</p>
     <h1 class="logo"><span>ことだま</span><span>バトル</span></h1>
     <p class="lead">ひらがなで作った言葉が、札になって戦う。</p>
@@ -143,10 +148,9 @@ p,h1,ol{margin:0}
     <div class="tl-btns">
       <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
-      <button class="btn sub" id="bWall" type="button">✨ すご単語を見る</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.38 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.39 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
