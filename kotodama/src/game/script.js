@@ -36,7 +36,7 @@ function starOf(t){ return t < 180 ? 1 : t < 400 ? 2 : t < 650 ? 3 : t < 900 ? 4
 function mk(e, r){
   var len = Array.from(r).length, b = len >= 10 ? 10 : Math.max(0, len - 2), m = 1 + b / 10;   /* 2文字 なし、3文字 +10%、4文字 +20% … 9文字 +70%、10文字だけ +100% */
   var hp = r5(e.hp * m), atk = r5(e.atk * m);
-  return {r:r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
+  return {r:r, zr:e.r || r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
 }
 
 function deal(n, pre){
@@ -124,7 +124,33 @@ ZUKAN2_SRC.split("\n").forEach(function(line){
   if (!BIG.has(e.r)) BIG.set(e.r, []);
   BIG.get(e.r).push(e);
 });
-function knownOf(r){ return (EMB.get(r) || []).concat(BIG.get(r) || []); }
+/* のばす音の決まり（v0.48。2026-12-11 まさちゃんの決まり）：前の文字と母音が同じ「あ・い・う・え・お」は、のばす音「ー」としても読める。
+     こおすたあ → こーすたー（コースター）　おおしゃん → おーしゃん（オーシャン）　けえき → けーき（ケーキ）
+   ・「おう」「えい」は、のばす音にしない（こうすたー ✗、おうしゃん ✗）。母音が同じときだけ
+   ・もとの読みも生きる（おおかみ は狼のまま）。図鑑を引くときに、読みかえた形も合わせて引くだけ
+   ・文字数ボーナスは、打った文字数（こおすたあ＝5文字）。読みかえても文字数は変わらない
+   ・わけ：「ー」の札は1組に1枚までなので、「ー」が2つある言葉（コーヒー、コースター）は、この決まりがないと作れない
+   ・図鑑には、のばす音は「ー」で書く（こーすたー）。check_zukan2.py が「札で作れるか」を同じ考え方で見る */
+var BOIN = {};
+[["あ","あかさたなはまやらわがざだばぱぁゃ"],["い","いきしちにひみりぎじぢびぴぃ"],["う","うくすつぬふむゆるぐずづぶぷぅゅ"],["え","えけせてねへめれげぜでべぺぇ"],["お","おこそとのほもよろをごぞどぼぽぉょ"]]
+  .forEach(function(p){ Array.from(p[1]).forEach(function(c){ BOIN[c] = p[0]; }); });   /* ん・っ・ー には母音がない（そのあとの文字は、のばす音にならない） */
+function nobashi(r){   /* 読み r を、のばす音として読みかえた形の一覧（r そのものは入れない） */
+  var a = Array.from(r), idx = [], out = [];
+  for (var i = 1; i < a.length; i++) if (BOIN[a[i - 1]] === a[i]) idx.push(i);
+  for (var m = 1; m < (1 << idx.length); m++){
+    var b = a.slice(); idx.forEach(function(p, k){ if (m >> k & 1) b[p] = "ー"; });
+    var v = b.join(""); if (v.indexOf("ーー") < 0) out.push(v);
+  }
+  return out;
+}
+function knownOf(r){   /* その読みで図鑑にある言葉。打ったままの読みが先、のばす音に読みかえた形があと */
+  var out = (EMB.get(r) || []).concat(BIG.get(r) || []);
+  nobashi(r).forEach(function(v){
+    (EMB.get(v) || []).concat(BIG.get(v) || []).forEach(function(e){ if (!out.some(function(x){ return x.name === e.name; })) out.push(e); });
+  });
+  return out;
+}
+function doneOf(r){ return !!DONE[r] || nobashi(r).some(function(v){ return !!DONE[v]; }); }   /* 図鑑にある読み（読みかえた形もふくむ）は、AIに聞きに行かない */
 function cpuPool(){
   var pool = EMB_LIST.slice(), reg = loadReg();
   Object.keys(reg).forEach(function(r){
@@ -198,7 +224,7 @@ var SUGO_MIN = 6, WALL_KEY = "kotodama.wall.v1", wallSeq = 0;
 function featTell(f){   /* 札が決まって次へ進むときに、受付係に知らせる。失敗しても遊びは止めない。時間切れの札と、CPUの札は知らせない */
   if (!f || f.to || !UK_URL || !S || Array.from(f.r).length < SUGO_MIN) return;
   S.told = S.told || {}; if (S.told[f.key]) return; S.told[f.key] = 1;
-  ask({op:"feat", r:f.r, name:f.name}, 20000).catch(function(){});
+  ask({op:"feat", r:f.zr || f.r, name:f.name}, 20000).catch(function(){});   /* 図鑑の言葉は、図鑑の読み（のばす音は「ー」）で知らせる */
 }
 function wallClean(list){
   var seen = {}, out = [];
@@ -262,7 +288,7 @@ function deepSearch(r){
 function candidates(r){
   var known = knownOf(r), x = regOf(loadReg(), r);
   function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why, ai:!!ai}; }
-  if (DONE[r]) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
+  if (doneOf(r)) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
   if (x){
     /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
     if (!aiOff && !FRESH[r] && Date.now() - x.t > STALE){ FRESH[r] = 1; ask({op:"look", r:r}, 45000).then(function(j){ keep(r, j, known); }, function(){}); }
@@ -340,7 +366,8 @@ function took(f){
   S.fighters.push(f);
   S.phase = "made"; S.left = 0; S.dl = S.round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;   /* できた札を見せる時間。3体目のあと、CPU戦は少し待って対戦へ（友だち対戦は、2人そろってから数える） */
   var sg = !f.to && !!UK_URL && Array.from(f.r).length >= SUGO_MIN;
-  setMsg(f.to ? "時間切れ！" : sg ? "✨ " + Array.from(f.r).length + "文字！ すご単語だ" : "", f.to ? "bad" : sg ? "hot" : ""); render();
+  var nb = !f.to && f.zr && f.zr !== f.r;   /* のばす音に読みかえて見つけた札（こおすたあ → こーすたー）。何が起きたかを、ひとことで見せる */
+  setMsg(f.to ? "時間切れ！" : sg ? "✨ " + Array.from(f.r).length + "文字！ すご単語だ" : nb ? "のばす音で読んだ：" + f.zr : "", f.to ? "bad" : sg ? "hot" : ""); render();
   if (f.to) snd("reject"); else snd("card", f.star);
   if (S.net) nCard();
 }
@@ -1203,5 +1230,5 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, tidy:tidy, toHira:toHira};
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, tidy:tidy, toHira:toHira};
 })();

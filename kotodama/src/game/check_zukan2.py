@@ -5,19 +5,32 @@ BASE = "あいうえおかきくけこさしすせそたちつてとなにぬね
 MAP = {}
 for a, b in zip("がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "かきくけこさしすせそたちつてとはひふへほはひふへほ"): MAP[a] = b
 for a, b in zip("ぁぃぅぇぉゃゅょっ", "あいうえおやゆよつ"): MAP[a] = b
+# のばす音の決まり（v0.48）：前の文字と母音が同じ「あいうえお」の札は、「ー」の代わりになる（こおすたあ＝こーすたー）。
+# 「ー」の札は1組に1枚までなので、図鑑の読みに「ー」が2つ以上あるときは、残りを母音の札で作れるかを見る（同じ札は2枚まで）
+BOIN = {}
+for _v, _ks in (("あ", "あかさたなはまやらわがざだばぱぁゃ"), ("い", "いきしちにひみりぎじぢびぴぃ"), ("う", "うくすつぬふむゆるぐずづぶぷぅゅ"), ("え", "えけせてねへめれげぜでべぺぇ"), ("お", "おこそとのほもよろをごぞどぼぽぉょ")):
+    for _k in _ks: BOIN[_k] = _v
 def yomi_bad(r):
     if not (2 <= len(r) <= 10): return "長さ"
-    cnt = collections.Counter()
-    for ch in r:
-        if ch == "ー": cnt["ー"] += 1; continue
+    if r[0] in "ーんっ": return "はじまり"
+    if "ーー" in r: return "ーが続いている"
+    base = collections.Counter(); bars = []   # bars：それぞれの「ー」の代わりになる母音（前が「ん」「っ」なら、代わりはない）
+    for k, ch in enumerate(r):
+        if ch == "ー": bars.append(BOIN.get(r[k - 1])); continue
         b = MAP.get(ch, ch)
         if b not in BASE: return "文字 " + ch
-        cnt[b] += 1
-    if r[0] in "ーんっ": return "はじまり"
-    if cnt["ー"] > 1: return "ーが2個"
-    for k, v in cnt.items():
-        if k != "ー" and v > 2: return "同じ文字が3個 " + k
-    return ""
+        base[b] += 1
+    for k, v in base.items():
+        if v > 2: return "同じ文字が3個 " + k
+    for tile in range(-1, len(bars)):   # tile：「ー」の札を使う場所（-1 は、使わない）
+        cnt = collections.Counter(base); ok = True
+        for k, v in enumerate(bars):
+            if k == tile: continue
+            if v is None: ok = False; break
+            cnt[v] += 1
+            if cnt[v] > 2: ok = False; break
+        if ok: return ""
+    return "ーが%d個あって、札で作れない（ーの札は1枚。残りは同じ母音の札で代わりにするが、足りない）" % len(bars)
 hand = collections.defaultdict(list)
 same = {}   # 同じ表記なら、どの読みでも同じ札（絵・ジャンル・数字・ひとことまで同じ）。2026-12-11 まさちゃんの決まり：「結果の漢字が一緒なら全く同じものなので同じ点数。ちがうのは打った文字数の％だけ」。意味がちがう言葉は、表記を書き分ける（例：空（から）、平和（麻雀））
 handbad = 0
