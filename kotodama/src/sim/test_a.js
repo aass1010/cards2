@@ -260,6 +260,72 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   ok(!st.served.some(t => t.indexOf("CRASH") === 0), "受付係は1度も落ちていない", st.served.filter(t => t.indexOf("CRASH") === 0).slice(0, 2));
   const logs = sheet(st, "記録"); ok(logs.length > 3 && logs.slice(1).every(x => typeof x[6] === "number"), "AIを呼ぶたびに「記録」に1行（読み・AI・トークン・ドル）が残る：" + (logs.length - 1) + "行");
 
+  {   // 第4版の検査（名前がぶつからないように、ひとまとめにしてある）
+  console.log("18. 第4版：のばす音（前の文字と母音が同じ「あいうえお」は「ー」としても読める）");
+  await fresh();
+  const n1 = await look("こおひい"); st = await state();
+  ok(n1.ok === 1 && JSON.stringify(names(n1)) === JSON.stringify(["コーヒー"]) && n1.list[0].y === "こーひー", "こおひい → コーヒー（AIの答えた読み「こーひー」は、打った読みを読みかえた形なので通す。読みちがいの「子追い」は出ない）", n1);
+  ok(rowsOf(st, "こーひー").length === 1 && rowsOf(st, "こおひい").length === 0 && sheet(st, "調べた読み").some(x => x[0] === "こおひい" && x[1] === "quick" && x[3] === 4), "図鑑には「こーひー」の読みで登録し、「調べた読み」には打った読みと版（4）を残す", [rowsOf(st, "こーひー"), sheet(st, "調べた読み")]);
+  ok(aiFor(st, "こおひい").length === 1 && aiFor(st, "こおひい")[0].nobasu === true, "AIへの頼み方に、のばす音の特例の段が入っている", aiFor(st, "こおひい"));
+  const aiN = st.ai.length, n2 = await look("こおひい", "devaaaaa2"); st = await state();
+  ok(JSON.stringify(names(n2)) === JSON.stringify(["コーヒー"]) && n2.list[0].y === "こーひー" && st.ai.length === aiN, "2人めが「こおひい」と出しても同じ札。AIは呼ばない", n2);
+  const n3 = await look("こーひい"); st = await state();
+  ok(JSON.stringify(names(n3)) === JSON.stringify(["コーヒー"]) && rowsOf(st, "こーひー").length === 1, "べつの打ち方（こーひい）でも、同じコーヒーが出る（二重に登録しない）", n3);
+  const n4 = await look("こうひい"); st = await state();
+  ok(n4.ok === 1 && n4.list.length === 0 && rowsOf(st, "こーひー").length === 1, "こうひい ✗（「う」は「こ」と母音がちがう。AIがコーヒーと答えても通さない）", n4);
+  const n5 = await deep("こおひい"); st = await state();
+  ok(n5.ok === 1 && JSON.stringify(names(n5)) === JSON.stringify(["コーヒー", "珈琲"]) && rowsOf(st, "こーひー").length === 2, "くわしく調べても同じ決まり：珈琲 が「こーひー」の読みで足される", n5);
+  const n6 = await look("おおたま"); st = await state();
+  ok(JSON.stringify(names(n6)) === JSON.stringify(["大玉", "オータマ"]) && n6.list[0].y === undefined && n6.list[1].y === "おーたま" && rowsOf(st, "おおたま").length === 1 && rowsOf(st, "おーたま").length === 1, "もとの読みも生きる：おおたま は 大玉（そのまま）と オータマ（のばす音）の両方", n6);
+  ok((await post({ op: "look", r: "こーひー", c: "devaaaaa1" })).why === "bad", "「ー」が2つの読みは、手札で打てないので、判定の頼みとしては受けない");
+  // 第3版までに「なし」と覚えた読み：読みかえができる読みだけ、もう一度AIに聞く
+  await fresh(); await look("はしる");
+  await ctl("append", { sheet: "調べた読み", row: ["おおくしょん", "quick", "前の版"] }); await ctl("append", { sheet: "調べた読み", row: ["ぬぬ", "quick", "前の版"] });
+  const aiM = (await state()).ai.length, m1 = await look("おおくしょん"), m2 = await look("ぬぬ"); st = await state();
+  ok(JSON.stringify(names(m1)) === JSON.stringify(["オークション"]) && m1.list[0].y === "おーくしょん" && aiFor(st, "おおくしょん").length === 1, "前の版で「なし」と覚えた「おおくしょん」は、もう一度だけAIに聞いて、オークション が出る", m1);
+  ok(m2.ok === 1 && m2.list.length === 0 && aiFor(st, "ぬぬ").length === 0 && st.ai.length === aiM + 1, "読みかえのできない読み（ぬぬ）は、前の版の「なし」をそのまま使う（AIを呼ばない）", m2);
+  const m3 = await look("おおくしょん", "devaaaaa3"); st = await state();
+  ok(names(m3).length === 1 && aiFor(st, "おおくしょん").length === 1 && String(sheet(st, "調べた読み")[0][3]) === "版", "聞き直すのは1回だけ。「調べた読み」に4つめの見出し（版）が付く", sheet(st, "調べた読み")[0]);
+
+  console.log("19. 第4版：同じ表記なら、同じ札（AIが登録する言葉にも）");
+  await fresh();
+  const s1 = await look("おなじふだ"), s2 = await look("どうさつ"); st = await state();
+  const c1 = s1.list[0], c2 = s2.list[0], rw = rowsOf(st, "どうさつ")[0];
+  ok(c1 && c1.name === "同札" && c1.hp === 300 && c1.atk === 100, "先に登録された「同札」は 300/100", s1);
+  ok(c2 && c2.name === "同札" && c2.hp === 300 && c2.atk === 100 && c2.emoji === c1.emoji && c2.note === c1.note && c2.g === c1.g, "べつの読みで同じ表記が出たら、AIの数字（50/400）ではなく、先の札（300/100・絵・ひとこと・ジャンル）を写す", s2);
+  ok(rw && rw[4] === 300 && rw[5] === 100 && rw[6] === "先に登録" && /（写し）$/.test(String(rw[9])), "シートにも、写した札が書かれる（調べたAIのらんに「写し」の印）", rw);
+  await ctl("append", { sheet: "図鑑", row: ["べつよみ", "同札", "🃏", "ものごと", 50, 400, "あとから", "", "", "手"] });
+  const s3 = await look("べつよみ");
+  ok(s3.list.length === 1 && s3.list[0].name === "同札" && s3.list[0].hp === 300 && s3.list[0].atk === 100 && s3.list[0].note === "先に登録", "前からシートにあった「同じ表記でちがう数字」の行も、読むときに、先に登録された札にそろえる", s3);
+
+  console.log("20. 第4版：図鑑の表記の一覧を GitHub から読む（図鑑に言葉を足しても、貼り直さなくてよい）");
+  await fresh();
+  const f0 = await post({ op: "feat", r: "あいすくりーむ", name: "アイスクリーム", c: "devsugoc01" });
+  await look("あさ"); await look("あき"); st = await state();
+  ok(f0.ok === 0 && st.baseHits === 1 && (await get("")).includes("図鑑の表記の一覧：内蔵のもの"), "一覧が読めないときは、内蔵の一覧で動く（この検査の受付係は、手書きの図鑑しか内蔵していない）。読めなかったら2分は読みに行かない", [f0, st.baseHits]);
+  await fresh(); await ctl("set", { base: "ok" });
+  const f1 = await post({ op: "feat", r: "あいすくりーむ", name: "アイスクリーム", c: "devsugoc01" }), f1b = await post({ op: "feat", r: "あいすくりいむ", name: "アイスクリーム", c: "devsugoc01" }), w1 = await post({ op: "wall" });
+  ok(f1.ok === 1 && f1.first === 1 && f1b.ok === 1 && f1b.n === 2 && w1.list.length === 1 && w1.list[0].r === "あいすくりーむ", "一覧が読めれば、内蔵にない言葉（アイスクリーム）も分かる。打った読み（あいすくりいむ）で知らせてきても、図鑑の読みで同じ行に数える", [f1, f1b, w1]);
+  const d4 = await deep("かくか"); st = await state();
+  ok(d4.ok === 1 && String(st.ai[st.ai.length - 1].known || "").includes("郭嘉") && (await get("")).includes("図鑑の表記の一覧：GitHubのもの"), "くわしく調べるとき、GitHubの一覧にある表記（郭嘉）を「もうある」とAIに伝える");
+  const k1 = await look("こおひい"); st = await state();
+  ok(k1.ok === 1 && k1.list.length === 0 && rowsOf(st, "こーひー").length === 0 && String(aiFor(st, "こおひい")[0].known || "").includes("コーヒー"), "図鑑にもうある言葉（こーひー＝コーヒー）は、母音で打った読みで聞かれても、二重に登録しない", [k1, aiFor(st, "こおひい")]);
+  const hitsA = st.baseHits; await look("かみ"); await look("かめ"); await look("かさ"); st = await state();
+  ok(st.baseHits - hitsA <= 1, "同じ一覧（「か」で始まる読み）は、1度読めば10分おぼえている", [hitsA, st.baseHits]);
+  await fresh(); await ctl("set", { base: "broken" });
+  const b1 = await look("かみ"); st = await state();
+  ok(b1.ok === 1 && JSON.stringify(names(b1)) === JSON.stringify(["上"]) && aiFor(st, "かみ")[0].known === "神、紙、髪", "一覧がこわれていても、内蔵の一覧で今までどおり動く（かみ → 上。神・紙・髪は手書きの図鑑にあるので、AIに「もうある」と伝える）", [b1, aiFor(st, "かみ")]);
+
+  console.log("21. 第4版：すご単語も、のばす音の決まりで受ける");
+  await fresh();
+  const e1 = await look("えれべえたあ"), e2 = await post({ op: "feat", r: "えれべえたあ", name: "エレベーター", c: "devsugod01" }), e3 = await post({ op: "feat", r: "えれべーたー", name: "エレベーター", c: "devsugod02" });
+  const e4 = await post({ op: "feat", r: "えれべーたー", name: "でたらめ", c: "devsugod02" }), e5 = await post({ op: "wall" });
+  ok(names(e1)[0] === "エレベーター" && e1.list[0].y === "えれべーたー" && e2.ok === 1 && e2.first === 1 && e3.ok === 1 && e3.n === 2 && e4.ok === 0, "AIが登録した長い言葉（エレベーター）：打った読みでも図鑑の読みでも、同じ行に数える。でたらめは受けない", [e1, e2, e3, e4]);
+  ok(e5.ok === 1 && e5.list.length === 1 && e5.list[0].r === "えれべーたー" && e5.list[0].name === "エレベーター", "一覧には、図鑑の読み（えれべーたー。「ー」が2つ）でのる", e5);
+  const h4 = await get(""), p4 = await post({ op: "ping" });
+  ok(h4.includes("（版 4）") && p4.v === 4, "版は 4");
+  }
+
   if (process.argv.includes("--real")) {
     console.log("17. 本物のAIの入り口（api.anthropic.com）に、にせの鍵で1回だけ届かせる");
     await fresh(); await ctl("prop", { ANTHROPIC_API_KEY: "sk-ant-api03-this-is-not-a-real-key" }); await ctl("set", { real: true });

@@ -52,8 +52,20 @@ g_hand = g.replace("__BASE__", json.dumps(base_hand, ensure_ascii=False, separat
 g = g.replace("__BASE__", json.dumps(base, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))
 assert "sk-ant-" not in g.replace("sk-ant- で始まる", "").replace("/^sk-ant-/", ""), "鍵らしい文字が受付係のプログラムに入っている"
 open("../uketsuke/uketsuke.gs", "w", encoding="utf-8").write(g)
+# 図鑑の表記の一覧（読み → 表記）を、読みのはじめの文字ごとに分けて dist/base/ に置く（公開する）。受付係（第4版から）は、ここを読む。
+# こうしておけば、図鑑に言葉を足しても、受付係を貼り直さなくてよい。ファイル名は、はじめの文字の番号（あ＝3042.json）
+import shutil
+shutil.rmtree("dist/base", ignore_errors=True); os.makedirs("dist/base")
+shard = {}
+for ch in "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっ": shard["%x" % ord(ch)] = {}   # 言葉が1つもない文字にも、空の一覧を置く（受付係が「読めなかった」とまちがえて、何度も読みに来ないように）
+for k, v in base.items(): shard.setdefault("%x" % ord(k[0]), {})[k] = v
+big = 0
+for code, o in shard.items():
+    t = json.dumps(o, ensure_ascii=False, separators=(",", ":")); big = max(big, len(t))
+    open("dist/base/%s.json" % code, "w", encoding="utf-8").write(t)
+assert big < 30000, ("受付係が覚えておける大きさ（1つ3万字まで）をこえた。分け方を細かくすること", big)
 # 検査用（貼らない）：手書きの図鑑の表記だけを知っている受付係。前からの検査は、こちらで回す。ちがいは BASE の1行だけ
 d = [i for i, (x, y) in enumerate(zip(g.split("\n"), g_hand.split("\n"))) if x != y]
 assert len(g.split("\n")) == len(g_hand.split("\n")) and len(d) == 1 and g.split("\n")[d[0]].startswith("const BASE = "), d
 open("../sim/uketsuke.test.gs", "w", encoding="utf-8").write(g_hand)
-print("uketsuke.gs", len(g.encode("utf-8")), "bytes |", len(base), "読み", len(tests), "テスト語")
+print("uketsuke.gs", len(g.encode("utf-8")), "bytes |", len(base), "読み", len(tests), "テスト語 | 一覧", len(shard), "こ（いちばん大きいもの", big, "字）")

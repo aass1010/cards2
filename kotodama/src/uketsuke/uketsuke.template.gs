@@ -20,13 +20,21 @@
 //
 // AIへの頼み方：kotodama/prompt.json（GitHub）が大もと。数値の目安と見本もそこ。このファイルを貼り直さなくても、そこを直せば2分ほどで変わる。
 //
+// 第4版（2026-12-11）で入れた、まさちゃんの決まり：
+//   ・同じ表記なら、同じ札。ある表記が、ほかの読みでもう「図鑑」シートにあれば、その札（絵・ジャンル・数字・ひとこと）を写す。読むときも、先に登録された行にそろえる。
+//   ・のばす音。前の文字と母音が同じ「あいうえお」は「ー」としても読める（こおひい＝こーひー）。「おう」「えい」は、のばさない。
+//       AIの答えた読みが、打った読みを読みかえた形なら通す。登録は、AIの答えた読み（「ー」の形）でする。引くときは、読みかえた形も合わせて引く。
+//   ・手書きの図鑑と大きな図鑑の表記の一覧は、GitHub（kotodama/base/）から読む。図鑑に言葉を足しても、このファイルを貼り直さなくてよい。読めないときは、内蔵の一覧で動く。
+//
 // このファイルは game/build.py が uketsuke.template.gs から作る（手書きの図鑑の表記と、判定テストの読みを入れる）。直すときは、もとのほうを直す。
 
-const VER = 3;
+const VER = 4;
 const API_URL = 'https://api.anthropic.com/v1/messages', API_VER = '2026-10-21';
 // AIへの頼み方（文章・使うAI・考える深さ）は、GitHubのファイルから読む。まさちゃんの手を借りずに直せるように。読めないときは、下の内蔵のもので動く
 const CONF_URL = 'https://aass1010.github.io/cards2/kotodama/prompt.json';
 const CONF_DEFAULT = __CONF_DEFAULT__;
+// 図鑑の表記の一覧（読み → 表記）。読みのはじめの文字ごとに分けて置いてある（base/3042.json ＝「あ」で始まる読み）。10分ごとに読み直す
+const BASE_URL = 'https://aass1010.github.io/cards2/kotodama/base/';
 // 値段（100万トークンあたりのドル：入力, 出力）。上限の計算と記録に使う。2026-12-10 に公式の料金表で確認
 const PRICE = { haiku: [0.10, 0.50], sonnet: [2, 10], opus: [4, 20] }, PRICE_ELSE = [10, 50];
 const DAY_USD = 1.5, MONTH_USD = 40;          // これをこえたら、その日・その月はAIを呼ばない（登録ずみの言葉は出せる）
@@ -38,14 +46,15 @@ const RESET_MAX = 500;                        // 試運転の言葉をまっさ�
 
 const SH_ZUKAN = '図鑑', SH_YOMI = '調べた読み', SH_LOG = '記録', BK = '図鑑の写し ';
 const ZHEAD = ['よみ', '表記', '絵文字', 'ジャンル', 'HP', '攻撃', 'ひとこと', '説明', '登録日時', '調べたAI'];
-const YHEAD = ['よみ', '調べ方', '日時'];
+const YHEAD = ['よみ', '調べ方', '日時', '版'];   // 版＝調べたときの受付係の版（第4版から書く。空の行は、第3版までに調べたもの）
 // すご単語（第3版から）：みんなが出した長い言葉（6文字以上）の覚え。数値は入れない。だれが出したかも残さない
 const SH_SUGO = 'すご単語', SHEAD = ['よみ', '表記', '絵文字', '文字数', '回数', 'さいしょ', 'さいご'], SUGO_MIN = 6, SUGO_MAX = 3000, SUGO_PER_DAY = 40;
 const LHEAD = ['日時', 'よみ', '種類', 'AI', '入力トークン', '出力トークン', 'ドル', '結果'];
 const GNAME = { a: 'どうぶつ', f: 'たべもの', n: 'しぜん', o: 'もの', p: 'ひと', h: 'れきし', c: 'キャラ', m: 'でんせつ', k: 'ものごと', x: 'そのた' };
 const GKEY = {}; Object.keys(GNAME).forEach(function (k) { GKEY[GNAME[k]] = k; });
 
-// 手で書いた図鑑の言葉（読み → 表記）。ここにある表記は、AIに「もうある」と伝えて、重ねて登録しない
+// 手で書いた図鑑と大きな図鑑の言葉（読み → 表記）。ここにある表記は、AIに「もうある」と伝えて、重ねて登録しない。
+// これは貼ったときの一覧（内蔵）。ふだんは GitHub の新しい一覧を使い、読めないときだけ、これを使う（base_）
 const BASE = __BASE__;
 // 判定テストの読み
 const TEST_YOMI = __TEST_YOMI__;
@@ -55,18 +64,47 @@ const KANA = 'あいうえおかきくけこさしすせそたちつてとなに
 const VARI = { 'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ', 'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ',
   'だ': 'た', 'ぢ': 'ち', 'づ': 'つ', 'っ': 'つ', 'で': 'て', 'ど': 'と', 'ば': 'は', 'ぱ': 'は', 'び': 'ひ', 'ぴ': 'ひ', 'ぶ': 'ふ', 'ぷ': 'ふ',
   'べ': 'へ', 'ぺ': 'へ', 'ぼ': 'ほ', 'ぽ': 'ほ', 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ' };
-// 2〜10文字（2026-12-11に8から10へ）。同じ文字札は2枚まで、「ー」は1枚まで（配り方の決まりと同じ）
-function okYomi_(r) {
-  if (typeof r !== 'string') return false;
-  const a = Array.from(r), n = {};
-  if (a.length < 2 || a.length > 10) return false;
-  for (let i = 0; i < a.length; i++) {
-    const c = a[i], b = c === 'ー' ? c : (VARI[c] || c);
-    if (b !== 'ー' && KANA.indexOf(b) < 0) return false;
-    n[b] = (n[b] || 0) + 1;
-    if (n[b] > (b === 'ー' ? 1 : 2)) return false;
+// のばす音の決まり（第4版）：前の文字と母音が同じ「あ・い・う・え・お」は、のばす音「ー」としても読める。ページの nobashi と同じ
+const BOIN = {};
+[['あ', 'あかさたなはまやらわがざだばぱぁゃ'], ['い', 'いきしちにひみりぎじぢびぴぃ'], ['う', 'うくすつぬふむゆるぐずづぶぷぅゅ'], ['え', 'えけせてねへめれげぜでべぺぇ'], ['お', 'おこそとのほもよろをごぞどぼぽぉょ']]
+  .forEach(function (p) { Array.from(p[1]).forEach(function (c) { BOIN[c] = p[0]; }); });   // ん・っ・ー には母音がない
+function nobashi_(r) {   // 読み r を、のばす音として読みかえた形の一覧（r そのものは入れない）
+  const a = Array.from(r), idx = [], out = [];
+  for (let i = 1; i < a.length; i++) if (BOIN[a[i - 1]] === a[i]) idx.push(i);
+  for (let m = 1; m < (1 << idx.length); m++) {
+    const b = a.slice(); idx.forEach(function (p, k) { if (m >> k & 1) b[p] = 'ー'; });
+    const v = b.join(''); if (v.indexOf('ーー') < 0) out.push(v);
   }
-  return true;
+  return out;
+}
+function yomis_(r) { return [r].concat(nobashi_(r)); }   // 打ったままの読みが先
+// 2〜10文字（2026-12-11に8から10へ）。同じ文字札は2枚まで。「ー」の札は1枚までで、残りの「ー」は、前の文字と同じ母音の札で作れること（第4版。図鑑の読み「こーひー」も受けつけるため）
+// typed＝手札で打てる形だけ（「ー」は1つまで）。判定を頼むとき（look・deep）は、こちらで見る。すご単語の知らせと一覧は、図鑑の読み（「ー」が2つ以上のこともある）も受ける
+function okYomi_(r, typed) {
+  if (typeof r !== 'string') return false;
+  const a = Array.from(r), n = {}, bars = [];
+  if (a.length < 2 || a.length > 10 || a[0] === 'ー' || r.indexOf('ーー') >= 0) return false;
+  for (let i = 0; i < a.length; i++) {
+    const c = a[i];
+    if (c === 'ー') { bars.push(BOIN[a[i - 1]] || ''); continue; }
+    const b = VARI[c] || c;
+    if (KANA.indexOf(b) < 0) return false;
+    n[b] = (n[b] || 0) + 1;
+    if (n[b] > 2) return false;
+  }
+  if (typed && bars.length > 1) return false;
+  for (let tile = -1; tile < bars.length; tile++) {   // tile：「ー」の札を使う場所（-1 は、使わない）
+    const m = {}; let ok = true;
+    for (let k = 0; k < bars.length && ok; k++) {
+      if (k === tile) continue;
+      const v = bars[k];
+      if (!v) { ok = false; break; }
+      m[v] = (m[v] || 0) + 1;
+      if ((n[v] || 0) + m[v] > 2) ok = false;
+    }
+    if (ok) return true;
+  }
+  return false;
 }
 function okCid_(x) { return typeof x === 'string' && /^[a-z0-9]{8,24}$/.test(x); }
 
@@ -105,6 +143,7 @@ function okCfg_(c) {
   const all = c.judge.join('\n');
   const okM = function (m) { return typeof m === 'string' && /^claude-[a-z0-9-]{3,40}$/.test(m); };
   const okE = function (e) { return e === '' || e === 'low' || e === 'medium' || e === 'high'; };
+  if (c.nobasu != null && (typeof c.nobasu !== 'string' || c.nobasu.length > 1000)) return false;   // のばす音の決まりを伝える1段（第4版から使う。なくてもよい）
   return n <= 12000 && all.indexOf('<<r>>') >= 0 && all.indexOf('<<known>>') >= 0 && okM(c.model_quick) && okM(c.model_deep) && okE(c.effort_quick) && okE(c.effort_deep);
 }
 function cfg_() {
@@ -122,6 +161,39 @@ function cfg_() {
   CFG = c ? { c: c, src: 'GitHub' } : { c: CONF_DEFAULT, src: '内蔵' };
   return CFG;
 }
+// ---------- 図鑑の表記の一覧（GitHub。読みのはじめの文字ごと。10分おぼえる） ----------
+const SHARD = {};
+function shard_(ch) {   // 読めたら {読み:[表記…]}、読めなければ null
+  const code = ch.codePointAt(0).toString(16);
+  if (SHARD[code] !== undefined) return SHARD[code];
+  const cache = CacheService.getScriptCache();
+  let o = null;
+  try { const t = cache.get('base:' + code); if (t) { const j = JSON.parse(t); if (j && typeof j === 'object' && !Array.isArray(j)) o = j; } } catch (e) {}
+  if (!o && !cache.get('base_miss:' + code)) {
+    try {
+      const r = UrlFetchApp.fetch(BASE_URL + code + '.json?t=' + Math.floor(Date.now() / 600000), { muteHttpExceptions: true });
+      if (r.getResponseCode() === 200) {
+        const t = r.getContentText(), j = JSON.parse(t);
+        if (j && typeof j === 'object' && !Array.isArray(j)) { o = j; if (t.length < 30000) { try { cache.put('base:' + code, t, 600); } catch (e) {} } }
+      }
+    } catch (e) {}
+    if (!o) { try { cache.put('base_miss:' + code, '1', 120); } catch (e) {} }   // 読めなかったら、2分は内蔵の一覧で動く
+  }
+  return (SHARD[code] = o);
+}
+// その読み（ぴったり同じ読み）で、手書きの図鑑・大きな図鑑にある表記
+function base1_(r) {
+  const s = shard_(Array.from(r)[0]), a = s ? s[r] : BASE[r];
+  return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x; }) : [];
+}
+// その読みと、のばす音に読みかえた形で、図鑑にある表記
+function base_(r) {
+  const out = [], seen = {};
+  yomis_(r).forEach(function (y) { base1_(y).forEach(function (n) { if (!seen[n]) { seen[n] = 1; out.push(n); } }); });
+  return out;
+}
+function baseSrc_() { const s = shard_('あ'); return s ? 'GitHubのもの' : '内蔵のもの'; }
+
 function model_(deep) { const c = cfg_().c; return deep ? conf_('MODEL_DEEP', c.model_deep) : conf_('MODEL_QUICK', c.model_quick); }
 function effort_(deep) { const c = cfg_().c; return deep ? c.effort_deep : c.effort_quick; }
 
@@ -160,26 +232,48 @@ function stats_(hp, atk) {
 }
 
 // ---------- 図鑑を読む ----------
-// その読みの言葉（シートにあるもの。手書きの図鑑と同じ表記は外す）と、調べたかどうか
-function read_(r) {
-  const z = sheet_(SH_ZUKAN, ZHEAD), n = z.getLastRow(), list = [], seen = {};
-  (BASE[r] || []).forEach(function (nm) { seen[nm] = 1; });
-  if (n > 1) {
-    const col = z.getRange(2, 1, n - 1, 1).getValues();
-    for (let i = 0; i < col.length; i++) {
-      if (String(col[i][0]).trim() !== r) continue;
-      const e = entry_(z.getRange(i + 2, 1, 1, 8).getValues()[0]);
-      if (e && !seen[e.name]) { seen[e.name] = 1; list.push(e); }
-    }
+// 「図鑑」シートをまるごと読む（1回の呼び出しで1度だけ。書いたら読み直す）
+let ROWS = null;
+function rows_() {
+  if (ROWS) return ROWS;
+  const z = sheet_(SH_ZUKAN, ZHEAD), n = z.getLastRow();
+  ROWS = n > 1 ? z.getRange(2, 1, n - 1, 8).getValues() : [];
+  return ROWS;
+}
+// 同じ表記なら、同じ札：表記 → いちばん先に登録された行（使える行だけ）
+function firstOf_(rows) {
+  const first = {};
+  for (let i = 0; i < rows.length; i++) {
+    const nm = safe_(rows[i][1], 16);
+    if (nm && first[nm] === undefined && entry_(rows[i])) first[nm] = i;
   }
-  const y = sheet_(SH_YOMI, YHEAD), m = y.getLastRow();
+  return first;
+}
+// その読みの言葉（シートにあるもの。手書きの図鑑と同じ表記は外す）と、調べたかどうか。
+// のばす音に読みかえた形の行も合わせて返す（その言葉には y＝登録してある読み を付ける）
+function read_(r) {
+  const ys = yomis_(r), rows = rows_(), first = firstOf_(rows), list = [], seen = {};
+  base_(r).forEach(function (nm) { seen[nm] = 1; });
+  ys.forEach(function (y) {   // 打ったままの読みの言葉を先に
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() !== y) continue;
+      const e0 = entry_(rows[i]);
+      if (!e0 || seen[e0.name]) continue;
+      const e = first[e0.name] !== undefined && first[e0.name] !== i ? (entry_(rows[first[e0.name]]) || e0) : e0;   // 同じ表記が先にあれば、その札
+      seen[e.name] = 1; if (y !== r) e.y = y;
+      list.push(e);
+    }
+  });
+  const ysh = sheet_(SH_YOMI, YHEAD), m = ysh.getLastRow();
   let st = '';
   if (m > 1) {
-    const v = y.getRange(2, 1, m - 1, 2).getValues();
+    const v = ysh.getRange(2, 1, m - 1, 4).getValues();
     for (let i = 0; i < v.length; i++) {
       if (String(v[i][0]).trim() !== r) continue;
-      const s = String(v[i][1]).trim();
-      if (s === 'deep') st = 'deep'; else if (s === 'quick' && !st) st = 'quick';
+      // 読みかえができる読み（こおひい など）は、第4版より前の「調べた」を数えない。前は、のばす音の決まりがなくて「なし」になったので、もう一度だけAIに聞く
+      if (ys.length > 1 && !(parseInt(v[i][3], 10) >= 4)) continue;
+      const s2 = String(v[i][1]).trim();
+      if (s2 === 'deep') st = 'deep'; else if (s2 === 'quick' && !st) st = 'quick';
     }
   }
   return { list: list, st: st };
@@ -315,16 +409,19 @@ const SCHEMA = { type: 'object', additionalProperties: false, required: ['list',
 // 頼み方の文章は prompt.json が大もと（数値の目安と見本もそこ）。<<r>>＝読み、<<known>>＝もうある表記、<<deep>>＝調べ直しのときの1行
 function prompt_(r, known, deep) {
   const c = cfg_().c, k = known.length ? known.join('、') : 'なし';
-  return c.judge.join('\n').replace(/<<r>>/g, function () { return r; }).replace(/<<known>>/g, function () { return k; }).replace(/<<deep>>/g, function () { return deep ? c.deep : ''; });
+  const nb = typeof c.nobasu === 'string' && c.nobasu ? c.nobasu : '';   // のばす音の決まり。<<deep>> の行の前に入れる（頼み方のファイルは、第3版の受付係とも同じものを使うので、置き場所の印は増やさない）
+  return c.judge.join('\n').replace(/<<r>>/g, function () { return r; }).replace(/<<known>>/g, function () { return k; })
+    .replace(/<<deep>>/g, function () { return (nb ? nb.replace(/<<r>>/g, function () { return r; }) + (deep ? '\n' : '') : '') + (deep ? c.deep : ''); });
 }
 const PERSON = { p: 1, h: 1, c: 1, m: 1 };   // ひと・れきし・キャラ・でんせつ
 // AIの答えを、決まりに合うものだけにする：読みが合う／いま生きている人でない／人の属性は「人」と同じ数値／もうある表記でない
 function pick_(d, r, knownNames, room) {
-  const raw = d && Array.isArray(d.list) ? d.list : [], seen = {}, out = [];
+  const raw = d && Array.isArray(d.list) ? d.list : [], seen = {}, out = [], ys = yomis_(r);
   knownNames.forEach(function (n) { seen[n] = 1; });
   raw.forEach(function (c) {
     if (!c || typeof c !== 'object' || out.length >= room) return;
-    if (toHira_(c.yomi) !== r) return;
+    const y = toHira_(c.yomi);
+    if (ys.indexOf(y) < 0) return;   // 読みが合うものだけ。打った読みそのままか、のばす音に読みかえた形（こおひい → こーひー）
     if (String(c.kind || '') === 'ぞんめい') return;
     const name = safe_(c.name, 16);
     if (!name || seen[name]) return;
@@ -334,7 +431,9 @@ function pick_(d, r, knownNames, room) {
     if (part !== name && (!PERSON[g] || attr || name.indexOf(part) < 0)) return;
     const st = attr ? [90, 60] : stats_(c.hp, c.atk);
     seen[name] = 1;
-    out.push({ name: name, emoji: emoji_(c.emoji), g: g, hp: st[0], atk: st[1], note: safe_(c.note, 14), gloss: safe_(c.gloss, 12) });
+    const e = { name: name, emoji: emoji_(c.emoji), g: g, hp: st[0], atk: st[1], note: safe_(c.note, 14), gloss: safe_(c.gloss, 12) };
+    if (y !== r) e.y = y;   // 登録する読みは、AIの答えた読み（「ー」の形）
+    out.push(e);
   });
   return { list: out, unsure: !out.length && ((d && d.sure === false) || raw.length > 0) };
 }
@@ -359,17 +458,29 @@ function commit_(r, res, mode) {
   try {
     spend_(res.usd);
     if (res.err) return { ok: 0, why: res.err };
+    ROWS = null;   // AIを待っている間に、ほかの人が書いたかもしれない。かぎをかけた中で、図鑑を読み直す
     const cur = read_(r);
     if (cur.st === 'deep' || (cur.st && mode === 'quick')) return out_(cur, { added: 0 });
-    const base = BASE[r] || [], seen = {};
+    const base = base_(r), seen = {};
     base.forEach(function (n) { seen[n] = 1; }); cur.list.forEach(function (e) { seen[e.name] = 1; });
     const room = Math.max(0, Math.min(mode === 'quick' ? MAXOPT : MAXALL, MAXALL - base.length - cur.list.length));
     const add = res.list.filter(function (e) { if (seen[e.name]) return false; seen[e.name] = 1; return true; }).slice(0, room);
-    const z = sheet_(SH_ZUKAN, ZHEAD), now = new Date();
-    add.forEach(function (e) { z.appendRow([r, e.name, e.emoji, GNAME[e.g] || 'そのた', e.hp, e.atk, e.note, e.gloss, now, res.model]); });
-    sheet_(SH_YOMI, YHEAD).appendRow([r, mode, now]);
-    if (add.length) backup_();
-    return { ok: 1, list: cur.list.concat(add), deep: mode === 'deep' ? 1 : 0, added: add.length };
+    const z = sheet_(SH_ZUKAN, ZHEAD), now = new Date(), rows = rows_(), first = firstOf_(rows);
+    const added = add.map(function (e) {
+      const y = e.y || r;
+      // 同じ表記なら、同じ札：その表記が、ほかの読みでもう登録されていれば、その札を写す（数字も、ひとことも）
+      const old = first[e.name] !== undefined ? entry_(rows[first[e.name]]) : null, c = old || e;
+      z.appendRow([y, e.name, c.emoji, GNAME[c.g] || 'そのた', c.hp, c.atk, c.note, c.gloss, now, res.model + (old ? '（写し）' : '')]);
+      const o = { name: e.name, emoji: c.emoji, g: c.g, hp: c.hp, atk: c.atk, note: c.note, gloss: c.gloss };
+      if (y !== r) o.y = y;
+      return o;
+    });
+    ROWS = null;
+    const ysh = sheet_(SH_YOMI, YHEAD);
+    ysh.appendRow([r, mode, now, VER]);
+    try { if (String(ysh.getRange(1, 4, 1, 1).getValues()[0][0]) === '') ysh.getRange(1, 4, 1, 1).setValue('版'); } catch (e) {}   // 第3版までに作ったシートには、4つめの見出しがない
+    if (added.length) backup_();
+    return { ok: 1, list: cur.list.concat(added), deep: mode === 'deep' ? 1 : 0, added: added.length };
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 // ふつうの判定：図鑑にあれば、AIを呼ばずに返す
@@ -378,7 +489,7 @@ function look_(r, cid) {
   if (cur.st) return out_(cur);
   const why = guard_(cid);
   if (why) return { ok: 0, why: why, list: cur.list };   // AIを呼べないときも、人が手で足した言葉は返す
-  const known = (BASE[r] || []).concat(cur.list.map(function (e) { return e.name; }));
+  const known = base_(r).concat(cur.list.map(function (e) { return e.name; }));
   let res = judge_(r, known, false, model_(false), 'ふつう', effort_(false));
   const smart = model_(true);
   if (!res.err && !res.list.length && res.unsure && smart !== res.model) {   // 速いAIが「知らないだけかも」と答えたら、賢いAIに聞き直す
@@ -394,7 +505,7 @@ function deep_(r, cid) {
   if (cur.st === 'deep') return out_(cur, { added: 0 });
   const why = guard_(cid);
   if (why) return { ok: 0, why: why, list: cur.list };
-  const known = (BASE[r] || []).concat(cur.list.map(function (e) { return e.name; }));
+  const known = base_(r).concat(cur.list.map(function (e) { return e.name; }));
   return commit_(r, judge_(r, known, true, model_(true), 'くわしく', effort_(true)), 'deep');
 }
 
@@ -512,6 +623,7 @@ function hello_(q) {
     'AIへの頼み方：' + cfg_().src + 'のもの（第' + (cfg_().c.v || '?') + '版）　ふだん ' + model_(false) + '／くわしく ' + model_(true),
     'いまの状態：' + (props_().getProperty('launched') ? '本番' : '試運転（登録された言葉は、まっさらにできる）'),
     'AIが登録した言葉：' + words + '語',
+    '図鑑の表記の一覧：' + baseSrc_(),
     'きょう使ったお金：遊び ' + s.day.toFixed(3) + 'ドル（上限 ' + num_('DAY_USD', DAY_USD) + 'ドル）／判定テスト ' + s.test.toFixed(3) + 'ドル（上限には数えない）',
     '今月使ったお金：' + s.month.toFixed(3) + 'ドル（遊びとテストの合計。上限 ' + num_('MONTH_USD', MONTH_USD) + 'ドル）'];
   if (q.op === 'check') lines.push(check_());
@@ -520,9 +632,12 @@ function hello_(q) {
 // すご単語：6文字以上の札ができたら、ページが知らせてくる。図鑑（手書き・大きな図鑑・みんなの図鑑）にある言葉だけ受けつける（好きな文字は書きこませない）
 function feat_(r, name, cid) {
   if (Array.from(r).length < SUGO_MIN || typeof name !== 'string' || !name || name.length > 16) return { ok: 0, why: 'bad' };
-  let emoji = '', known = (BASE[r] || []).indexOf(name) >= 0;
-  if (!known) read_(r).list.forEach(function (e) { if (e.name === name) { known = true; emoji = e.emoji || ''; } });
-  if (!known) return { ok: 0, why: 'bad' };
+  // 図鑑のどの読みの言葉かをさがす。ページは、打った読み（えれべえたあ）で知らせてくることも、図鑑の読み（えれべーたー）で知らせてくることもある。覚えるのは図鑑の読み
+  let emoji = '', found = '';
+  yomis_(r).forEach(function (y) { if (!found && base1_(y).indexOf(name) >= 0) found = y; });
+  if (!found) read_(r).list.forEach(function (e) { if (!found && e.name === name) { found = e.y || r; emoji = e.emoji || ''; } });
+  if (!found) return { ok: 0, why: 'bad' };
+  r = found;
   const cache = CacheService.getScriptCache(), ck = 'sugo:' + day_() + ':' + cid, used = parseInt(cache.get(ck), 10) || 0;
   if (used >= SUGO_PER_DAY) return { ok: 0, why: 'busy' };   // 1台につき1日40回まで
   cache.put(ck, String(used + 1), 21600);
@@ -565,7 +680,7 @@ function route_(m) {
     if (op === 'wall') return wall_();
     if (op === 'feat') return okYomi_(m.r) ? feat_(m.r, m.name, cid) : { ok: 0, why: 'bad' };
     if (op === 'look' || op === 'deep') {
-      if (!okYomi_(m.r)) return { ok: 0, why: 'bad' };
+      if (!okYomi_(m.r, true)) return { ok: 0, why: 'bad' };
       return op === 'look' ? look_(m.r, cid) : deep_(m.r, cid);
     }
     return { ok: 0, why: 'bad' };

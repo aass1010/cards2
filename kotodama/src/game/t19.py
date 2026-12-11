@@ -106,6 +106,28 @@ with sync_playwright() as p:
     ft = [x for x in sent2 if x.get("op") == "feat"]
     ok(len(ft) == 1 and ft[0].get("r") == "あいすくりーむ" and ft[0].get("name") == "アイスクリーム", "すご単語は、図鑑の読み（あいすくりーむ）で知らせる", ft)
     # （一覧にのるかは、ここでは見ない。この検査の受付係の代役は手書きの図鑑しか知らず、アイスクリームは大きな図鑑の言葉なので。本物と同じ受付係での確認は test_b の側）
-    ok(not K.errs and not K2.errs, "エラーなし", [K.errs, K2.errs])
+    # --- 図鑑にない言葉を、母音で打つ（受付係の第4版とAIの代役を通る）：おおくしょん → オークション ---
+    post(UK, "/ctl/prop", {"ANTHROPIC_API_KEY": state()["key"]})
+    K3 = cx.new_page(); K3.errs = []; sent3 = []
+    K3.on("pageerror", lambda e: K3.errs.append(str(e)))
+    K3.on("request", lambda r: sent3.append(json.loads(r.post_data)) if (r.url.startswith(UK) and r.method == "POST" and r.post_data) else None)
+    K3.route("**/*", lambda r: r.continue_() if (r.request.url.startswith(UK) or r.request.url.startswith(NT) or not r.request.url.startswith("http")) else r.abort())
+    K3.goto(PAGE); K3.wait_for_timeout(700)
+    K3.evaluate("() => window.__t.times(99000, 99000, 99000)"); K3.click("#bStart"); K3.wait_for_timeout(400)
+    K3.evaluate("a => window.__t.hand(a)", list("おおくしよんあいうえ"))
+    for ch in "おおくしよん": K3.locator("#hand .tile", has_text=ch).first.click(force=True); K3.wait_for_timeout(40)
+    K3.locator("#word .pill", has_text="ょ").first.click(); K3.wait_for_timeout(60)
+    r3 = K3.evaluate("() => { var S = window.__t.S(); return document.getElementById('word').textContent; }")
+    K3.click("#bSubmit")
+    t0 = time.time()
+    while time.time() - t0 < 12 and K3.evaluate("() => window.__t.S().phase") != "made": K3.wait_for_timeout(80)
+    f3 = K3.evaluate("() => { var f = window.__t.S().fighters[0]; return f ? [f.name, f.r, f.bonus] : null; }")
+    ai3 = [a for a in state()["ai"] if a.get("r") == "おおくしょん"]
+    ok(f3 == ["オークション", "おおくしょん", 40] and len(ai3) == 1 and ai3[0].get("nobasu") is True, "図鑑にない言葉も：手札で「おおくしょん」→ AIが オークション（おーくしょん）と答え、札になる（6文字 +40%）", [f3, ai3, r3, K3.inner_text("#msg")])
+    K3.click("#bSubmit"); K3.wait_for_timeout(1200)
+    ft3 = [x for x in sent3 if x.get("op") == "feat"]
+    wl3 = json.loads(post(UK, "/exec", {"op": "wall"})).get("list", [])
+    ok(len(ft3) == 1 and any(w.get("name") == "オークション" and w.get("r") == "おーくしょん" for w in wl3), "すご単語の一覧には、図鑑の読み（おーくしょん）でのる", [ft3, wl3])
+    ok(not K.errs and not K2.errs and not K3.errs, "エラーなし", [K.errs, K2.errs, K3.errs])
     b.close()
 print("\n合計: ○ %d ／ × %d" % (n[0], n[1]))
