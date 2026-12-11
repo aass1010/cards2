@@ -19,11 +19,14 @@ def yomi_bad(r):
         if k != "ー" and v > 2: return "同じ文字が3個 " + k
     return ""
 hand = collections.defaultdict(list)
-same = {}   # キャラ・れきし・でんせつ：同じ名前なら、どの読みでも同じ数字（同じ人が、読みで強さが変わらないように）
+same = {}   # 同じ表記なら、どの読みでも同じ札（絵・ジャンル・数字・ひとことまで同じ）。2026-12-11 まさちゃんの決まり：「結果の漢字が一緒なら全く同じものなので同じ点数。ちがうのは打った文字数の％だけ」。意味がちがう言葉は、表記を書き分ける（例：空（から）、平和（麻雀））
+handbad = 0
 for line in open("zukan.txt", encoding="utf-8"):
     p = line.rstrip("\n").split("|")
-    if len(p) == 7: hand[p[0]].append(p[1])
-    if len(p) == 7 and p[3] in "chm": same.setdefault(p[1], (p[4], p[5], "手書き"))
+    if len(p) == 7:
+        hand[p[0]].append(p[1])
+        h0 = same.setdefault(p[1], (tuple(p[2:]), "手書きの図鑑 " + p[0]))
+        if h0[0] != tuple(p[2:]): handbad += 1; print("× 手書きの図鑑の中で、同じ表記なのに中身がちがう:", line.strip(), "（", h0[1], "）")
 out, seen, bad, warn = [], {}, 0, 0
 done = set(); per = collections.Counter(); genres = collections.Counter(); files = sorted(glob.glob("z2/*.txt"))
 for f in files:
@@ -55,15 +58,15 @@ for f in files:
         if len(note) > 12: err("ひとことが長い（" + str(len(note)) + "字）")
         elif len(note) > 10: warn += 1
         if len(name) > 14: err("表記が長い")
-        if g in "chm":
-            s0 = same.setdefault(name, (str(hp), str(atk), where))
-            if (s0[0], s0[1]) != (str(hp), str(atk)): err("同じ名前なのに数字がちがう（" + s0[2] + " では " + s0[0] + "/" + s0[1] + "）")
+        s0 = same.setdefault(name, (tuple(p[2:]), where + " " + r))
+        if s0[0] != tuple(p[2:]): err("同じ表記なのに札の中身がちがう（" + s0[1] + " では " + "|".join(s0[0]) + "）。同じものなら写す。意味がちがうなら表記を書き分ける")
         seen[(r, name)] = where; done.add(r); per[r] += 1; genres[g] += 1; out.append(line)
 many = [r for r in per if per[r] + len(hand.get(r, [])) > 8]
 for r in many: print("△ 候補が8つをこえる（うしろは出ない）:", r, per[r] + len(hand.get(r, [])))
 left = sorted(set(hand) - done)
 print("言葉", len(seen), "／読み", len(done), "（うち、手書きの図鑑の読み", len(done & set(hand)), "／", len(hand), "）／ジャンル", dict(sorted(genres.items())), "／ひとこと11〜12字", warn)
 if "-v" in sys.argv: print("まだ見ていない手書きの読み:", " ".join(left))
+bad += handbad
 if bad: print("× 直すところ:", bad); sys.exit(1)
 open("zukan2.txt", "w", encoding="utf-8").write("\n".join(out) + "\n")
 print("zukan2.txt に書き出した:", len(out), "行")

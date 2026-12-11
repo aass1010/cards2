@@ -27,8 +27,12 @@ with sync_playwright() as p:
     K = device()
     got = K.evaluate("() => ['あい','あいう','あいうえ','あいうえお','あいうえおか','あいうえおかき','あいうえおかきく','あいうえおかきくけ','あいうえおかきくけこ'].map(r => window.__kotodama.mk({name:'x',emoji:'⭐',g:'x',note:'',hp:100,atk:100}, r).hp)")
     ok(got == [100, 110, 120, 130, 140, 150, 160, 170, 200], "ボーナス：2文字なし、3文字+10%から1文字ごとに+10%、10文字だけ+100%", got)
-    t1 = K.evaluate("() => window.__kotodama.tidy([{name:'虎杖悠仁',hp:100,atk:100,g:'c',emoji:'👊',note:'x'}, {name:'人気',hp:100,atk:100,g:'k',emoji:'🌟',note:'x'}], 'てすと').map(e => [e.name, e.hp, e.atk])")
-    ok(t1 == [["虎杖悠仁", 380, 400], ["人気", 100, 100]], "AIの答えでも、図鑑にいるキャラは図鑑の数字になる（ふつうの言葉は、そのまま）", t1)
+    t1 = K.evaluate("() => window.__kotodama.tidy([{name:'虎杖悠仁',hp:100,atk:100,g:'c',emoji:'👊',note:'x'}, {name:'人気',hp:100,atk:100,g:'k',emoji:'🌟',note:'x'}, {name:'永遠',hp:5,atk:5,g:'k',emoji:'⭐',note:'x'}, {name:'図鑑にない言葉',hp:100,atk:100,g:'k',emoji:'🌟',note:'x'}], 'てすと').map(e => [e.name, e.hp, e.atk, e.note])")
+    ok(t1 == [["虎杖悠仁", 380, 400, "呪術高専の一年"], ["人気", 200, 150, "もの"], ["永遠", 650, 100, "おわりがない"], ["図鑑にない言葉", 100, 100, "x"]], "AIの答えでも、図鑑にある表記なら図鑑の札になる（キャラもふつうの言葉も。v0.47）。図鑑にない言葉は、そのまま", t1)
+    z = K.evaluate("() => { const seen = {}, bad = []; const all = []; window.__kotodama.EMB.forEach(l => l.forEach(e => all.push(e))); window.__kotodama.BIG.forEach(l => l.forEach(e => all.push(e))); all.forEach(e => { const k = [e.emoji, e.g, e.hp, e.atk, e.note].join('|'); if (seen[e.name] == null) seen[e.name] = k; else if (seen[e.name] !== k) bad.push(e.r + '=' + e.name); }); return [all.length, bad]; }")
+    ok(z[0] > 7000 and z[1] == [], "図鑑の中で、同じ表記の札はどの読みでも中身が同じ（%d行を見た）" % z[0], z[1][:10])
+    a2 = K.evaluate("() => ['さだめ', 'うんめい', 'とわ', 'えいえん'].map(r => window.__kotodama.knownOf(r).filter(e => e.name === '運命' || e.name === '永遠').map(e => { const f = window.__kotodama.mk(e, r); return [e.name, e.hp, e.atk, f.hp, f.atk]; })[0])")
+    ok(a2 == [["運命", 500, 400, 550, 440], ["運命", 500, 400, 600, 480], ["永遠", 650, 100, 650, 100], ["永遠", 650, 100, 780, 120]], "「さだめ」でも「うんめい」でも運命は同じ札（もとは 500/400）。ちがうのは文字数の％だけ（3文字+10%、4文字+20%）。永遠も同じ", a2)
     K.evaluate("() => window.__t.times(99000, 99000, 99000)"); K.click("#bStart"); K.wait_for_timeout(400)
     S = lambda expr: K.evaluate("() => { var S = window.__t.S(); return " + expr + "; }")
     def word(tiles, w, pills=()):
@@ -58,8 +62,12 @@ with sync_playwright() as p:
     ok(until(A, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000) and A.evaluate("() => document.querySelector('.scr.on').id") == "sRoom", "前の版の相手が入ってきたら、始めずに「版がちがうみたい。開き直して」と出す：" + A.inner_text("#rLead"))
     A2 = device(); A2.click("#bFriend"); until(A2, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
     code2 = A2.inner_text("#rUrl").strip().split("?r=")[-1]
-    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 2}))
+    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 3}))   # 決まりの番号は v0.47 で 3 になった（同じ表記の札をそろえて、数字が変わった言葉があるので）
     ok(until(A2, "() => document.querySelector('.scr.on').id === 'sBuild'", 6000), "同じ版の相手なら、そのまま始まる")
+    A3 = device(); A3.click("#bFriend"); until(A3, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
+    code3 = A3.inner_text("#rUrl").strip().split("?r=")[-1]
+    post(NT, "/kotodama1-" + code3.lower(), raw=json.dumps({"p": "oldoldoldol2", "t": "hi", "v": 2}))
+    ok(until(A3, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000), "ひとつ前の決まり（番号2）の相手とも、始めない")
     ok(not K.errs and not A.errs and not A2.errs, "エラーなし", [K.errs, A.errs, A2.errs])
     b.close()
 print("\n合計: ○ %d ／ × %d" % (n[0], n[1]))

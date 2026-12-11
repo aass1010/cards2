@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 2, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 3, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -64,10 +64,16 @@ function toHira(s){
   return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
 }
 /* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
-function canon(name){   /* 人の名前・キャラ・伝説（c h m）だけ。ふつうの言葉は、読みがちがえば別の言葉のことがあるので、そろえない */
-  var hit = null, look = function(l){ if (!hit) l.forEach(function(e){ if (!hit && e.name === name && (e.g === "c" || e.g === "h" || e.g === "m")) hit = e; }); };
-  EMB.forEach(look); if (!hit && typeof BIG !== "undefined") BIG.forEach(look);
-  return hit;
+var NAMEIDX = null;
+function canon(name){   /* 同じ表記なら、同じ札（2026-12-11 まさちゃんの決まり）。「結果の漢字が一緒なら全く同じものなので同じ点数。ちがうのは、打った文字数の％だけ」。
+     図鑑にある表記なら、どの読みで出ても・AIが答えても、図鑑の札（絵・ジャンル・数字・ひとこと）にする。前は人の名前・キャラ・伝説だけだったが、v0.47 で全部の言葉に広げた。
+     同じ漢字で意味がちがう言葉は、図鑑のほうで表記を書き分けてある（空（から）、平和（麻雀）など） */
+  if (!NAMEIDX){
+    NAMEIDX = new Map();
+    var add = function(l){ l.forEach(function(e){ if (!NAMEIDX.has(e.name)) NAMEIDX.set(e.name, e); }); };
+    EMB.forEach(add); if (typeof BIG !== "undefined") BIG.forEach(add);
+  }
+  return NAMEIDX.get(name) || null;
 }
 function tidy(list, r){
   var seen = {}, out = [];
@@ -76,7 +82,7 @@ function tidy(list, r){
     var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
     if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
     var g = GNAME[d.g] ? d.g : "x";
-    var same = canon(name);   /* 図鑑にいる人やキャラと同じ名前なら、どの読みで出ても図鑑の数字にする（例: いたどりゆうじ → 虎杖悠仁は、いたどり と同じ強さ） */
+    var same = canon(name);   /* 図鑑にある表記なら、どの読みで出ても図鑑の札にする（例: いたどりゆうじ → 虎杖悠仁、とわ → 永遠） */
     if (same){ seen[name] = 1; out.push({r:r, name:name, emoji:same.emoji, g:same.g, hp:same.hp, atk:same.atk, note:same.note, gloss:String(d.gloss || "").slice(0, 12)}); return; }
     seen[name] = 1;
     out.push({r:r, name:name, emoji:firstGrapheme(d.emoji) || GEMO[g], g:g, hp:hp, atk:atk, note:String(d.note || "").slice(0, 14), gloss:String(d.gloss || "").slice(0, 12)});
@@ -1197,5 +1203,5 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, tidy:tidy, toHira:toHira};
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, tidy:tidy, toHira:toHira};
 })();
