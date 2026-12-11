@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v1", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var MAXLEN = 8, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -81,6 +81,7 @@ function merge(known, extra){
   var seen = {}; known.forEach(function(e){ seen[e.name] = 1; });
   return known.concat(extra.filter(function(e){ if (seen[e.name]) return false; seen[e.name] = 1; return true; }));
 }
+try { localStorage.removeItem("kotodama.shared.v1"); } catch (e){}   /* 2026-12-11：通す言葉の決まりを広げた。前の決まりで覚えた判定（断られた読みなど）は捨てる */
 function loadReg(){ try { var m = JSON.parse(localStorage.getItem(SH_KEY) || "{}"); return (m && typeof m === "object") ? m : {}; } catch (e){ return {}; } }
 function regOf(m, r){ var x = m[r]; return (x && typeof x === "object" && Array.isArray(x.l)) ? {l:tidy(x.l, r), d:x.d ? 1 : 0, t:Number(x.t) || 0} : null; }
 function saveReg(r, list, deep){
@@ -953,7 +954,7 @@ var TESTS = [
   ["ぴかちゅう",["ピカチュウ"]],["くらうど",["クラウド"]],["せふぃろす",["セフィロス"]],["かーびぃ",["カービィ"]],["すらいむ",["スライム"]],
   ["あまてらす",["天照","アマテラス"]],["すさのお",["スサノオ","須佐之男","素戔嗚"]],["ぜうす",["ゼウス"]],["ぬらりひょん",["ぬらりひょん"]],["つちのこ",["ツチノコ","つちのこ"]],
   ["きしゃ",["記者","汽車"],"all"],["こうしょう",["交渉","高尚"],"all"],["はし",["橋","箸"],"all"],["たいじん",["タイ人"]],
-  ["ぬぬ",[],"none"],["ほげぷー",[],"none"],["はしる",[],"none"]
+  ["ぬぬ",[],"none"],["ほげぷー",[],"none"],["はしる",["走る"]]
 ];
 var testBusy = false;
 function runTest(tier, label){
