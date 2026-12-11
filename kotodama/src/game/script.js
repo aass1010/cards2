@@ -259,19 +259,51 @@ function wallOpen(){
     wallPaint(list);
   }, function(){ if (my === wallSeq) wallPaint(old, old.length ? "つながらなかった。前に見たときのものを出している" : "つながらなかった。電波をたしかめて、もう一度"); });
 }
+/* ---- ゲームマスターの博士（v0.52。2026-12-12 まさちゃんの案） ----
+   図鑑にない言葉を調べる場面のひとことを、博士のセリフにする。遊ぶ人に「AIに調べてもらう」という仕組みの言葉を見せない。
+   博士の絵は、まさちゃんが用意した（はじめはフクロウの絵文字で見本を作ったが、「フクロウじゃなくてこのじいさん使えたりする？」で、こちらになった）。使うのは顔のところだけ（小さくても読める）
+   （まさちゃん:「こちらはあくまでもゲームプレイヤーなので、AIに調べてもらうというシステムに気づくようなそのままのセリフはどうなんだろう」
+     「ゲームマスターがいて…ほうほうほう、なるほどな…」「守るべきは面白さっていうか自然な感じ」）。
+   決めたこと：
+   ・短くする。待ち時間は足さない（今までの知らせと同じ場所に出すだけ）
+   ・必要なことは消さない（時間がかかること、図鑑の言葉なら出せること、電波をたしかめること）
+   ・「1分ほど」のような数字は出さない（まさちゃん:「現実的な数字を出すよりも、言葉で理解される言い方」）
+   ・同じ場面にいくつか用意して、毎回ちがうものを出す（同じものが続かないように）
+   ・図鑑の言葉は待たずに出るので、博士が出るのは、図鑑にない言葉のときだけ
+   ・タイトルの説明だけは「AIの博士」と書く（どんな言葉でも札になるわけが伝わるように。うそを書かない）
+   % は、読みや数に置きかわる */
+var GM = {
+  look: ["ほうほう、「%」とな。どれどれ…", "「%」か。ちと調べてみよう", "ふむふむ、「%」…どこかで聞いたような", "どれ、「%」をさがしてみるかの"],
+  none: ["むむ、「%」は聞いたことがないのう", "「%」…はて、知らん言葉じゃ", "「%」は、どの本にも見当たらん"],
+  deep: ["古い本を調べてくる。しばし待っておれ", "奥の書庫まで行ってくる。少し長くなるぞ", "じっくり調べるでな。のんびり待っておれ"],
+  more: ["ほかの意味じゃな。書庫を見てくるぞ", "まだあったかのう…少し長くなるぞ"],
+  deepNone: ["すまんのう、「%」は見つからんかった", "どの本にも「%」はのっておらん"],
+  moreNone: ["ほかの意味は、見つからんかった", "ふむ、これで全部のようじゃ"],
+  found: ["あったあった！ %つ見つけたぞ", "ほれ、%つふえたぞ"],
+  e_none: ["図鑑にない言葉じゃ。わしは今、調べに出られん"],
+  e_off: ["わしは今ちと休んでおる。図鑑の言葉なら出せるぞ"],
+  e_cap: ["きょうはもう調べつかれた。図鑑の言葉なら出せるぞ"],
+  e_busy: ["いま手がふさがっておる。少し待って、もう一度"],
+  e_bad: ["その言葉は、調べられんかった"],
+  e_net: ["声がとどかん。電波をたしかめて、もう一度"],
+  e_fail: ["調べそこねた。すまんが、もう一度"]
+};
+var GMI = -1, GML = {};   /* GMI：検査用。0以上なら、いつもその番号のセリフ */
+function gm(kind, x){
+  var a = GM[kind] || [""], i = GMI >= 0 ? GMI % a.length : Math.floor(Math.random() * a.length);
+  if (GMI < 0 && a.length > 1 && i === GML[kind]) i = (i + 1) % a.length;
+  GML[kind] = i;
+  return a[i].replace("%", x == null ? "" : x);
+}
 function ukWhy(err){
   var c = err && err.code;
-  if (c === "none") return "図鑑にない言葉。AI判定がいまは使えない";
-  if (c === "off") return "AI判定がいまは使えない。図鑑の言葉なら出せる";
-  if (c === "cap") return "きょうのAI判定は上限まで使った。図鑑の言葉なら出せる";
-  if (c === "busy") return "AIがこみあっている。少し待ってもう一度";
-  if (c === "bad") return "判定できない言葉だった";
-  if (c === "net") return "つながらなかった。電波をたしかめて、もう一度";
-  return "判定に失敗した。もう一度ためしてね";
+  return gm(c === "none" ? "e_none" : c === "off" ? "e_off" : c === "cap" ? "e_cap" : c === "busy" ? "e_busy" : c === "bad" ? "e_bad" : c === "net" ? "e_net" : "e_fail");
 }
-if (aiOff) $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる";
-else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? "図鑑にない言葉はAIが判定する" : "いまはAI判定なし。図鑑の言葉で遊べる"; },
-  function(){ $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる"; });
+var GM_ON = "図鑑にない言葉は、博士が調べてくれる", GM_OFF = "博士はお休み中。図鑑の言葉で遊べる";
+var GM_IMG = "data:image/png;base64,__HAKASE__";
+if (aiOff) $("aiStat").textContent = GM_OFF;
+else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? GM_ON : GM_OFF; },
+  function(){ $("aiStat").textContent = GM_OFF; });
 function isDeep(r){ var x = regOf(loadReg(), r); return !!((x && x.d) || (MISS[r] && MISS[r].d)); }
 function keep(r, j, known){
   var l = tidy(j.list, r);
@@ -287,7 +319,7 @@ function deepSearch(r){
 }
 function candidates(r){
   var known = knownOf(r), x = regOf(loadReg(), r);
-  function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why, ai:!!ai}; }
+  function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why === "言葉として見つからなかった" ? "" : why, ai:!!ai}; }   /* why が空＝ふつうに「見つからなかった」。セリフは settle で決める */
   if (doneOf(r)) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
   if (x){
     /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
@@ -295,7 +327,7 @@ function candidates(r){
     return Promise.resolve(done(x.l, "言葉として見つからなかった", true));
   }
   if (MISS[r]) return Promise.resolve(done([], "言葉として見つからなかった", true));
-  if (aiOff) return Promise.resolve(done([], "図鑑にない言葉。AI判定がいまは使えない"));
+  if (aiOff) return Promise.resolve(done([], gm("e_none")));
   return ask({op:"look", r:r}, known.length ? 15000 : 45000).then(function(j){
     return done(keep(r, j, known), "言葉として見つからなかった", true);
   }).catch(function(err){ return done(tidy(err && err.list, r), ukWhy(err)); });
@@ -343,11 +375,16 @@ function keptN(){ return S.hand.filter(function(x){ return x.keep; }).length + S
 function tileChar(t){ return VAR[t.b] ? Array.from(VAR[t.b])[t.v] : t.b; }
 function findTile(id){ return S.hand.filter(function(t){ return t.id === id; })[0]; }
 function wordStr(){ return S.word.map(function(id){ return tileChar(findTile(id)); }).join(""); }
-function setMsg(text, cls, spin){
-  var m = $("msg"); m.className = "msg" + (cls ? " " + cls : ""); m.replaceChildren();
+function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札を前に付ける）。調べている間（spin）は、くるくるの印のかわりに、博士が首をかしげる */
+  var m = $("msg"); m.className = "msg" + (cls ? " " + cls : "") + (owl ? " gmsay" : ""); m.replaceChildren();
+  if (owl){
+    var g = el("span", "gm" + (spin ? " think" : "")), im = document.createElement("img"); im.src = GM_IMG; im.alt = "博士"; im.width = 40; im.height = 40; im.draggable = false; g.append(im);
+    m.append(g, el("span", "gmt", text || "")); return;   /* 顔は左、セリフは右。長いセリフは、セリフの中で折り返す */
+  }
   if (spin) m.append(el("span", "spin"));
   m.append(document.createTextNode(text || ""));
 }
+
 function newMatch(){
   S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound();
@@ -413,13 +450,13 @@ function render(){
   $("bRedraw").hidden = !canRedraw;
   $("bRedraw").textContent = ph === "pick" ? (nk ? (10 - nk) + "個を引き直す" : "全部引き直す") : "引き直す";
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
-  $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "判定中…" : "提出";
+  $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "しらべ中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
   var canDeep = !aiOff && S.deepR && !isDeep(S.deepR) && ((ph === "edit" && wordStr() === S.deepR) || (ph === "choose" && S.optR === S.deepR && S.opts.length < MAXALL));
   /* 候補が1つでそのまま札になったとき：ちがう言葉だったら、賢いAIでさがし直せる（1つの読みにつき1回。友だち対戦の3体目は、もう相手に封をして送っているので出さない） */
   var canWrong = ph === "made" && !aiOff && !!S.solo && S.solo.round === S.round && S.fighters.length === S.round && !isDeep(S.solo.r) && !(S.net && S.round >= 3);
   $("bDeep").hidden = !canDeep && !canWrong;
-  $("bDeep").textContent = ph === "made" ? "ちがう言葉だった？" : ph === "choose" ? "ほかの意味をさがす" : "賢いAIでくわしく調べる";
+  $("bDeep").textContent = ph === "made" ? "ちがう言葉だった？" : ph === "choose" ? "ほかの意味をさがす" : "もっとよく調べてもらう";
   /* 候補が入りきらない画面では、えらぶ間だけ手札をかくす */
   var sb = $("sBuild"), stg = $("stage"); sb.classList.remove("tight", "tight2");
   if (ph === "choose" && stg.scrollHeight > stg.clientHeight + 1){
@@ -617,14 +654,14 @@ $("bSubmit").addEventListener("click", function(){
   if (S.word.length < 2){ setMsg("2文字以上ならべてから提出しよう", "bad"); snd("reject"); return; }
   var r = wordStr(), round = S.round, match = S;
   snd("submit");
-  S.phase = "judging"; setMsg("「" + r + "」を判定している…", "", true); render();
+  S.phase = "judging"; setMsg(gm("look", r), "", true, true); render();
   candidates(r).then(function(res){
     if (S !== match || S.round !== round || S.phase !== "judging") return;
     settle(r, res.list, res.why, res.ai);
   });
 });
 function settle(r, list, why, ai){
-  if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
+  if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg(why || gm("none", r), "bad", false, true); render(); snd("reject"); return; }
   if (list.length === 1){
     if (S.fighters.some(function(f){ return f.name === list[0].name; })){ S.phase = "edit"; setMsg("「" + list[0].name + "」はもう出した。同じ札は1試合に1回まで", "bad"); render(); snd("reject"); return; }
     S.soloNext = {r:r, e:list[0], round:S.round, left:S.left || Math.max(1, S.dl - Date.now())};   /* 候補が1つで、えらばずに札になった。「ちがう言葉だった？」で、さがし直せるようにする */
@@ -638,28 +675,28 @@ $("bDeep").addEventListener("click", function(){
     var so = S.solo;
     if (aiOff || !so || so.round !== round || S.fighters.length !== round || isDeep(so.r) || (S.net && round >= 3)) return;
     var back = S.fighters.pop(); S.solo = null;   /* できた札をいったん取り消して、さがし直す。時計は、言葉を出したときの残りにもどす（さがしている間は止まる） */
-    S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg("賢いAIで「" + so.r + "」のほかの意味をさがしている…1分ほどかかることがある", "", true); render();
+    S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg(gm("more"), "", true, true); render();
     deepSearch(so.r).then(function(res){
       if (S !== match || S.round !== round || S.phase !== "judging") return;
       var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); });
       if (res.added && list.length > 1){
         S.opts = list; S.optR = so.r; S.deepR = so.r; S.must = true; S.phase = "choose";
-        setMsg("候補が " + res.added + "つ ふえた。えらび直そう"); render(); snd("choose"); return;
+        setMsg(gm("found", res.added) + "。えらび直すがよい", "", false, true); render(); snd("choose"); return;
       }
       S.fighters.push(back); S.phase = "made"; S.left = 0; S.dl = round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;
-      setMsg(res.why || "ほかの意味は見つからなかった", "bad"); render(); snd("reject");
+      setMsg(res.why || gm("moreNone"), "bad", false, true); render(); snd("reject");
     });
     return;
   }
   if (!r || (from !== "edit" && from !== "choose")) return;
-  S.phase = "judging"; setMsg("賢いAIで「" + r + "」を調べている…1分ほどかかることがある", "", true); render();
+  S.phase = "judging"; setMsg(gm(from === "choose" ? "more" : "deep"), "", true, true); render();
   deepSearch(r).then(function(res){
     if (S !== match || S.round !== round || S.phase !== "judging") return;
     if (from === "choose"){
       S.opts = res.list; S.phase = "choose";
-      setMsg(res.added ? "候補が " + res.added + "つ ふえた" : (res.why || "ほかの意味は見つからなかった"), res.added ? "" : "bad"); render(); snd(res.added ? "choose" : "reject"); return;
+      setMsg(res.added ? gm("found", res.added) : (res.why || gm("moreNone")), res.added ? "" : "bad", false, true); render(); snd(res.added ? "choose" : "reject"); return;
     }
-    if (!res.list.length){ S.phase = "edit"; S.deepR = ""; setMsg("「" + r + "」は出せない：" + (res.why || "くわしく調べても見つからなかった"), "bad"); render(); snd("reject"); return; }
+    if (!res.list.length){ S.phase = "edit"; S.deepR = ""; setMsg(res.why || gm("deepNone", r), "bad", false, true); render(); snd("reject"); return; }
     settle(r, res.list, res.why, true);
   });
 });
@@ -1242,7 +1279,7 @@ function howFill(box){
   var ft = el("div", "ft"); ft.append(el("div", "tile", "く"), el("div", "tile", "ま"));
   var vw = el("div"), vs = el("div", "vs"), vr = el("div", "vsr"); vs.append(el("span", "", "🐻"), el("b", "", "💥"), el("span", "", "🐈")); vr.append("のこりHPが", el("br"), "多いほうの勝ち"); vw.append(vs, vr);
   flow.append(step(1, "言葉を作る", ft), el("i", "fa", "▶"), step(2, "札になる", miniEl(mk(EMB.get("くま")[0], "くま"))), el("i", "fa", "▶"), step(3, "ぶつける", vw));
-  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体を作るのは60秒まで", "札の強さとひとことは、AIが決める"].forEach(function(x){ pts.append(el("li", "", x)); });
+  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体60秒まで。余った時間は次の1体へ", "札の強さとひとことは、AIの博士が決める"].forEach(function(x){ pts.append(el("li", "", x)); });
   box.append(flow, pts);
 }
 howFill($("tHow")); howFill($("rHowIn"));
@@ -1259,5 +1296,5 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, tidy:tidy, toHira:toHira};
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
 })();

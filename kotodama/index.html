@@ -150,8 +150,8 @@ p,h1,ol{margin:0}
       <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
-    <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.51 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ai" id="aiStat">博士を呼んでいる…</p>
+    <p class="ver">v0.52 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -198,6 +198,13 @@ p,h1,ol{margin:0}
 .cardwrap{width:100%;display:flex;justify-content:center}
 .msg{min-height:42px;font-size:14px;line-height:1.5;text-align:center;color:var(--soft);max-width:330px}
 .msg.bad{color:#ffc2c2}
+.msg .gm{flex:none;display:block;width:40px;height:40px;margin-right:9px;border-radius:12px;border:2.5px solid var(--ink);background:#fff8e8;overflow:hidden;box-shadow:0 2px 0 var(--ink);transform-origin:50% 90%}
+.msg .gm img{display:block;width:100%;height:100%;object-fit:cover}
+.msg.gmsay{display:flex;align-items:center;justify-content:center;text-align:left;line-height:1.4}
+.msg .gmt{min-width:0;text-wrap:balance}
+.msg .gm.think{animation:gmthink 1.3s ease-in-out infinite}
+@keyframes gmthink{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){.msg .gm.think{animation:none}}
 .msg .spin{display:inline-block;width:14px;height:14px;border:3px solid var(--pop);border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes rot{to{transform:rotate(360deg)}}
 .hand{--t:var(--ht);display:grid;grid-template-columns:repeat(5,var(--ht));gap:10px 8px;justify-content:center}
@@ -9242,19 +9249,51 @@ function wallOpen(){
     wallPaint(list);
   }, function(){ if (my === wallSeq) wallPaint(old, old.length ? "つながらなかった。前に見たときのものを出している" : "つながらなかった。電波をたしかめて、もう一度"); });
 }
+/* ---- ゲームマスターの博士（v0.52。2026-12-12 まさちゃんの案） ----
+   図鑑にない言葉を調べる場面のひとことを、博士のセリフにする。遊ぶ人に「AIに調べてもらう」という仕組みの言葉を見せない。
+   博士の絵は、まさちゃんが用意した（はじめはフクロウの絵文字で見本を作ったが、「フクロウじゃなくてこのじいさん使えたりする？」で、こちらになった）。使うのは顔のところだけ（小さくても読める）
+   （まさちゃん:「こちらはあくまでもゲームプレイヤーなので、AIに調べてもらうというシステムに気づくようなそのままのセリフはどうなんだろう」
+     「ゲームマスターがいて…ほうほうほう、なるほどな…」「守るべきは面白さっていうか自然な感じ」）。
+   決めたこと：
+   ・短くする。待ち時間は足さない（今までの知らせと同じ場所に出すだけ）
+   ・必要なことは消さない（時間がかかること、図鑑の言葉なら出せること、電波をたしかめること）
+   ・「1分ほど」のような数字は出さない（まさちゃん:「現実的な数字を出すよりも、言葉で理解される言い方」）
+   ・同じ場面にいくつか用意して、毎回ちがうものを出す（同じものが続かないように）
+   ・図鑑の言葉は待たずに出るので、博士が出るのは、図鑑にない言葉のときだけ
+   ・タイトルの説明だけは「AIの博士」と書く（どんな言葉でも札になるわけが伝わるように。うそを書かない）
+   % は、読みや数に置きかわる */
+var GM = {
+  look: ["ほうほう、「%」とな。どれどれ…", "「%」か。ちと調べてみよう", "ふむふむ、「%」…どこかで聞いたような", "どれ、「%」をさがしてみるかの"],
+  none: ["むむ、「%」は聞いたことがないのう", "「%」…はて、知らん言葉じゃ", "「%」は、どの本にも見当たらん"],
+  deep: ["古い本を調べてくる。しばし待っておれ", "奥の書庫まで行ってくる。少し長くなるぞ", "じっくり調べるでな。のんびり待っておれ"],
+  more: ["ほかの意味じゃな。書庫を見てくるぞ", "まだあったかのう…少し長くなるぞ"],
+  deepNone: ["すまんのう、「%」は見つからんかった", "どの本にも「%」はのっておらん"],
+  moreNone: ["ほかの意味は、見つからんかった", "ふむ、これで全部のようじゃ"],
+  found: ["あったあった！ %つ見つけたぞ", "ほれ、%つふえたぞ"],
+  e_none: ["図鑑にない言葉じゃ。わしは今、調べに出られん"],
+  e_off: ["わしは今ちと休んでおる。図鑑の言葉なら出せるぞ"],
+  e_cap: ["きょうはもう調べつかれた。図鑑の言葉なら出せるぞ"],
+  e_busy: ["いま手がふさがっておる。少し待って、もう一度"],
+  e_bad: ["その言葉は、調べられんかった"],
+  e_net: ["声がとどかん。電波をたしかめて、もう一度"],
+  e_fail: ["調べそこねた。すまんが、もう一度"]
+};
+var GMI = -1, GML = {};   /* GMI：検査用。0以上なら、いつもその番号のセリフ */
+function gm(kind, x){
+  var a = GM[kind] || [""], i = GMI >= 0 ? GMI % a.length : Math.floor(Math.random() * a.length);
+  if (GMI < 0 && a.length > 1 && i === GML[kind]) i = (i + 1) % a.length;
+  GML[kind] = i;
+  return a[i].replace("%", x == null ? "" : x);
+}
 function ukWhy(err){
   var c = err && err.code;
-  if (c === "none") return "図鑑にない言葉。AI判定がいまは使えない";
-  if (c === "off") return "AI判定がいまは使えない。図鑑の言葉なら出せる";
-  if (c === "cap") return "きょうのAI判定は上限まで使った。図鑑の言葉なら出せる";
-  if (c === "busy") return "AIがこみあっている。少し待ってもう一度";
-  if (c === "bad") return "判定できない言葉だった";
-  if (c === "net") return "つながらなかった。電波をたしかめて、もう一度";
-  return "判定に失敗した。もう一度ためしてね";
+  return gm(c === "none" ? "e_none" : c === "off" ? "e_off" : c === "cap" ? "e_cap" : c === "busy" ? "e_busy" : c === "bad" ? "e_bad" : c === "net" ? "e_net" : "e_fail");
 }
-if (aiOff) $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる";
-else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? "図鑑にない言葉はAIが判定する" : "いまはAI判定なし。図鑑の言葉で遊べる"; },
-  function(){ $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる"; });
+var GM_ON = "図鑑にない言葉は、博士が調べてくれる", GM_OFF = "博士はお休み中。図鑑の言葉で遊べる";
+var GM_IMG = "data:image/png;base64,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";
+if (aiOff) $("aiStat").textContent = GM_OFF;
+else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? GM_ON : GM_OFF; },
+  function(){ $("aiStat").textContent = GM_OFF; });
 function isDeep(r){ var x = regOf(loadReg(), r); return !!((x && x.d) || (MISS[r] && MISS[r].d)); }
 function keep(r, j, known){
   var l = tidy(j.list, r);
@@ -9270,7 +9309,7 @@ function deepSearch(r){
 }
 function candidates(r){
   var known = knownOf(r), x = regOf(loadReg(), r);
-  function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why, ai:!!ai}; }
+  function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why === "言葉として見つからなかった" ? "" : why, ai:!!ai}; }   /* why が空＝ふつうに「見つからなかった」。セリフは settle で決める */
   if (doneOf(r)) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
   if (x){
     /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
@@ -9278,7 +9317,7 @@ function candidates(r){
     return Promise.resolve(done(x.l, "言葉として見つからなかった", true));
   }
   if (MISS[r]) return Promise.resolve(done([], "言葉として見つからなかった", true));
-  if (aiOff) return Promise.resolve(done([], "図鑑にない言葉。AI判定がいまは使えない"));
+  if (aiOff) return Promise.resolve(done([], gm("e_none")));
   return ask({op:"look", r:r}, known.length ? 15000 : 45000).then(function(j){
     return done(keep(r, j, known), "言葉として見つからなかった", true);
   }).catch(function(err){ return done(tidy(err && err.list, r), ukWhy(err)); });
@@ -9326,11 +9365,16 @@ function keptN(){ return S.hand.filter(function(x){ return x.keep; }).length + S
 function tileChar(t){ return VAR[t.b] ? Array.from(VAR[t.b])[t.v] : t.b; }
 function findTile(id){ return S.hand.filter(function(t){ return t.id === id; })[0]; }
 function wordStr(){ return S.word.map(function(id){ return tileChar(findTile(id)); }).join(""); }
-function setMsg(text, cls, spin){
-  var m = $("msg"); m.className = "msg" + (cls ? " " + cls : ""); m.replaceChildren();
+function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札を前に付ける）。調べている間（spin）は、くるくるの印のかわりに、博士が首をかしげる */
+  var m = $("msg"); m.className = "msg" + (cls ? " " + cls : "") + (owl ? " gmsay" : ""); m.replaceChildren();
+  if (owl){
+    var g = el("span", "gm" + (spin ? " think" : "")), im = document.createElement("img"); im.src = GM_IMG; im.alt = "博士"; im.width = 40; im.height = 40; im.draggable = false; g.append(im);
+    m.append(g, el("span", "gmt", text || "")); return;   /* 顔は左、セリフは右。長いセリフは、セリフの中で折り返す */
+  }
   if (spin) m.append(el("span", "spin"));
   m.append(document.createTextNode(text || ""));
 }
+
 function newMatch(){
   S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound();
@@ -9396,13 +9440,13 @@ function render(){
   $("bRedraw").hidden = !canRedraw;
   $("bRedraw").textContent = ph === "pick" ? (nk ? (10 - nk) + "個を引き直す" : "全部引き直す") : "引き直す";
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
-  $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "判定中…" : "提出";
+  $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "しらべ中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
   var canDeep = !aiOff && S.deepR && !isDeep(S.deepR) && ((ph === "edit" && wordStr() === S.deepR) || (ph === "choose" && S.optR === S.deepR && S.opts.length < MAXALL));
   /* 候補が1つでそのまま札になったとき：ちがう言葉だったら、賢いAIでさがし直せる（1つの読みにつき1回。友だち対戦の3体目は、もう相手に封をして送っているので出さない） */
   var canWrong = ph === "made" && !aiOff && !!S.solo && S.solo.round === S.round && S.fighters.length === S.round && !isDeep(S.solo.r) && !(S.net && S.round >= 3);
   $("bDeep").hidden = !canDeep && !canWrong;
-  $("bDeep").textContent = ph === "made" ? "ちがう言葉だった？" : ph === "choose" ? "ほかの意味をさがす" : "賢いAIでくわしく調べる";
+  $("bDeep").textContent = ph === "made" ? "ちがう言葉だった？" : ph === "choose" ? "ほかの意味をさがす" : "もっとよく調べてもらう";
   /* 候補が入りきらない画面では、えらぶ間だけ手札をかくす */
   var sb = $("sBuild"), stg = $("stage"); sb.classList.remove("tight", "tight2");
   if (ph === "choose" && stg.scrollHeight > stg.clientHeight + 1){
@@ -9600,14 +9644,14 @@ $("bSubmit").addEventListener("click", function(){
   if (S.word.length < 2){ setMsg("2文字以上ならべてから提出しよう", "bad"); snd("reject"); return; }
   var r = wordStr(), round = S.round, match = S;
   snd("submit");
-  S.phase = "judging"; setMsg("「" + r + "」を判定している…", "", true); render();
+  S.phase = "judging"; setMsg(gm("look", r), "", true, true); render();
   candidates(r).then(function(res){
     if (S !== match || S.round !== round || S.phase !== "judging") return;
     settle(r, res.list, res.why, res.ai);
   });
 });
 function settle(r, list, why, ai){
-  if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg("「" + r + "」は出せない：" + (why || "言葉として見つからなかった"), "bad"); render(); snd("reject"); return; }
+  if (!list.length){ S.phase = "edit"; S.deepR = ai ? r : ""; setMsg(why || gm("none", r), "bad", false, true); render(); snd("reject"); return; }
   if (list.length === 1){
     if (S.fighters.some(function(f){ return f.name === list[0].name; })){ S.phase = "edit"; setMsg("「" + list[0].name + "」はもう出した。同じ札は1試合に1回まで", "bad"); render(); snd("reject"); return; }
     S.soloNext = {r:r, e:list[0], round:S.round, left:S.left || Math.max(1, S.dl - Date.now())};   /* 候補が1つで、えらばずに札になった。「ちがう言葉だった？」で、さがし直せるようにする */
@@ -9621,28 +9665,28 @@ $("bDeep").addEventListener("click", function(){
     var so = S.solo;
     if (aiOff || !so || so.round !== round || S.fighters.length !== round || isDeep(so.r) || (S.net && round >= 3)) return;
     var back = S.fighters.pop(); S.solo = null;   /* できた札をいったん取り消して、さがし直す。時計は、言葉を出したときの残りにもどす（さがしている間は止まる） */
-    S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg("賢いAIで「" + so.r + "」のほかの意味をさがしている…1分ほどかかることがある", "", true); render();
+    S.phase = "judging"; S.dl = 0; S.left = so.left; setMsg(gm("more"), "", true, true); render();
     deepSearch(so.r).then(function(res){
       if (S !== match || S.round !== round || S.phase !== "judging") return;
       var list = res.list.filter(function(x){ return !S.fighters.some(function(f){ return f.name === x.name; }); });
       if (res.added && list.length > 1){
         S.opts = list; S.optR = so.r; S.deepR = so.r; S.must = true; S.phase = "choose";
-        setMsg("候補が " + res.added + "つ ふえた。えらび直そう"); render(); snd("choose"); return;
+        setMsg(gm("found", res.added) + "。えらび直すがよい", "", false, true); render(); snd("choose"); return;
       }
       S.fighters.push(back); S.phase = "made"; S.left = 0; S.dl = round < 3 ? Date.now() + T_MADE : S.net ? 0 : Date.now() + T_GO;
-      setMsg(res.why || "ほかの意味は見つからなかった", "bad"); render(); snd("reject");
+      setMsg(res.why || gm("moreNone"), "bad", false, true); render(); snd("reject");
     });
     return;
   }
   if (!r || (from !== "edit" && from !== "choose")) return;
-  S.phase = "judging"; setMsg("賢いAIで「" + r + "」を調べている…1分ほどかかることがある", "", true); render();
+  S.phase = "judging"; setMsg(gm(from === "choose" ? "more" : "deep"), "", true, true); render();
   deepSearch(r).then(function(res){
     if (S !== match || S.round !== round || S.phase !== "judging") return;
     if (from === "choose"){
       S.opts = res.list; S.phase = "choose";
-      setMsg(res.added ? "候補が " + res.added + "つ ふえた" : (res.why || "ほかの意味は見つからなかった"), res.added ? "" : "bad"); render(); snd(res.added ? "choose" : "reject"); return;
+      setMsg(res.added ? gm("found", res.added) : (res.why || gm("moreNone")), res.added ? "" : "bad", false, true); render(); snd(res.added ? "choose" : "reject"); return;
     }
-    if (!res.list.length){ S.phase = "edit"; S.deepR = ""; setMsg("「" + r + "」は出せない：" + (res.why || "くわしく調べても見つからなかった"), "bad"); render(); snd("reject"); return; }
+    if (!res.list.length){ S.phase = "edit"; S.deepR = ""; setMsg(res.why || gm("deepNone", r), "bad", false, true); render(); snd("reject"); return; }
     settle(r, res.list, res.why, true);
   });
 });
@@ -10225,7 +10269,7 @@ function howFill(box){
   var ft = el("div", "ft"); ft.append(el("div", "tile", "く"), el("div", "tile", "ま"));
   var vw = el("div"), vs = el("div", "vs"), vr = el("div", "vsr"); vs.append(el("span", "", "🐻"), el("b", "", "💥"), el("span", "", "🐈")); vr.append("のこりHPが", el("br"), "多いほうの勝ち"); vw.append(vs, vr);
   flow.append(step(1, "言葉を作る", ft), el("i", "fa", "▶"), step(2, "札になる", miniEl(mk(EMB.get("くま")[0], "くま"))), el("i", "fa", "▶"), step(3, "ぶつける", vw));
-  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体を作るのは60秒まで", "札の強さとひとことは、AIが決める"].forEach(function(x){ pts.append(el("li", "", x)); });
+  ["3体作って、1体ずつ勝負。多く勝ったほうの勝ち", "1体60秒まで。余った時間は次の1体へ", "札の強さとひとことは、AIの博士が決める"].forEach(function(x){ pts.append(el("li", "", x)); });
   box.append(flow, pts);
 }
 howFill($("tHow")); howFill($("rHowIn"));
@@ -10242,7 +10286,7 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, tidy:tidy, toHira:toHira};
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
 })();
 </script>
 </body>

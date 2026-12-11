@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--disable-background-networking", "--no-first-run"])
     cx = b.new_context(viewport={"width": 390, "height": 740}); K = cx.new_page(); errs = []
     K.on("pageerror", lambda e: errs.append(str(e)))
-    K.goto("file:///home/claude/game/test/index.html"); K.wait_for_timeout(1500)
+    K.goto("file:///home/claude/game/test/index.html"); K.wait_for_timeout(1500); K.evaluate("() => window.__t.gm(0)")   # 博士のセリフは、いつも1つめ（v0.52）
     K.evaluate("() => { window.__t.times(99000, 99000, 99000); window.__t.big(false); }")
     K.click("#bStart"); K.wait_for_timeout(500)
     S = lambda expr: K.evaluate("() => { var S = window.__t.S(); return " + expr + "; }")
@@ -34,11 +34,11 @@ with sync_playwright() as p:
     left0 = S("S.solo && S.solo.left")
     ctl("set", {"delay": 1200})   # 代役のAIを少しおそくして、さがしている間のようすを見る
     K.click("#bDeep"); K.wait_for_timeout(150)
-    ok(S("S.phase") == "judging" and S("S.fighters.length") == 0 and "ほかの意味をさがしている" in K.inner_text("#msg"), "押すと、札を取り消して賢いAIでさがす（その間、時計は止まる：のこり %s秒）" % round((S("S.left") or 0) / 1000))
+    ok(S("S.phase") == "judging" and S("S.fighters.length") == 0 and K.inner_text("#msg") == "ほかの意味じゃな。書庫を見てくるぞ", "押すと、札を取り消して、博士がほかの意味をさがす（その間、時計は止まる：のこり %s秒）" % round((S("S.left") or 0) / 1000))
     wait("choose"); ctl("set", {"delay": 0})
     opts = K.locator("#opts .opt").all_inner_texts()
     ok(S("S.phase") == "choose" and len(opts) == 2 and any("鏖殺" in o for o in opts) and any("応札" in o for o in opts), "候補が2つになって、えらび直せる：" + " ／ ".join(o.split("\n")[0] for o in opts), opts)
-    ok(not K.is_visible("#bClear") and not K.is_visible("#bDeep") and "えらび直そう" in K.inner_text("#msg"), "さがし直したあとは「言葉を作り直す」は出ない（強さを見てからの、やり直しにならないように）")
+    ok(not K.is_visible("#bClear") and not K.is_visible("#bDeep") and "えらび直すがよい" in K.inner_text("#msg"), "さがし直したあとは「言葉を作り直す」は出ない（強さを見てからの、やり直しにならないように）")
     st = state(); ais = [a for a in st["ai"] if a["r"] == "おうさつ"]
     ok(len(ais) == 2 and ais[1]["deep"] is True, "AIを呼んだのは2回（ふつう1回＋くわしく1回）", [(a["model"], a["deep"]) for a in ais])
     K.locator("#opts .opt", has_text="鏖殺").first.click(); wait("made")
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     word("あるはかいうえおきく", "あるはか", pills=("ば", "ぱ")); wait("made")
     ok(S("S.fighters.length === 2 && S.fighters[1].name") == "アルパカ" and K.is_visible("#bDeep"), "2体目「あるぱか」も、候補が1つなので「ちがう言葉だった？」が出る")
     K.click("#bDeep"); K.wait_for_timeout(150); wait("made")
-    ok(S("S.fighters.length === 2 && S.fighters[1].name") == "アルパカ" and "ほかの意味は見つからなかった" in K.inner_text("#msg") and not K.is_visible("#bDeep"), "ほかの意味が無ければ、もとの札にもどる（もう一度は押せない）", [S("S.fighters.map(f => f.name)"), K.inner_text("#msg")])
+    ok(S("S.fighters.length === 2 && S.fighters[1].name") == "アルパカ" and K.inner_text("#msg") == "ほかの意味は、見つからんかった" and not K.is_visible("#bDeep"), "ほかの意味が無ければ、もとの札にもどる（もう一度は押せない）", [S("S.fighters.map(f => f.name)"), K.inner_text("#msg")])
     ok(K.inner_text("#bSubmit").startswith("3体目を作る"), "そのまま3体目へ進める：" + K.inner_text("#bSubmit"))
     # 3体目：かみ（手書きの図鑑に3つ）→ えらぶ画面から作る → 「ちがう言葉だった？」は出ない
     K.click("#bSubmit"); wait("edit")

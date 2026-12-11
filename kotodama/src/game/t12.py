@@ -75,9 +75,9 @@ with sync_playwright() as p:
 
     print("1. 部屋を作る")
     A = device()
-    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.51" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.51", txt(A, ".ver")); snap(A, "タイトル")
+    ok(A.locator("#bFriend").is_visible() and txt(A, "#bFriend") == "友だちと対戦する" and "v0.52" in txt(A, ".ver"), "タイトルに「友だちと対戦する」がある。版は v0.52", txt(A, ".ver")); snap(A, "タイトル")
     how = A.evaluate("() => ({steps: [...document.querySelectorAll('#tHow .fs p')].map(e => e.textContent), tiles: [...document.querySelectorAll('#tHow .ft .tile')].map(e => e.textContent).join(''), mini: document.querySelector('#tHow .mini').innerText.replace(/\\s+/g, ' '), pts: [...document.querySelectorAll('#tHow .pts li')].map(e => e.textContent), all: document.getElementById('sTitle').textContent})")
-    ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and "時間" not in how["all"],
+    ok(how["steps"] == ["1言葉を作る", "2札になる", "3ぶつける"] and how["tiles"] == "くま" and "熊" in how["mini"] and "260" in how["mini"] and "210" in how["mini"] and len(how["pts"]) == 3 and "60秒" in how["pts"][1] and "織田信長" not in how["all"] and how["all"].count("時間") == 1 and "余った時間" in how["pts"][1],   # 「時間」は、説明の「余った時間は次の1体へ」の1か所だけ（前の見本の札「時間」は出ていない）
        "タイトルのあそび方：「く・ま」→ 熊の札（260／210）→ ぶつける、の3コマと、決まり3行。前の札（織田信長・時間）は出ていない", how)
     clip = A.evaluate("() => [...document.querySelectorAll('#tHow .fv')].map(v => { const a = v.getBoundingClientRect(); return [...v.querySelectorAll('*')].every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= a.left - 1 && r.right <= a.right + 1 && r.top >= a.top - 1 && r.bottom <= a.bottom + 1); }); })")
     ok(all(clip), "3コマの中身が、コマからはみ出していない", clip)

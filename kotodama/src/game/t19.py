@@ -77,8 +77,8 @@ with sync_playwright() as p:
     K.click("#bSubmit"); until("() => window.__t.S().phase === 'edit'")
     # 「こうすたー」は図鑑にない → 受付係に聞く → 出せない
     l1 = len(looks())
-    word("こうすたーあいえかき", "こうすたー"); until("() => window.__t.S().phase === 'edit' && document.getElementById('msg').textContent.includes('出せない')", 12000)
-    ok("「こうすたー」は出せない" in K.inner_text("#msg") and [x.get("r") for x in looks()[l1:]] == ["こうすたー"], "「こうすたー」は出せない（図鑑になく、受付係に打ったままの読みで聞いた）：" + K.inner_text("#msg"), looks()[l1:])
+    word("こうすたーあいえかき", "こうすたー"); until("() => window.__t.S().phase === 'edit' && document.getElementById('msg').classList.contains('bad')", 12000)
+    ok("bad" in K.get_attribute("#msg", "class") and S("S.fighters.length") == 2 and [x.get("r") for x in looks()[l1:]] == ["こうすたー"], "「こうすたー」は出せない（図鑑になく、受付係に打ったままの読みで聞いた）：" + K.inner_text("#msg"), looks()[l1:])
     K.click("#bClear"); K.wait_for_timeout(100)
     # 候補が2つ：とおる → 通る と トール からえらぶ
     word("とおるあいうえかきく", "とおる"); until("() => window.__t.S().phase === 'choose'")

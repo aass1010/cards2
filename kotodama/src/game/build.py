@@ -13,6 +13,11 @@ conf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("confi
 uk = conf.get("uketsuke", "")
 assert uk == "" or re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", uk), "受付係のURLの形がちがう"
 assert "sk-ant-" not in t, "鍵らしい文字がページに入っている"
+# ゲームマスターの博士の顔（hakase.png。まさちゃんが用意した絵の、顔のところを132pxに小さくしたもの）。ページ1枚で動くように、絵もページの中に入れる
+import base64
+hk = base64.b64encode(open("hakase.png", "rb").read()).decode()
+assert t.count("__HAKASE__") == 1 and len(hk) < 20000
+t = t.replace("__HAKASE__", hk)
 filled = t.replace("`__ZUKAN2__`", "`" + z2 + "`").replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
 # 友だち対戦の通り道：config.json の ntfy（札の卓と同じ ntfy.sh）。空なら、友だち対戦のボタンを出さない
 nt = conf.get("ntfy", "https://ntfy.sh")
@@ -24,7 +29,7 @@ ver = re.search(r'class="ver">\s*(v\d+\.\d+)', out).group(1)
 open("dist/version.txt", "w", encoding="utf-8").write(ver + "\n")   # ページが「新しい版が出ているか」を見るための、小さなファイル
 # 検査用：受付係の代役（sim/daiyaku.js）につなぐ。小さな窓口（__t）も足す
 tout = filled.replace('"__UKETSUKE__"', json.dumps(os.environ.get("KOTODAMA_TEST_URL", "http://127.0.0.1:8787/exec"))).replace('"__NTFY__"', json.dumps(os.environ.get("KOTODAMA_TEST_NTFY", "http://127.0.0.1:8788")))
-hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, big:function(on){ if (!on){ BIG.clear(); NAMEIDX = null; Object.keys(DONE).forEach(function(k){ delete DONE[k]; }); } }, times:function(w, m, g, h){ T_WORD = w; T_MADE = m; T_GO = g; if (h != null) T_HURRY = h; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
+hook = 'window.__t = {snd:function(){ return {state: AC && AC.state, bgm: bgmName, mode: sndMode, timer: !!bgmTimer}; }, S:function(){return S;}, B:function(){return B;}, N:function(){return N;}, gm:function(i){ GMI = i; }, big:function(on){ if (!on){ BIG.clear(); NAMEIDX = null; Object.keys(DONE).forEach(function(k){ delete DONE[k]; }); } }, times:function(w, m, g, h){ T_WORD = w; T_MADE = m; T_GO = g; if (h != null) T_HURRY = h; }, hand:function(a){ S.hand = a.map(function(b){ return {id:++uid, b:b, v:0, kept:false}; }); S.word = []; render(); }, save:saveReg, load:loadReg, opts:function(list, r, link){ S.opts = list; S.optR = r; S.deepR = link ? r : ""; S.phase = "choose"; setMsg("えらぶまで、強さは見えない"); render(); }};\n})();'
 i = tout.rindex("})();")
 open("test/index.html", "w", encoding="utf-8").write(tout[:i] + hook + tout[i + 5:])
 print("built", len(out.encode("utf-8")), "bytes", "| 受付係:", uk or "（まだなし）")
