@@ -34,16 +34,26 @@ base = {}
 for line in z.split("\n"):
     p = line.split("|"); assert len(p) == 7, line
     base.setdefault(p[0], []).append(p[1])
+nhand = sum(len(v) for v in base.values())
+base_hand = {k: list(v) for k, v in base.items()}   # 検査用：手書きの図鑑の表記だけ
+for line in open("zukan2.txt", encoding="utf-8").read().split("\n"):   # 大きな図鑑の表記も知らせる（くわしく調べるとき、同じ言葉をAIが出し直さないように）
+    p = line.split("|")
+    if len(p) == 7 and p[1] not in base.setdefault(p[0], []): base[p[0]].append(p[1])
 tb = script[script.index("var TESTS = ["):]; tb = tb[:tb.index("];")]
 tests = re.findall(r'\["([ぁ-んー]+)",\[', tb)
-assert len(tests) == 61 and sum(len(v) for v in base.values()) == len(z.split("\n")), (len(tests), len(base))
+assert len(tests) >= 61 and len(set(tests)) == len(tests) and nhand == len(z.split("\n")), (len(tests), len(base))
 g = open("../uketsuke/uketsuke.template.gs", encoding="utf-8").read()
 assert g.count("__BASE__") == 1 and g.count("__TEST_YOMI__") == 1 and g.count("__CONF_DEFAULT__") == 1
 # AIへの頼み方（uketsuke/prompt.json）。GitHubに置くものと同じ中身を、読めないときのために内蔵もする
 pj = json.load(open("../uketsuke/prompt.json", encoding="utf-8"))
 assert "<<r>>" in "\n".join(pj["judge"]) and "<<known>>" in "\n".join(pj["judge"]) and "<<deep>>" in "\n".join(pj["judge"])
 g = g.replace("__CONF_DEFAULT__", json.dumps(pj, ensure_ascii=False, separators=(",", ":")))
+g_hand = g.replace("__BASE__", json.dumps(base_hand, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))
 g = g.replace("__BASE__", json.dumps(base, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))
 assert "sk-ant-" not in g.replace("sk-ant- で始まる", "").replace("/^sk-ant-/", ""), "鍵らしい文字が受付係のプログラムに入っている"
 open("../uketsuke/uketsuke.gs", "w", encoding="utf-8").write(g)
+# 検査用（貼らない）：手書きの図鑑の表記だけを知っている受付係。前からの検査は、こちらで回す。ちがいは BASE の1行だけ
+d = [i for i, (x, y) in enumerate(zip(g.split("\n"), g_hand.split("\n"))) if x != y]
+assert len(g.split("\n")) == len(g_hand.split("\n")) and len(d) == 1 and g.split("\n")[d[0]].startswith("const BASE = "), d
+open("../sim/uketsuke.test.gs", "w", encoding="utf-8").write(g_hand)
 print("uketsuke.gs", len(g.encode("utf-8")), "bytes |", len(base), "読み", len(tests), "テスト語")

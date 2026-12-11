@@ -154,7 +154,12 @@ function cpuTeam(){
 }
 
 /* ---- 受付係（みんなの図鑑と、AI判定の窓口）。AIの鍵は受付係の中だけにあり、ページは持たない ---- */
-var aiOff = !UK_URL, MISS = {}, FRESH = {}, STALE = 24 * 3600 * 1000;
+var aiOff = !UK_URL, MISS = {}, FRESH = {}, STALE = 24 * 3600 * 1000, GEN_KEY = "kotodama.gen.v1";
+function genSeen(j){   // 受付係の図鑑が作り直されていたら（世代の番号が変わったら）、電話に覚えた前の判定を捨てる
+  try { if (!j || typeof j.gen !== "string" || !j.gen) return; var old = localStorage.getItem(GEN_KEY);
+    if (old && old !== j.gen){ localStorage.removeItem(SH_KEY); MISS = {}; FRESH = {}; }
+    localStorage.setItem(GEN_KEY, j.gen); } catch (e){}
+}
 function cid(){
   var c = "";
   try { c = localStorage.getItem(CID_KEY) || ""; } catch (e){}
@@ -186,7 +191,7 @@ function ukWhy(err){
   return "判定に失敗した。もう一度ためしてね";
 }
 if (aiOff) $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる";
-else ask({op:"ping"}, 20000).then(function(j){ $("aiStat").textContent = j.ai ? "図鑑にない言葉はAIが判定する" : "いまはAI判定なし。図鑑の言葉で遊べる"; },
+else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? "図鑑にない言葉はAIが判定する" : "いまはAI判定なし。図鑑の言葉で遊べる"; },
   function(){ $("aiStat").textContent = "いまはAI判定なし。図鑑の言葉で遊べる"; });
 function isDeep(r){ var x = regOf(loadReg(), r); return !!((x && x.d) || (MISS[r] && MISS[r].d)); }
 function keep(r, j, known){
@@ -954,7 +959,10 @@ var TESTS = [
   ["ぴかちゅう",["ピカチュウ"]],["くらうど",["クラウド"]],["せふぃろす",["セフィロス"]],["かーびぃ",["カービィ"]],["すらいむ",["スライム"]],
   ["あまてらす",["天照","アマテラス"]],["すさのお",["スサノオ","須佐之男","素戔嗚"]],["ぜうす",["ゼウス"]],["ぬらりひょん",["ぬらりひょん"]],["つちのこ",["ツチノコ","つちのこ"]],
   ["きしゃ",["記者","汽車"],"all"],["こうしょう",["交渉","高尚"],"all"],["はし",["橋","箸"],"all"],["たいじん",["タイ人"]],
-  ["ぬぬ",[],"none"],["ほげぷー",[],"none"],["はしる",["走る"]]
+  ["ぬぬ",[],"none"],["ほげぷー",[],"none"],["はしる",["走る"]],
+  // 2026-12-11 の決まり（通す言葉を広げた）の分
+  ["きらく",["気楽"]],["たべる",["食べる"]],["あかい",["赤い"]],["どきどき",["どきどき","ドキドキ"]],["ありがとう",["ありがとう","有難う","有り難う"]],
+  ["めっちゃ",["めっちゃ","滅茶"]],["とうきょう",["東京"]],["はしった",[],"none"],["あかいはな",[],"none"]
 ];
 var testBusy = false;
 function runTest(tier, label){
@@ -964,14 +972,15 @@ function runTest(tier, label){
   ask({op:"test", tier:tier === "default" ? "deep" : "quick"}, 240000).then(function(j){
     var d = j.d;
     var ok = 0, rows = [];
-    TESTS.forEach(function(t){
+    var asked = TESTS.filter(function(t){ return d && Object.prototype.hasOwnProperty.call(d, t[0]); });   // 受付係が実際に聞いた言葉だけを数える（受付係が古い版だと、新しく足した言葉は聞かない）
+    asked.forEach(function(t){
       var got = (d && Array.isArray(d[t[0]]) ? d[t[0]] : []).filter(function(c){ return c && toHira(c.yomi) === t[0]; }).map(function(c){ return String(c.name || "").slice(0, 16); });
       function has(x){ return got.some(function(g){ return g.indexOf(x) >= 0; }); }
       var pass = t[2] === "none" ? got.length === 0 : t[2] === "all" ? t[1].every(has) : t[1].some(has);
       if (pass) ok++; else rows.push([t[0], t[2] === "none" ? "出ないのが正解" : "ほしかった: " + t[1].slice(0, 2).join(t[2] === "all" ? " と " : " / "), "出たもの: " + (got.length ? got.join("、") : "なし")]);
     });
     msg.textContent = "";
-    var head = el("div", "tsum"); head.append(el("b", "", label + "： " + TESTS.length + "語中 " + ok + "語 正しく判定"), el("span", "", rows.length ? "下が、うまくいかなかった言葉" : "全部うまくいった"));
+    var head = el("div", "tsum"); head.append(el("b", "", label + "： " + asked.length + "語中 " + ok + "語 正しく判定"), el("span", "", rows.length ? "下が、うまくいかなかった言葉" : "全部うまくいった"));
     var blk = el("div", "tblk"); blk.append(head);
     rows.forEach(function(r){ var row = el("div", "trow2"); row.append(el("b", "", r[0]), el("span", "", r[1]), el("span", "", r[2])); blk.append(row); });
     box.prepend(blk);
@@ -985,7 +994,7 @@ function netTime(){
   var n = $("tNet"), t0 = performance.now();
   if (aiOff){ n.textContent = ""; return; }
   n.textContent = "受付係の返事をはかっている…";
-  ask({op:"ping"}, 20000).then(function(j){ n.textContent = "受付係の返事：" + ((performance.now() - t0) / 1000).toFixed(1) + "秒" + (j.ai ? "" : "（AIはお休み中）"); }, function(){ n.textContent = "受付係に届かない"; });
+  ask({op:"ping"}, 20000).then(function(j){ genSeen(j); n.textContent = "受付係の返事：" + ((performance.now() - t0) / 1000).toFixed(1) + "秒" + (j.ai ? "" : "（AIはお休み中）"); }, function(){ n.textContent = "受付係に届かない"; });
 }
 $("bTest").addEventListener("click", function(){ show("sTest"); netTime(); });
 $("bTestBack").addEventListener("click", function(){ show("sTitle"); });

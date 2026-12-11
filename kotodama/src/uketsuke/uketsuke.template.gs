@@ -22,7 +22,7 @@
 //
 // このファイルは game/build.py が uketsuke.template.gs から作る（手書きの図鑑の表記と、判定テストの読みを入れる）。直すときは、もとのほうを直す。
 
-const VER = 2;
+const VER = 3;
 const API_URL = 'https://api.anthropic.com/v1/messages', API_VER = '2026-10-21';
 // AIへの頼み方（文章・使うAI・考える深さ）は、GitHubのファイルから読む。まさちゃんの手を借りずに直せるように。読めないときは、下の内蔵のもので動く
 const CONF_URL = 'https://aass1010.github.io/cards2/kotodama/prompt.json';
@@ -197,15 +197,21 @@ function out_(cur, more) {
 }
 
 // ---------- お金の上限と、連打よけ ----------
+// お金の数え方（第3版から）：「きょう」は遊びの分だけ。判定テストの分は別に数える（テストのせいで、その日の遊びが止まらないように）。「今月」は両方を足す
 function spent_() {
   const p = props_(), d = day_();
-  return { day: parseFloat(p.getProperty('spend:' + d)) || 0, month: parseFloat(p.getProperty('spend:' + d.slice(0, 7))) || 0 };
+  return { day: parseFloat(p.getProperty('spend:' + d)) || 0, month: parseFloat(p.getProperty('spend:' + d.slice(0, 7))) || 0, test: parseFloat(p.getProperty('tspend:' + d)) || 0 };
 }
-function spend_(usd) {   // lock の中で呼ぶ
+function spend_(usd, test) {   // lock の中で呼ぶ
   if (!(usd > 0)) return;
-  const p = props_(), d = day_(), kd = 'spend:' + d, km = 'spend:' + d.slice(0, 7);
-  p.setProperty(kd, String(Math.round(((parseFloat(p.getProperty(kd)) || 0) + usd) * 1e6) / 1e6));
-  p.setProperty(km, String(Math.round(((parseFloat(p.getProperty(km)) || 0) + usd) * 1e6) / 1e6));
+  const p = props_(), d = day_();
+  const add = function (k) { p.setProperty(k, String(Math.round(((parseFloat(p.getProperty(k)) || 0) + usd) * 1e6) / 1e6)); };
+  add((test ? 'tspend:' : 'spend:') + d); add('spend:' + d.slice(0, 7));
+}
+// 図鑑の世代：「図鑑」か「調べた読み」のシートが新しく作り直されると、番号が変わる（まっさらにしたとき、シートの名前を変えてよけたとき）。
+// ページはこれを見て、電話に覚えた前の判定を捨てる
+function gen_() {
+  try { return sheet_(SH_ZUKAN, ZHEAD).getSheetId() + '.' + sheet_(SH_YOMI, YHEAD).getSheetId(); } catch (e) { return ''; }
 }
 function burst_(cid) {
   const c = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000);
@@ -409,7 +415,7 @@ function test_(tier) {
   const key = key_();
   if (!key) return { ok: 0, why: 'off' };
   const s = spent_();
-  if (s.day >= num_('DAY_USD', DAY_USD) || s.month >= num_('MONTH_USD', MONTH_USD)) return { ok: 0, why: 'cap' };
+  if (s.month >= num_('MONTH_USD', MONTH_USD)) return { ok: 0, why: 'cap' };   // 判定テストは「今月」の上限と、1日の回数だけで止める
   const p = props_(), tk = 'test:' + day_(), n = parseInt(p.getProperty(tk), 10) || 0;
   if (n >= TEST_PER_DAY) return { ok: 0, why: 'cap' };
   p.setProperty(tk, String(n + 1));
@@ -440,9 +446,9 @@ function test_(tier) {
   }
   rest.forEach(function (y) { d[y] = []; });
   const lock = LockService.getScriptLock();
-  try { lock.waitLock(20000); spend_(sum.usd); } catch (e) {} finally { try { lock.releaseLock(); } catch (e) {} }
+  try { lock.waitLock(20000); spend_(sum.usd, true); } catch (e) {} finally { try { lock.releaseLock(); } catch (e) {} }
   sum.note = ((Date.now() - t0) / 1000).toFixed(0) + '秒' + (rest.length ? ' 答えなし' + rest.length + '語 ' + sum.note : '');
-  log_('（61語）', '判定テスト', model, sum, sum.err ? 'できなかった（' + sum.err + '）' : Object.keys(d).length + '語ぶんの答え');
+  log_('（' + TEST_YOMI.length + '語）', '判定テスト', model, sum, sum.err ? 'できなかった（' + sum.err + '）' : Object.keys(d).length + '語ぶんの答え');
   if (sum.err) return { ok: 0, why: sum.err };
   return { ok: 1, d: d, usd: Math.round(sum.usd * 1e4) / 1e4, failed: rest.length, model: model };
 }
@@ -474,7 +480,7 @@ function logs_() {
 // ---------- 入り口 ----------
 function ping_() {
   const s = spent_(), has = !!key_();
-  return { ok: 1, ai: has && s.day < num_('DAY_USD', DAY_USD) && s.month < num_('MONTH_USD', MONTH_USD) ? 1 : 0 };
+  return { ok: 1, ai: has && s.day < num_('DAY_USD', DAY_USD) && s.month < num_('MONTH_USD', MONTH_USD) ? 1 : 0, gen: gen_() };
 }
 // 図鑑をまるごと読む（写しを取る・大きな図鑑にまとめるとき用）。?op=dump&from=0
 function dump_(from) {
@@ -503,8 +509,8 @@ function hello_(q) {
     'AIへの頼み方：' + cfg_().src + 'のもの（第' + (cfg_().c.v || '?') + '版）　ふだん ' + model_(false) + '／くわしく ' + model_(true),
     'いまの状態：' + (props_().getProperty('launched') ? '本番' : '試運転（登録された言葉は、まっさらにできる）'),
     'AIが登録した言葉：' + words + '語',
-    'きょう使ったお金：' + s.day.toFixed(3) + 'ドル（上限 ' + num_('DAY_USD', DAY_USD) + 'ドル）',
-    '今月使ったお金：' + s.month.toFixed(3) + 'ドル（上限 ' + num_('MONTH_USD', MONTH_USD) + 'ドル）'];
+    'きょう使ったお金：遊び ' + s.day.toFixed(3) + 'ドル（上限 ' + num_('DAY_USD', DAY_USD) + 'ドル）／判定テスト ' + s.test.toFixed(3) + 'ドル（上限には数えない）',
+    '今月使ったお金：' + s.month.toFixed(3) + 'ドル（遊びとテストの合計。上限 ' + num_('MONTH_USD', MONTH_USD) + 'ドル）'];
   if (q.op === 'check') lines.push(check_());
   return lines.join('\n');
 }

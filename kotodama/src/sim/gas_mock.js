@@ -77,6 +77,7 @@ function Range(name, row, col, nr, nc) {
 function Sheet(name) {
   return {
     getName() { return name; },
+    getSheetId() { return book(b => { const sh = find(b, name); if (!sh.id) { b.nextId = (b.nextId || 1000) + 1; sh.id = b.nextId; } return sh.id; }, true); },
     setName(n) { book(b => { if (find(b, n)) throw new Error("その名前のシートはすでに存在します"); find(b, name).name = n; }, true); name = n; return this; },
     appendRow(arr) {
       if (!Array.isArray(arr)) throw new Error("appendRow には配列を渡す");
@@ -105,7 +106,7 @@ function Sheet(name) {
 }
 const SS = {
   getSheetByName(n) { return book(b => !!find(b, n)) ? Sheet(n) : null; },
-  insertSheet(n) { book(b => { if (find(b, n)) throw new Error("シート名「" + n + "」はすでに存在しています。別の名前を入力してください。"); b.sheets.push({ name: n, rows: [], max: 1000, frozen: 0, text: {} }); }, true); return Sheet(n); },
+  insertSheet(n) { book(b => { if (find(b, n)) throw new Error("シート名「" + n + "」はすでに存在しています。別の名前を入力してください。"); b.nextId = (b.nextId || 1000) + 1; b.sheets.push({ name: n, id: b.nextId, rows: [], max: 1000, frozen: 0, text: {} }); }, true); return Sheet(n); },
   getSheets() { return book(b => b.sheets.map(s => s.name)).map(Sheet); },
   deleteSheet(sh) { const n = sh.getName(); book(b => { const i = b.sheets.findIndex(s => s.name === n); if (i < 0) throw new Error("シートがない"); b.sheets.splice(i, 1); }, true); }
 };

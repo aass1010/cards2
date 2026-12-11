@@ -174,9 +174,15 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   const tq = await post({ op: "test", tier: "quick" }); const tn1 = (await state()).ai.length;
   const td = await post({ op: "test", tier: "deep", prompt: "ここに好きな文章" }); st = await state();
   const tai = st.ai.slice(tn0);
-  ok(tq.ok === 1 && Object.keys(tq.d).length === 61 && td.ok === 1 && tn1 - tn0 === 61 && tai.length === 122 && tai.slice(0, 61).every(a => a.model === "claude-haiku-5-5" && a.known === "なし") && tai.slice(61).every(a => a.model === "claude-sonnet-5-5"), "61語を、本物の判定と同じ頼み方で1語ずつ聞く（速いAI 61回・賢いAI 61回）", [tq.ok, tq.why, tn1 - tn0, tai.length]);
+  const TN = Object.keys(tq.d || {}).length;
+  ok(tq.ok === 1 && TN >= 61 && td.ok === 1 && tn1 - tn0 === TN && tai.length === TN * 2 && tai.slice(0, TN).every(a => a.model === "claude-haiku-5-5" && a.known === "なし") && tai.slice(TN).every(a => a.model === "claude-sonnet-5-5"), TN + "語を、本物の判定と同じ頼み方で1語ずつ聞く（速いAIと賢いAIで、それぞれ " + TN + "回）", [tq.ok, tq.why, tn1 - tn0, tai.length]);
+  ok(tq.d["たべる"] && tq.d["たべる"][0].name === "食べる" && tq.d["とうきょう"][0].name === "東京" && tq.d["はしった"].length === 0, "新しい決まりの言葉（うごきの言葉・土地・形を変えたもの）も、判定テストに入っている");
   ok(tq.d["かものはし"][0].name === "カモノハシ" && tq.d["ぬぬ"].length === 0 && tq.d["ほわちょん"].length === 0 && td.d["ほわちょん"][0].name === "花城" && tq.d["たいじん"].some(c => c.name === "タイ人" && c.hp === 90), "答えは、読みの確かめを通ったものだけが返る（数値とひとことも見られる）", [tq.d["かものはし"], tq.d["たいじん"]]);
   st = await state(); ok(!rowsOf(st, "かものはし").length && !sheet(st, "調べた読み").some(x => x[0] === "かものはし"), "判定テストの答えは、図鑑には書かない");
+  const h3 = await get(""), pr3 = (await state()).props || {};
+  const dayKey = Object.keys(pr3).find(k => /^spend:\d{4}-\d\d-\d\d$/.test(k)), tKey = Object.keys(pr3).find(k => /^tspend:/.test(k)), mKey = Object.keys(pr3).find(k => /^spend:\d{4}-\d\d$/.test(k));
+  ok(tKey && parseFloat(pr3[tKey]) > 0 && Math.abs(parseFloat(pr3[mKey]) - (parseFloat(pr3[dayKey] || 0) + parseFloat(pr3[tKey]))) < 1e-4 && /遊び [0-9.]+ドル/.test(h3) && /判定テスト [0-9.]+ドル（上限には数えない）/.test(h3),
+    "第3版：判定テストのお金は「きょうの遊び」に数えない（別に数えて、今月の合計には入れる）", [dayKey && pr3[dayKey], tKey && pr3[tKey], mKey && pr3[mKey]]);
   let capped = null; for (let i = 0; i < 6; i++) capped = await post({ op: "test", tier: "quick" });
   ok(capped.ok === 0 && capped.why === "cap", "判定テストは1日6回まで");
   const hello = await get(""), chk = await get("?op=check"), chk2 = await get("?op=check");
@@ -213,8 +219,12 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
 
   console.log("15d. 試運転の言葉をまっさらにする／本番にする／記録を読む");
   await fresh(); await look("たいじん"); await look("かみ"); await look("ぬぬ"); st = await state(); const aiB = st.ai.length;
+  const g1 = await post({ op: "ping" }), g1b = await post({ op: "ping" });
   const rs1 = await post({ op: "reset" }); st = await state();
-  const tabs = st.book.sheets.map(x => x.name);
+  const tabs = st.book.sheets.map(x => x.name);   // 「まっさら」の直後のようす（このあと接続だめしをすると、空の図鑑がすぐ作り直される）
+  const g2 = await post({ op: "ping" });
+  ok(typeof g1.gen === "string" && g1.gen.length > 2 && g1.gen === g1b.gen && g2.gen && g2.gen !== g1.gen, "第3版：図鑑の世代の番号は、ふだんは同じで、図鑑を作り直すと変わる：" + g1.gen + " → " + g2.gen);
+  st = await state();
   ok(rs1.ok === 1 && rs1.moved === 2 && tabs.filter(n => /^図鑑 試し\d+$/.test(n)).length === 1 && tabs.filter(n => /^調べた読み 試し\d+$/.test(n)).length === 1 && !tabs.includes("図鑑"), "まっさらにする：図鑑と「調べた読み」を別の名前によける（消さない）：" + tabs.filter(n => n.includes("試し")).join("、"), tabs);
   const again = await look("たいじん"); st = await state();
   ok(again.ok === 1 && again.list.length === 4 && st.ai.length === aiB + 1 && rowsOf(st, "たいじん").length === 4 && sheet(st, "図鑑").length === 5, "そのあとは、新しい図鑑に一から登録される");

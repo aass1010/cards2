@@ -7,7 +7,7 @@
 const http = require("http"), fs = require("fs"), path = require("path"), cp = require("child_process"), url = require("url");
 const fake = require("./fake_ai.js");
 const PORT = parseInt(process.argv[2] || "8787", 10), ROOT = path.join(__dirname, "..");
-const STATE = path.join(__dirname, "state-" + PORT), GAS = process.env.GAS_FILE || path.join(ROOT, "uketsuke", "uketsuke.gs");
+const STATE = path.join(__dirname, "state-" + PORT), GAS = process.env.GAS_FILE === "real" ? path.join(ROOT, "uketsuke", "uketsuke.gs") : process.env.GAS_FILE || (fs.existsSync(path.join(__dirname, "uketsuke.test.gs")) ? path.join(__dirname, "uketsuke.test.gs") : path.join(ROOT, "uketsuke", "uketsuke.gs"));   // ふだんは検査用（手書きの図鑑の表記だけ）。GAS_FILE=real で、貼る本物（大きな図鑑の表記つき）
 const KEY = "sk-ant-test-0000-ThisIsTheFakeKey-DoNotLeak";
 const MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 const TESTS = (() => { try { const s = fs.readFileSync(path.join(ROOT, "game", "script.js"), "utf8"); return eval(s.slice(s.indexOf("var TESTS = ") + 12, s.indexOf("];", s.indexOf("var TESTS = ")) + 1)); } catch (e) { return []; } })();
