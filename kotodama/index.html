@@ -43,6 +43,7 @@ p,h1,ol{margin:0}
   display:grid;place-items:center;font:900 calc(var(--t)*.56)/1 var(--f-body);color:var(--ink);position:relative;touch-action:none;cursor:pointer}
 .tile.lift{opacity:.25}
 .tile.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 10px 0 rgba(13,20,64,.55);margin:0}
+.tile.ghost.dock{transition:transform .1s ease-out}
 .slot{width:var(--t);height:var(--t);border-radius:12px;border:2px dashed rgba(255,255,255,.3)}
 
 .card{--sc:var(--s1);width:100%;max-width:330px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:20px;
@@ -150,7 +151,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.42 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.43 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -183,6 +184,14 @@ p,h1,ol{margin:0}
 .word.empty::after{content:"ここに文字をならべる（2〜10文字）";position:absolute;left:0;right:0;top:0;height:var(--t);display:grid;place-items:center;font-size:14px;color:var(--soft);opacity:.85;pointer-events:none}
 .gapc{width:var(--t);height:var(--t)}
 .cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+/* つかんで動かしている間の目印（v0.43）：はなすと入る場所に黄色い点線のわく。まわりの文字はすべってよける */
+.word .cell{transition:transform .13s ease-out}
+.dropc{width:var(--t);height:var(--t);border-radius:12px;border:3px dashed var(--pop);background:rgba(255,212,59,.18);animation:dropin .13s ease-out}
+@keyframes dropin{from{transform:scale(.55);opacity:.2}to{transform:none;opacity:1}}
+.cell.landing .tile.lift{opacity:1;background:rgba(255,212,59,.18);border:3px dashed var(--pop);box-shadow:none;color:transparent}
+.cell.landing .pill,.cell.going .pill{visibility:hidden}
+.cell.going .tile.lift{opacity:.12}
+.slot.back{border:3px dashed var(--pop);background:rgba(255,212,59,.18)}
 .pill{width:var(--t);height:34px;border-radius:10px;border:2px solid var(--ink);background:var(--pop);color:var(--ink);font:900 17px/1 var(--f-body);box-shadow:0 3px 0 var(--ink);cursor:pointer;touch-action:manipulation;padding:0}
 .pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .pillsp{height:34px}
@@ -7222,12 +7231,17 @@ function renderOpts(){
     box.append(b);
   });
 }
-function renderWord(){
+function wordTs(n){   /* 置き場に n 文字ならべるときの、文字札1枚の大きさ */
+  var width = $("sBuild").clientWidth - 32;
+  return Math.min(60, Math.floor((width - 32) / 5), Math.floor((width - 10 - (Math.max(n, 5) - 1) * 6) / Math.max(n, 5)));
+}
+function renderWord(hole){   /* hole：つかんでいる文字が「はなすとここに入る」場所（手札から持ってきたときだけ使う）。その番号に黄色い点線のわくを描く */
   var w = $("word"); w.replaceChildren();
-  var n = S.word.length, width = $("sBuild").clientWidth - 32;
-  var ts = Math.min(60, Math.floor((width - 32) / 5), Math.floor((width - 10 - (Math.max(n, 5) - 1) * 6) / Math.max(n, 5)));
+  var has = hole != null, n = S.word.length + (has ? 1 : 0), ts = wordTs(n);
+  var put = function(){ var c = el("div", "cell drop"); c.append(el("div", "dropc"), el("div", "pillsp")); w.append(c); };
   w.style.setProperty("--t", ts + "px"); w.classList.toggle("empty", n === 0);
-  S.word.forEach(function(id){
+  S.word.forEach(function(id, i){
+    if (has && i === hole) put();
     var t = findTile(id), cell = el("div", "cell"); cell.dataset.id = id;
     var te = tileEl(t, "word"); if (S.phase === "pick") te.classList.add("keep");   /* 引き直しをえらぶ間：ならべた文字は「のこす」 */
     cell.append(te);
@@ -7240,6 +7254,7 @@ function renderWord(){
     } else cell.append(el("div", "pillsp"));
     w.append(cell);
   });
+  if (has && hole >= S.word.length) put();
   for (var i = n; i < 5; i++){ var c = el("div", "cell"); c.append(el("div", "gapc"), el("div", "pillsp")); w.append(c); }
 }
 function renderHand(){
@@ -7283,33 +7298,79 @@ function onMove(e){
     g.classList.add("ghost"); g.style.width = r.width + "px"; g.style.height = r.height + "px"; g.style.fontSize = getComputedStyle(drag.d).fontSize;
     document.body.append(g); drag.ghost = g; drag.w = r.width; drag.h = r.height; drag.d.classList.add("lift");
   }
-  if (drag.moved) drag.ghost.style.transform = "translate(" + (e.clientX - drag.w / 2) + "px," + (e.clientY - drag.h * .95) + "px) scale(1.12)";
+  if (drag.moved){
+    dragShow(e);
+    var gx = e.clientX - drag.w / 2, gy = e.clientY - drag.h * .95, dock = drag.hole >= 0;
+    if (dock){   /* 置き場の上では、持っている札を「入る場所」の真上にぴたっと寄せる（指やほかの札にかくれず、どこに入るかがひと目で分かる） */
+      var m = S.word.length + (S.word.indexOf(drag.t.id) >= 0 ? 0 : 1), ts = wordTs(m), slots = Math.max(m, 5), r = $("word").getBoundingClientRect();
+      gx = r.left + (r.width - (slots * ts + (slots - 1) * 6)) / 2 + drag.hole * (ts + 6) + ts / 2 - drag.w / 2;
+      gy = r.top - drag.h * .72;
+    }
+    drag.ghost.classList.toggle("dock", dock);
+    drag.ghost.style.transform = "translate(" + gx + "px," + gy + "px) scale(1.12)";
+  }
+}
+/* つかんで動かしている間、「はなすとここに入る」場所を見せる（v0.43。まさちゃんの案：iPhoneのホーム画面のように、ほかの文字がよける）。
+   手札から持ってきた文字：置き場を「入ったあとの形」に描き直して、入る所に黄色い点線のわくを出す（つかんでいる札は手札の中にあるので、置き場を描き直しても落ちない）。
+   置き場の中の文字：描き直すとつかんでいる札が消えてしまうので、描き直さずに、まわりの札を横にすべらせる。
+   はなしたときは、そのとき見えていた場所（drag.hole）にそのまま入れる。見えている場所と入る場所がずれないように、どちらも dropIndex で決める */
+function dropIndex(x, m){   /* m：はなしたあとの文字数。指の真下のますの番号（0〜m-1）を返す */
+  var r = $("word").getBoundingClientRect(), ts = wordTs(m), slots = Math.max(m, 5), left = r.left + (r.width - (slots * ts + (slots - 1) * 6)) / 2;
+  return Math.max(0, Math.min(m - 1, Math.floor((x - left + 3) / (ts + 6))));
+}
+function slide(fn){   /* 置き場を描き直す前とあとで、同じ文字札の場所を見くらべて、すべって動いたように見せる */
+  var w = $("word"), old = {};
+  w.querySelectorAll(".cell[data-id]").forEach(function(c){ old[c.dataset.id] = c.getBoundingClientRect().left; });
+  fn();
+  w.querySelectorAll(".cell[data-id]").forEach(function(c){
+    var o = old[c.dataset.id]; if (o == null) return;
+    var dx = o - c.getBoundingClientRect().left; if (Math.abs(dx) < 1) return;
+    c.style.transition = "none"; c.style.transform = "translateX(" + dx + "px)"; void c.offsetWidth; c.style.transition = ""; c.style.transform = "";
+  });
+}
+function dragMark(g, hole, clear){   /* 置き場の中の文字を動かしているとき：まわりの札をずらす。置き場の外（＝手札にもどる）なら、もどる先のますを光らせる。clear：目印をぜんぶ消す */
+  var at = S.word.indexOf(g.t.id), step = wordTs(S.word.length) + 6, hi = S.hand.indexOf(g.t), slots = $("hand").children;
+  $("word").querySelectorAll(".cell[data-id]").forEach(function(c, k){
+    var dx = 0;
+    if (hole >= 0){ if (k === at) dx = (hole - at) * step; else if (at < k && k <= hole) dx = -step; else if (hole <= k && k < at) dx = step; }
+    c.style.transform = dx ? "translateX(" + dx + "px)" : "";
+    c.classList.toggle("landing", !clear && k === at && hole >= 0); c.classList.toggle("going", !clear && k === at && hole < 0);
+  });
+  if (slots[hi]) slots[hi].classList.toggle("back", !clear && hole < 0);
+}
+function dragShow(e){
+  var g = drag; if (!g || !g.moved) return;
+  var wz = $("word").getBoundingClientRect(), hz = $("hand").getBoundingClientRect(), inWord = e.clientY < (wz.bottom + hz.top) / 2, at = S.word.indexOf(g.t.id), hole = -1;
+  if (inWord) hole = at >= 0 ? dropIndex(e.clientX, S.word.length) : S.word.length < MAXLEN ? dropIndex(e.clientX, S.word.length + 1) : -1;
+  g.out = !inWord;
+  if (hole === g.hole && g.shown) return;
+  g.hole = hole; g.shown = true;
+  if (at < 0) slide(function(){ renderWord(hole >= 0 ? hole : null); });
+  else dragMark(g, hole);
 }
 function endDrag(){
   var g = drag; drag = null; if (!g) return null;
   g.d.removeEventListener("pointermove", onMove); g.d.removeEventListener("pointerup", onUp); g.d.removeEventListener("pointercancel", onCancel);
   if (g.ghost) g.ghost.remove(); g.d.classList.remove("lift");
+  if (g.shown){   /* 目印をかたづける */
+    if (S.word.indexOf(g.t.id) < 0){ if ($("word").querySelector(".cell.drop")) renderWord(); }
+    else dragMark(g, -1, true);
+  }
   return g;
 }
 function onCancel(){ endDrag(); }
 function onUp(e){
+  if (drag && drag.moved && S.phase === "edit") dragShow(e);
   var g = endDrag(); if (!g || S.phase !== "edit") return;
   var id = g.t.id, at = S.word.indexOf(id);
   if (!g.moved){
     if (g.where === "hand"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
     else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
   } else {
-    var wz = $("word").getBoundingClientRect(), hz = $("hand").getBoundingClientRect();
-    if (e.clientY < (wz.bottom + hz.top) / 2){
+    if (!g.out){   /* 置き場の上ではなした：見えていた場所（g.hole）に入れる */
+      if (at < 0 && S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; }
       if (at >= 0) S.word.splice(at, 1);
-      else if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; }
-      var idx = S.word.length, cells = $("word").querySelectorAll(".cell[data-id]"), k = 0;
-      for (var i = 0; i < cells.length; i++){
-        if (cells[i].dataset.id === String(id)) continue;
-        var cr = cells[i].getBoundingClientRect();
-        if (e.clientX < cr.left + cr.width / 2){ idx = k; break; }
-        k++;
-      }
+      var idx = Math.max(0, Math.min(S.word.length, g.hole >= 0 ? g.hole : S.word.length));
       S.word.splice(idx, 0, id); snd("place", idx);
     } else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
   }

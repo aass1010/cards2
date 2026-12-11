@@ -43,6 +43,7 @@ p,h1,ol{margin:0}
   display:grid;place-items:center;font:900 calc(var(--t)*.56)/1 var(--f-body);color:var(--ink);position:relative;touch-action:none;cursor:pointer}
 .tile.lift{opacity:.25}
 .tile.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 10px 0 rgba(13,20,64,.55);margin:0}
+.tile.ghost.dock{transition:transform .1s ease-out}
 .slot{width:var(--t);height:var(--t);border-radius:12px;border:2px dashed rgba(255,255,255,.3)}
 
 .card{--sc:var(--s1);width:100%;max-width:330px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:20px;
@@ -150,7 +151,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">AI判定を準備している…</p>
-    <p class="ver">v0.42 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.43 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -183,6 +184,14 @@ p,h1,ol{margin:0}
 .word.empty::after{content:"ここに文字をならべる（2〜10文字）";position:absolute;left:0;right:0;top:0;height:var(--t);display:grid;place-items:center;font-size:14px;color:var(--soft);opacity:.85;pointer-events:none}
 .gapc{width:var(--t);height:var(--t)}
 .cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+/* つかんで動かしている間の目印（v0.43）：はなすと入る場所に黄色い点線のわく。まわりの文字はすべってよける */
+.word .cell{transition:transform .13s ease-out}
+.dropc{width:var(--t);height:var(--t);border-radius:12px;border:3px dashed var(--pop);background:rgba(255,212,59,.18);animation:dropin .13s ease-out}
+@keyframes dropin{from{transform:scale(.55);opacity:.2}to{transform:none;opacity:1}}
+.cell.landing .tile.lift{opacity:1;background:rgba(255,212,59,.18);border:3px dashed var(--pop);box-shadow:none;color:transparent}
+.cell.landing .pill,.cell.going .pill{visibility:hidden}
+.cell.going .tile.lift{opacity:.12}
+.slot.back{border:3px dashed var(--pop);background:rgba(255,212,59,.18)}
 .pill{width:var(--t);height:34px;border-radius:10px;border:2px solid var(--ink);background:var(--pop);color:var(--ink);font:900 17px/1 var(--f-body);box-shadow:0 3px 0 var(--ink);cursor:pointer;touch-action:manipulation;padding:0}
 .pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .pillsp{height:34px}
