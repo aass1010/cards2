@@ -62,12 +62,12 @@ with sync_playwright() as p:
     ok(until(A, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000) and A.evaluate("() => document.querySelector('.scr.on').id") == "sRoom", "前の版の相手が入ってきたら、始めずに「版がちがうみたい。開き直して」と出す：" + A.inner_text("#rLead"))
     A2 = device(); A2.click("#bFriend"); until(A2, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
     code2 = A2.inner_text("#rUrl").strip().split("?r=")[-1]
-    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 4}))   # 決まりの番号：v0.47 で 3（同じ表記の札をそろえた）、v0.51 で 4（時間のくりこし）
+    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 5}))   # 決まりの番号：v0.47 で 3（同じ表記の札をそろえた）、v0.51 で 4（時間のくりこし）、v0.60 で 5（ポケット あり／なし）
     ok(until(A2, "() => document.querySelector('.scr.on').id === 'sBuild'", 6000), "同じ版の相手なら、そのまま始まる")
     A3 = device(); A3.click("#bFriend"); until(A3, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
     code3 = A3.inner_text("#rUrl").strip().split("?r=")[-1]
-    post(NT, "/kotodama1-" + code3.lower(), raw=json.dumps({"p": "oldoldoldol2", "t": "hi", "v": 3}))
-    ok(until(A3, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000), "ひとつ前の決まり（番号3）の相手とも、始めない")
+    post(NT, "/kotodama1-" + code3.lower(), raw=json.dumps({"p": "oldoldoldol2", "t": "hi", "v": 4}))
+    ok(until(A3, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000), "ひとつ前の決まり（番号4）の相手とも、始めない")
     ok(not K.errs and not A.errs and not A2.errs, "エラーなし", [K.errs, A.errs, A2.errs])
     b.close()
 print("\n合計: ○ %d ／ × %d" % (n[0], n[1]))

@@ -130,12 +130,23 @@ p,h1,ol{margin:0}
 .tl-btm{display:grid;gap:8px;justify-items:center}
 .tl-btns{display:grid;gap:8px;width:100%}
 /* 背の低い画面では、2つのボタンを横にならべる（1段ぶんの高さにおさめる） */
-@media (max-height:700px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}}
+@media (max-height:760px){.tl-btns{grid-template-columns:1fr 1fr}.tl-btns .btn.big{font-size:16px;padding:0 4px;letter-spacing:0}}   /* v0.60：切りかえの段を足したので、ボタンを横にならべる高さを 700 → 760 に上げた */
 @media (max-height:570px){.tl-btns .btn.big{min-height:48px}}
 .ai,.ver{font-size:12px;color:var(--soft);text-align:center}
+/* ポケット あり／なし（v0.60。2026-12-12 まさちゃんの案）。えらぶ場所はここ1つだけ。小さいポケットの絵＋「あり」「なし」 */
+.pksw{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border:2px solid rgba(255,255,255,.28);border-radius:14px}
+.pki{display:flex;gap:3px;padding:3px 4px 5px;border:2px solid rgba(47,211,192,.85);border-radius:5px 5px 9px 9px;background:rgba(47,211,192,.14)}
+.pki i{display:block;width:11px;height:11px;border-radius:3px;background:var(--paper);border:1.5px solid var(--ink)}
+.pksw button{font:900 14px/1 var(--f-body);min-height:32px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--soft);cursor:pointer;touch-action:manipulation}
+.pksw button.on{background:var(--me);color:var(--ink)}
+.pksw.off button.on{background:var(--soft)}
+.pksw.off .pki,.pkinfo.off .pki{opacity:.4}
+.pkinfo{display:flex;align-items:center;gap:8px;font:900 14px/1 var(--f-body);color:#fff}
+@media (max-height:690px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}}   /* v0.60：切りかえの段のぶん、タイトルをつめ始める高さを 640 → 690 に上げた */
 .ver .link{font-size:12px;min-height:28px;padding:0}
 @media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}
   .howto{gap:8px}.fv{height:102px}.fa{margin-top:41px}.ft{--t:34px}.ft .tile{font-size:19px}.fv .mini .e{font-size:21px;margin:2px 0 0}.fs{gap:5px}.pts{gap:3px}.pts li{font-size:13px}.hh{margin-bottom:5px}}
+@media (max-height:600px){.pksw{padding:1px 6px 1px 10px}.pksw button{min-height:28px;font-size:13px}.tl-btm{gap:3px}}   /* 低い画面：切りかえを少しうすくして、下の版の行までおさめる（上の 640 の決まりよりあとに書く） */
 </style>
 <section class="scr on" id="sTitle">
   <div class="tl-top">
@@ -146,12 +157,13 @@ p,h1,ol{margin:0}
   </div>
   <div class="howto" id="tHow"></div>
   <div class="tl-btm">
+    <div class="pksw" id="pkSw" role="group" aria-label="ポケット"><span class="pki" aria-hidden="true"><i></i><i></i></span><button type="button" id="bPkOn">あり</button><button type="button" id="bPkOff">なし</button></div>
     <div class="tl-btns">
       <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.59 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.60 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -374,6 +386,7 @@ p,h1,ol{margin:0}
 <section class="scr" id="sRoom">
   <h2 class="th">友だちと対戦</h2>
   <p class="tp" id="rLead"></p>
+  <p class="pkinfo" id="rPk" hidden><span class="pki" aria-hidden="true"><i></i><i></i></span><span id="rPkT"></span></p>
   <div class="rurl" id="rUrl" hidden></div>
   <button class="btn go big" id="bShare" type="button" hidden>URLを送る</button>
   <button class="btn" id="bCopy" type="button" hidden>URLをコピー</button>

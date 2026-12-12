@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 4, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 5, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -193,7 +193,7 @@ function cpuCarry(tiles, pk, f){
   while (keep.length < 2 && hand.length) keep.push(hand.splice(Math.floor(Math.random() * hand.length), 1)[0]);
   return keep;
 }
-function cpuTeam(){
+function cpuTeam(pocket){   /* pocket：ポケットありの試合か（なしなら、CPUも持っていかない） */
   var team = [], used = {}, pool = cpuPool(), pk = [];   /* pk：前の1体から持ってきた文字（2体目からは、新しい10個＋ポケットの2個で作る） */
   for (var r = 0; r < 3; r++){
     var f = null, tiles = [];
@@ -204,7 +204,7 @@ function cpuTeam(){
     }
     if (!f) f = mk(EMB.get("いぬ")[0], "いぬ");
     used[f.r] = 1; team.push(f);
-    pk = r < 2 ? cpuCarry(tiles, pk, f) : [];
+    pk = pocket && r < 2 ? cpuCarry(tiles, pk, f) : [];
   }
   return team;
 }
@@ -386,6 +386,21 @@ function countTo(node, from, to, ms, done, suf){
 }
 function show(id){ ["sTitle", "sBuild", "sBattle", "sTest", "sRoom", "sWall"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
 
+/* ---- ポケット あり／なし（v0.60。2026-12-12 まさちゃんの案：「どっちで遊ぶか選べるように。友達でもCPUでもややこしくないように」）----
+   えらぶ場所はタイトルの切りかえ1つだけ。えらんだ方は端末が覚える（はじめは「あり」）。
+   CPU戦：その時えらんでいる方（CPUも同じ）。友だち対戦：部屋を作った人がえらんでいた方で、2人とも遊ぶ（入る人はえらばない）。
+   試合ごとの印は S.pkOn。「なし」の試合では、ポケットを出さず、次の1体へ何も持っていかない */
+var PK_KEY = "kotodama.pocket.v1", pkOn = true;
+try { pkOn = localStorage.getItem(PK_KEY) !== "0"; } catch (e){}
+function pkPaint(){
+  $("pkSw").classList.toggle("off", !pkOn); $("bPkOn").classList.toggle("on", pkOn); $("bPkOff").classList.toggle("on", !pkOn);
+  $("bPkOn").setAttribute("aria-pressed", String(pkOn)); $("bPkOff").setAttribute("aria-pressed", String(!pkOn));
+}
+[["bPkOn", true], ["bPkOff", false]].forEach(function(x){
+  $(x[0]).addEventListener("click", function(){ if (pkOn !== x[1]){ pkOn = x[1]; try { localStorage.setItem(PK_KEY, pkOn ? "1" : "0"); } catch (e){} } snd("choose"); pkPaint(); });
+});
+pkPaint();
+
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
 /* ポケット（v0.59）。S.pk＝[札 or null, 札 or null]。
@@ -411,7 +426,7 @@ function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札
 }
 
 function newMatch(){
-  S = {round:0, fighters:[], cpu:cpuTeam(), redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
+  S = {round:0, fighters:[], cpu:cpuTeam(pkOn), pkOn:pkOn, redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound();
 }
 function dealHand(){
@@ -426,7 +441,7 @@ function dealHand(){
    ・余りは S.bank（ミリ秒）。took で決めて、nextRound で使う */
 function nextRound(){
   var extra = S.round >= 1 ? Math.max(0, Math.min(T_WORD * 2, S.bank || 0)) : 0;
-  var carry = S.round >= 1 && S.carryR === S.round && S.carry ? S.carry : [null, null];   /* 前の1体から持ってきた文字 */
+  var carry = S.pkOn && S.round >= 1 && S.carryR === S.round && S.carry ? S.carry : [null, null];   /* 前の1体から持ってきた文字（ポケットなしの試合では、いつも空） */
   featTell(S.fighters[S.round - 1]); S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; S.arm = -1;
   S.pk = [0, 1].map(function(i){ return carry[i] ? {id:++uid, b:carry[i], v:0, fresh:false} : null; }); S.carry = null; dealHand();
   S.bank = 0; S.dl = Date.now() + T_WORD + extra; S.left = 0;
@@ -453,7 +468,7 @@ function took(f){
    ポケットに残っている札（言葉に使わなかった札）はそのまま。空いているますには、使わなかった手札から、でたらめに入る。
    返すのは、動いて入る札の一覧（どこから・どのますへ）。3体目のあとは、持っていく先がないので何もしない */
 function carryOver(f){
-  if (S.round >= 3){ S.carry = null; S.carryR = S.round; return []; }
+  if (!S.pkOn || S.round >= 3){ S.carry = null; S.carryR = S.round; return []; }
   if (S.carryR === S.round && S.carry) return [];
   var used = f.to ? [] : S.word.slice(), moves = [];
   var rest = S.hand.filter(function(t){ return used.indexOf(t.id) < 0 && inPk(t) < 0; });
@@ -574,7 +589,7 @@ function renderWord(hole){   /* hole：つかんでいる文字が「はなす�
      3体目で中が空なら、出さない（入れる先がないので）。pop：いま入ったばかりの札を、ぽんと出す */
 function renderPk(pop){
   var row = $("pkrow"), box = $("pk"), ph = S.phase, made = ph === "made";
-  var show = made ? S.round < 3 && !!S.carry : S.round < 3 || S.pk.some(Boolean);
+  var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : S.round < 3 || S.pk.some(Boolean));
   row.hidden = !show; box.replaceChildren(); if (!show) return;
   box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.toggle("off", !made && S.round >= 3);
   [0, 1].forEach(function(i){
@@ -669,7 +684,7 @@ function slide(fn){   /* 置き場を描き直す前とあとで、同じ文字�
 }
 /* ---- ポケットへの出し入れ ---- */
 function pkZone(e){   /* 指がポケットの上なら、ますの番号（0・1）。3体目は入れる先がないので、いつも -1 */
-  if (S.round >= 3 || $("pkrow").hidden) return -1;
+  if (!S.pkOn || S.round >= 3 || $("pkrow").hidden) return -1;
   var r = $("pk").getBoundingClientRect(), m = 12;
   if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) return -1;
   return e.clientX < (r.left + r.right) / 2 ? 0 : 1;
@@ -1048,7 +1063,7 @@ function nConnect(topic, onMsg, onOpen, warn){
 function nOpen(code, fresh){
   nSweep();
   var rec = (!fresh && nLoad(code)) || {pid:rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789"), hi:0, n:0, b:null, salt:"", kk:"", h:"", go:0, at:0};
-  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
+  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, ks:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
   N.conn = nConnect("kotodama1-" + code.toLowerCase(), function(m, id){
     if (N !== me) return;
     if (id){ if (N.ids[id]) return; N.ids[id] = 1; }
@@ -1060,13 +1075,14 @@ function nOpen(code, fresh){
   return N;
 }
 function nRd(n){ return N.rd[n] || (N.rd[n] = {k:{}, c:{}, r:{}, v:{}, a:{}, s:0}); }
+function nPk(){ return N.pl.length ? !!N.ks[N.pl[0]] : pkOn; }   /* この部屋はポケットありか：部屋を作った人（1人目）がえらんでいた方。まだだれも居なければ、自分のえらんでいる方 */
 /* いま何試合目か：2人とも「もう一度」を出した試合は、終わった試合 */
 function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.pl[0]] && N.rd[n].a[N.pl[1]]) n++; return n; }
 /* 知らせを1つ受け取る。同じ知らせが何度届いても、結果は同じになるように書く */
 function nApply(m){
   if (!m || typeof m !== "object" || typeof m.p !== "string" || !/^[a-z0-9]{12}$/.test(m.p)) return;
   var p = m.p, t = m.t, n = m.n | 0;
-  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
+  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; N.ks[p] = m.k ? 1 : 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
   if (N.pl.indexOf(p) < 0) return;   /* 部屋の2人以外の知らせは使わない */
   if (t === "bye"){ N.gone[p] = 1; return; }
   if (!(n >= 1 && n <= 9999)) return;
@@ -1105,7 +1121,7 @@ function nSync(){
   if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
   if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
   if (!N.live){ nRoom("conn"); return; }
-  if (!inRoom) nWant("hi", {t:"hi", v:RULE});
+  if (!inRoom) nWant("hi", {t:"hi", v:RULE, k:pkOn ? 1 : 0});   /* k：ポケット あり／なし。部屋を作った人（1人目）の k で、2人とも遊ぶ */
   if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
   var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
   if ((N.vs[me] | 0) !== (N.vs[op] | 0)){ nRoom("ver"); return; }   /* 片方だけ古い版だと、札の強さの計算が食いちがう */
@@ -1132,6 +1148,8 @@ function nRoom(kind){
   $("rLead").textContent = kind === "wait" ? "このURLを友だちに送ってね。友だちが開いたら、はじまる。" : kind === "invite" ? "友だちから、対戦のさそいが来ているよ。" : kind === "resume" ? "対戦のつづきがあるよ。"
     : kind === "full" ? "この部屋は、もう2人で遊んでいる。新しい部屋を作ってね。" : kind === "bad" ? "通信の中身が合わなかった。新しい部屋で、もう一度ためしてね。" : kind === "ver" ? "友だちとゲームの版がちがうみたい。2人とも開き直して、新しい部屋で遊んでね。" : "";
   $("rUrl").hidden = kind !== "wait"; $("rUrl").textContent = url;
+  var pkShow = kind === "wait" || ((kind === "invite" || kind === "resume") && N.pl.length >= 1);   /* この部屋のポケット あり／なし（入る人にも、どっちか分かるように） */
+  $("rPk").hidden = !pkShow; $("rPk").classList.toggle("off", !nPk()); $("rPkT").textContent = nPk() ? "あり" : "なし";
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
   $("bLeave").textContent = kind === "full" || kind === "bad" || kind === "ver" ? "タイトルへ" : "やめる";
@@ -1148,16 +1166,16 @@ function nRoom(kind){
 function nBuild(n){
   var b = N.rec.b, fs = b && b.n === n ? teamFrom(b.fs) : null;
   B = null; $("res").classList.remove("on");
-  S = {round:0, fighters:[], cpu:null, redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:n, dl:0, left:0};
+  S = {round:0, fighters:[], cpu:null, pkOn:nPk(), redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:n, dl:0, left:0};
   show("sBuild"); bgmStart("main");
   if (fs && b.round >= 1 && b.round <= 3 && fs.length <= b.round && fs.length >= b.round - 1 && Array.isArray(b.hand) && b.hand.length === 10){
     S.fighters = fs; S.round = b.round; S.redraw = !!b.redraw;
     S.hand = b.hand.map(function(t){ return {id:++uid, b:W[t && t.b] ? t.b : "ん", v:0}; });
-    if (Array.isArray(b.pk)) S.pk = [0, 1].map(function(i){   /* ポケット：手札から入れた札（h＝手札の席）は同じ札を指す。持ってきた札は作り直す */
+    if (S.pkOn && Array.isArray(b.pk)) S.pk = [0, 1].map(function(i){   /* ポケット：手札から入れた札（h＝手札の席）は同じ札を指す。持ってきた札は作り直す */
       var x = b.pk[i]; if (!x || !W[x.b]) return null;
       return x.h >= 0 && x.h < 10 && S.hand[x.h].b === x.b ? S.hand[x.h] : {id:++uid, b:x.b, v:0};
     });
-    if (Array.isArray(b.carry) && b.carryR === S.round){ S.carry = [0, 1].map(function(i){ return W[b.carry[i]] ? b.carry[i] : null; }); S.carryR = S.round; }
+    if (S.pkOn && Array.isArray(b.carry) && b.carryR === S.round){ S.carry = [0, 1].map(function(i){ return W[b.carry[i]] ? b.carry[i] : null; }); S.carryR = S.round; }
     S.phase = fs.length >= S.round ? "made" : "edit";
     S.bank = S.phase === "made" ? Math.max(0, Math.min(T_WORD * 2, Number(b.bank) || 0)) : 0;   /* できた札の画面で閉じていたら、くりこす余りも元にもどす */
     S.dl = S.phase === "made" ? (S.round < 3 ? Date.now() + T_MADE : 0) : b.left > 0 ? Date.now() + b.left : (b.dl || Date.now() + T_WORD);
