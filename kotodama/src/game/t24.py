@@ -101,10 +101,10 @@ with sync_playwright() as p:
     A.click("#bRedraw"); A.wait_for_timeout(100)
     hdr = A.inner_text("#hcnt"); btn = A.inner_text("#bRedraw")
     A.locator(pslot(0)).click(force=True); A.wait_for_timeout(60)
-    ok(hdr == "のこす 2個" and btn == "8個を引き直す" and S(A, "S.pk[0].keep") in (False, None), "えらぶ画面：ポケットの2個は「のこす」に数える（8個を引き直す）。ポケットの文字は押しても変わらない", [hdr, btn])
+    ok(hdr == "" and btn == "8個を引き直す" and S(A, "S.pk[0].keep") in (False, None), "えらぶ画面：ポケットに入れた2個は入れかわらない（8個を引き直す）。ポケットの文字は押しても変わらない", [hdr, btn])
     A.click("#bRedraw"); A.wait_for_timeout(150)
     after = S(A, "S.hand.map(function(t){ return {b:t.b, id:t.id}; })"); fresh = [x["b"] for x in after[:8]]
-    ok(S(A, PK) == ["る", "さ"] and after[9]["id"] == ids[9] and after[8]["id"] == ids[8] and not (set(fresh) & set("くまかみいぬとり")) and all(x["id"] not in ids for x in after[:8]) and A.inner_text("#msg").strip() == "2個のこして引き直した",
+    ok(S(A, PK) == ["る", "さ"] and after[9]["id"] == ids[9] and after[8]["id"] == ids[8] and not (set(fresh) & set("くまかみいぬとり")) and all(x["id"] not in ids for x in after[:8]) and A.inner_text("#msg").strip() == "8個引き直した",
        "引き直す：ポケットの2個はそのまま。ほかの8個が入れかわり、手放した文字は来ない", [S(A, PK), fresh, A.inner_text("#msg")])
     bad = []
     for k in range(25):
@@ -181,6 +181,37 @@ with sync_playwright() as p:
     ok(c[1] == "る" and c[0] in "くまかみとりさん", "入れかえたあとも、札ができた時にポケットに残っている文字が次へ行く", c)
     ok(not A.errs, "エラーなし（5）", A.errs); A.context.close()
 
+    print("5b. ポケットの文字を、手札の空いたますに置く → 引き直しで入れかわる（v0.61）")
+    A = device(); A.click("#bStart"); A.wait_for_timeout(250); hand(A); make(A, "くま"); nxt(A); hand(A, "あかきしたつはまりー", ["さ", "い"])
+    for ch in "かき": A.locator("#hand .tile", has_text=ch).first.click(force=True); A.wait_for_timeout(30)
+    a = center(A, pslot(1)); z = center(A, htile(A, 3))   # 空いたます（2・3番目）があるのに、文字のある4番目「し」の上まで引っぱる
+    A.mouse.move(a[0], a[1]); A.mouse.down(); A.mouse.move(a[0] + 4, a[1] - 14, steps=3); A.mouse.move(z[0], z[1], steps=8); A.wait_for_timeout(80)
+    lit = A.evaluate("() => Array.from(document.querySelectorAll('#hand > *')).map(function(c){ return c.classList.contains('back') ? 'B' : c.classList.contains('over') ? 'O' : '-'; }).join('')")
+    A.mouse.up(); A.wait_for_timeout(120)
+    ok(lit == "--B-------" and S(A, HB)[2] == "い" and S(A, HB)[3] == "し" and S(A, PK)[0] == "さ" and A.locator(pslot(1)).get_attribute("class").startswith("slot"),
+       "持ってきた「い」を手札へ引っぱる：近くの空いたますが光り、そこに入る（文字のあるますの上ではなしても、入れかわらない）", [lit, S(A, HB), S(A, PK)])
+    ids = S(A, "S.hand.map(function(t){ return t.id; })")
+    A.click("#bRedraw"); A.wait_for_timeout(100); lab = [A.inner_text("#hcnt"), A.inner_text("#bRedraw")]
+    A.click("#bRedraw"); A.wait_for_timeout(150); after = S(A, "S.hand.map(function(t){ return {b:t.b, id:t.id}; })")
+    ok(lab == ["のこす 2個", "9個を引き直す"] and after[2]["id"] != ids[2] and after[2]["b"] != "い" and after[1]["id"] == ids[1] and A.inner_text("#msg").strip() == "2個のこして引き直した" and A.locator(pslot(0)).inner_text() == "さ" and "".join(A.locator("#word .tile").all_inner_texts()) == "かき",
+       "引き直し：「のこす 2個」（言葉の欄の2個）・「9個を引き直す」。手札に置いた「い」は入れかわる。ポケットの「さ」と、言葉の欄の文字はそのまま", [lab, after[2], A.inner_text("#msg")])
+    A.locator("#word .tile").nth(1).click(force=True); A.wait_for_timeout(80)
+    ok(S(A, PK) == ["さ", "き"] and "".join(A.locator("#word .tile").all_inner_texts()) == "か", "空いたますをゆずった文字（き）を言葉の欄からもどすと、あいたポケットのますに入る", S(A, PK))
+    hand(A, "あかきしたつはまりー", ["さ", "い"]); drag(A, pslot(1), htile(A, 3))
+    ok(S(A, PK) == ["さ", "し"] and S(A, HB)[3] == "い", "空いたますが1つもない時は、今までどおり、はなした所の文字と入れかわる", [S(A, PK), S(A, HB)])
+    hand(A, "あかきしたつはまりー", [None, None]); drag(A, htile(A, 9), pslot(0)); a = center(A, pslot(0)); z = center(A, htile(A, 0))
+    A.mouse.move(a[0], a[1]); A.mouse.down(); A.mouse.move(a[0] + 4, a[1] - 14, steps=3); A.mouse.move(z[0], z[1], steps=8); A.wait_for_timeout(80)
+    lit = A.evaluate("() => Array.from(document.querySelectorAll('#hand > *')).map(function(c){ return c.classList.contains('back') ? 'B' : c.classList.contains('over') ? 'O' : '-'; }).join('')")
+    A.mouse.up(); A.wait_for_timeout(120)
+    ok(lit == "---------B" and S(A, PK) == [None, None] and S(A, HB) == "あかきしたつはまりー", "その回に手札から入れた文字は、どこではなしても自分のますにもどる（そのますが光る）", [lit, S(A, PK)])
+    # 札ができてすぐ次へ進み、すぐポケットの札をつかんでも、落ちない（入る絵の後かたづけが、次の回の画面を描き直さない）
+    hand(A, HAND, ["ん", "ー"]); make(A, "いぬ"); A.click("#bSubmit"); until(A, "() => window.__t.S().phase === 'edit'")
+    vis = A.evaluate("() => Array.from(document.querySelectorAll('#pk > *')).map(function(c){ return getComputedStyle(c).visibility; }).join(',')")
+    a = center(A, pslot(0)); A.mouse.move(a[0], a[1]); A.mouse.down(); A.mouse.move(a[0] + 4, a[1] - 14, steps=3); A.wait_for_timeout(600)
+    held = A.evaluate("() => document.querySelectorAll('.tile.ghost').length"); z = center(A, "#word"); A.mouse.move(z[0], z[1], steps=6); A.wait_for_timeout(60); A.mouse.up(); A.wait_for_timeout(120)
+    ok(vis == "visible,visible" and held == 1 and S(A, "S.word.length") == 1 and "".join(A.locator("#word .tile").all_inner_texts()) == "ん", "札ができてすぐ次へ進んでも、ポケットの文字はすぐ見えて、つかんだ文字は落ちない", [vis, held, S(A, "S.word.length")])
+    ok(not A.errs, "エラーなし（5b）", A.errs); A.context.close()
+
     print("6. CPUも同じ決まり")
     A = device(); A.reload(); A.wait_for_timeout(700)   # 開き直して、大きな図鑑のある本番と同じ形でCPUを動かす
     r = A.evaluate("""() => { var K = window.__kotodama, pool = K.cpuPool(), bad = 0, cap = 0, n2 = 0, N = 2000, stay = 0, stayN = 0;
@@ -194,7 +225,7 @@ with sync_playwright() as p:
       }
       return {bad:bad, cap:cap, n2:n2}; }""")
     ok(r["bad"] == 0 and r["cap"] == 0 and r["n2"] > 1900, "CPUを2000回：引き直しでポケットの文字を数に入れる（同じ文字2個まで）。次へ持っていくのは、手もとの文字から2個まで", r)
-    r = A.evaluate("""() => { var a = 0, n3 = 0; for (var i = 0; i < 1500; i++){ var t = window.__kotodama.cpuTeam(); if (t.length === 3) n3++; a += t.reduce(function(s, f){ return s + f.total; }, 0); } return {n3:n3, mean:Math.round(a / 1500)}; }""")
+    r = A.evaluate("""() => { var a = 0, n3 = 0; for (var i = 0; i < 1500; i++){ var t = window.__kotodama.cpuTeam(true); if (t.length === 3) n3++; a += t.reduce(function(s, f){ return s + f.total; }, 0); } return {n3:n3, mean:Math.round(a / 1500)}; }""")
     ok(r["n3"] == 1500 and 1800 < r["mean"] < 3000, "CPUは3体を作る（1500回。3体の合計の平均 %d）" % r["mean"], r)
     A.context.close()
 
