@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 6, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 7, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -68,7 +68,8 @@ function firstGrapheme(s){
 function toHira(s){
   return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
 }
-/* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
+/* 受け取った言葉を、決まりに合うものだけにする（5きざみ。HP・攻撃はそれぞれ MAXST まで）。合わないものは使わない。
+   2026-12-13：合計950の上限をなくした（まさちゃんの決まり）。MAXST は強さの上限ではなく、こわれた数字をはじくための止め（文字数ボーナスで2倍になっても4けたに収まる） */
 var NAMEIDX = null;
 function canon(name){   /* 同じ表記なら、同じ札（2026-12-11 まさちゃんの決まり）。「結果の漢字が一緒なら全く同じものなので同じ点数。ちがうのは、打った文字数の％だけ」。
      図鑑にある表記なら、どの読みで出ても・AIが答えても、図鑑の札（絵・ジャンル・数字・ひとこと）にする。前は人の名前・キャラ・伝説だけだったが、v0.47 で全部の言葉に広げた。
@@ -85,7 +86,7 @@ function tidy(list, r){
   (Array.isArray(list) ? list : []).forEach(function(d){
     if (!d || typeof d !== "object") return;
     var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
-    if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
+    if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp > MAXST || atk > MAXST) return;
     var g = GNAME[d.g] ? d.g : "x";
     var same = canon(name);   /* 図鑑にある表記なら、どの読みで出ても図鑑の札にする（例: いたどりゆうじ → 虎杖悠仁、とわ → 永遠） */
     if (same){ seen[name] = 1; out.push({r:r, name:name, emoji:same.emoji, g:same.g, hp:same.hp, atk:same.atk, note:same.note, gloss:String(d.gloss || "").slice(0, 12)}); return; }

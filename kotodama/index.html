@@ -163,7 +163,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.64 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.65 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -12460,7 +12460,32 @@ var ZUKAN2_SRC = `いぬ|=
 ゆみる|ユミル|🌙|c|380|420|そばかすの少女
 がび|ガビ|🎖️|c|250|350|まっすぐな戦士候補生
 ふぁるこ|ファルコ|🕊️|c|250|300|やさしい戦士候補生
-けにー|ケニー|🎩|c|380|460|切りさきケニー`;
+けにー|ケニー|🎩|c|380|460|切りさきケニー
+さいこうしん|最高神|👑|m|865|845|神々のいちばん上
+そうぞうしん|創造神|🌍|m|1000|710|世界をつくった神
+しゅしん|主神|⚡|m|680|650|神々をまとめる
+かみがみ|神々|✨|m|700|630|神がせいぞろい
+だいまおう|大魔王|😈|m|650|650|魔王たちの王
+ぜんちぜんのう|全知全能|👁️|k|900|810|知らぬことも無理もない
+びっぐばん|ビッグバン|💥|n|560|1150|宇宙のはじまり
+たげんうちゅう|多元宇宙|🌌|n|1750|625|宇宙がいくつもある
+せかいせいふく|世界征服|🌐|k|800|530|世界をまるごと手に
+てんかとういつ|天下統一|🏯|k|760|500|国じゅうをひとつに
+ぜんおう|全王|✋|c|610|1100|ぜんぶ消せる王
+はかいしん|破壊神|💢|m|400|550|こわすのが仕事の神
+しゅごしん|守護神|🛡️|m|650|280|まもりぬく神
+だいうちゅう|大宇宙|🌌|n|700|250|はてしなく広い
+ぎんがだん|銀河団|🌌|n|760|190|銀河のあつまり
+ちょうぎんがだん|超銀河団|🌌|n|780|170|銀河団のあつまり
+ぶらっくほーる|ブラックホール|🕳️|n|600|350|光ものみこむ
+ちょうしんせい|超新星|🌟|n|300|650|星のさいごの大爆発
+しんらばんしょう|森羅万象|🌏|k|750|200|この世のすべて
+ばんぶつ|万物|🌏|k|700|200|ありとあらゆるもの
+むげんだい|無限大|♾️|k|700|250|どこまでも大きい
+かんぜんむけつ|完全無欠|💎|k|650|250|欠けたところなし
+ぜんのう|全能|✨|k|450|450|なんでもできる
+うちゅういち|宇宙一|🥇|k|450|400|宇宙でいちばん
+せかいいち|世界一|🥇|k|420|380|世界でいちばん`;
 var W = {"あ": 16, "い": 47, "う": 62, "え": 12, "お": 21, "か": 49, "き": 36, "く": 29, "け": 15, "こ": 35, "さ": 23, "し": 61, "す": 18, "せ": 11, "そ": 13, "た": 34, "ち": 17, "つ": 28, "て": 13, "と": 32, "な": 18, "に": 10, "ぬ": 4, "ね": 10, "の": 13, "は": 27, "ひ": 21, "ふ": 17, "へ": 5, "ほ": 17, "ま": 24, "み": 22, "む": 9, "め": 10, "も": 13, "や": 21, "ゆ": 18, "よ": 22, "ら": 23, "り": 24, "る": 10, "れ": 7, "ろ": 13, "わ": 9, "ん": 62, "ー": 14};
 var ORDER = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんー";
 var VAR = {"か":"かが","き":"きぎ","く":"くぐ","け":"けげ","こ":"こご","さ":"さざ","し":"しじ","す":"すず","せ":"せぜ","そ":"そぞ",
@@ -12471,7 +12496,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 6, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 7, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "https://ntfy.sh";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -12526,7 +12551,8 @@ function firstGrapheme(s){
 function toHira(s){
   return String(s || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s・･]/g, "");
 }
-/* 受け取った言葉を、決まりに合うものだけにする（5きざみ、合計950まで）。合わないものは使わない */
+/* 受け取った言葉を、決まりに合うものだけにする（5きざみ。HP・攻撃はそれぞれ MAXST まで）。合わないものは使わない。
+   2026-12-13：合計950の上限をなくした（まさちゃんの決まり）。MAXST は強さの上限ではなく、こわれた数字をはじくための止め（文字数ボーナスで2倍になっても4けたに収まる） */
 var NAMEIDX = null;
 function canon(name){   /* 同じ表記なら、同じ札（2026-12-11 まさちゃんの決まり）。「結果の漢字が一緒なら全く同じものなので同じ点数。ちがうのは、打った文字数の％だけ」。
      図鑑にある表記なら、どの読みで出ても・AIが答えても、図鑑の札（絵・ジャンル・数字・ひとこと）にする。前は人の名前・キャラ・伝説だけだったが、v0.47 で全部の言葉に広げた。
@@ -12543,7 +12569,7 @@ function tidy(list, r){
   (Array.isArray(list) ? list : []).forEach(function(d){
     if (!d || typeof d !== "object") return;
     var name = String(d.name || "").trim().slice(0, 16), hp = Number(d.hp), atk = Number(d.atk);
-    if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp + atk > 950) return;
+    if (!name || seen[name] || !(hp >= 5) || !(atk >= 5) || hp % 5 || atk % 5 || hp > MAXST || atk > MAXST) return;
     var g = GNAME[d.g] ? d.g : "x";
     var same = canon(name);   /* 図鑑にある表記なら、どの読みで出ても図鑑の札にする（例: いたどりゆうじ → 虎杖悠仁、とわ → 永遠） */
     if (same){ seen[name] = 1; out.push({r:r, name:name, emoji:same.emoji, g:same.g, hp:same.hp, atk:same.atk, note:same.note, gloss:String(d.gloss || "").slice(0, 12)}); return; }

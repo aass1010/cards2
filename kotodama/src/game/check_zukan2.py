@@ -1,6 +1,6 @@
 # 大きな図鑑（手で書いた第2部）の点検。z2/*.txt を名前の順につなげて zukan2.txt を作り、決まりに合わない行があれば止める。
 #   python3 check_zukan2.py        点検して zukan2.txt を書き出す
-import glob, sys, collections, unicodedata
+import glob, os, sys, collections, unicodedata
 BASE = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん"
 MAP = {}
 for a, b in zip("がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "かきくけこさしすせそたちつてとはひふへほはひふへほ"): MAP[a] = b
@@ -64,7 +64,10 @@ for f in files:
         try: hp, atk = int(hp), int(atk)
         except ValueError: err("数値"); continue
         if hp % 5 or atk % 5 or hp < 5 or atk < 5: err("5きざみでない")
-        if hp + atk > 950: err("合計が950をこえる")
+        # 2026-12-13：合計950の上限をなくした（まさちゃんの決まり）。ただし、打ちまちがい（450 のつもりで 4500）を止めるために、
+        # 950をこえる行は、名前に「_ue」が入ったファイルにだけ書ける。HP・攻撃はそれぞれ 4995 まで（2倍になっても4けた）。
+        if hp > 4995 or atk > 4995: err("HP・攻撃は4995まで（こわれた数字の止め）")
+        if hp + atk > 950 and "_ue" not in os.path.basename(f): err("合計が950をこえる行は、名前に _ue が入ったファイルにだけ書ける")
         if (r, name) in seen: err("同じ読みと表記が2回（前は " + seen[(r, name)] + "）")
         if name in hand.get(r, []): err("手書きの図鑑にもうある")
         if note in ("ひとつ", "ひとまず", "ひとはこ", "おなじ", "よみちがい", "かり", "あとで"): err("書きかけの行")
