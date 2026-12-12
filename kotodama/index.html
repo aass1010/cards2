@@ -151,7 +151,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.57 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.58 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -11271,9 +11271,14 @@ function mk(e, r){
   return {r:r, zr:e.r || r, name:e.name, key:r + "|" + e.name, emoji:e.emoji, g:e.g, note:e.note, hp:hp, atk:atk, total:hp + atk, bonus:b * 10, star:starOf(hp + atk)};
 }
 
-function deal(n, pre){
-  var cnt = {}, out = [], keys = Object.keys(W), tot = 0;
+/* 文字をくばる。pre＝もう手にある文字（同じ文字は2個まで、「ー」は1個まで、に数える）。
+   ban＝引き直しで手放した文字。その引き直しでは来ない（v0.58。2026-12-12 まさちゃんの決まり：
+   「のこす」に選ばなかった文字は、作りたい言葉に入らない文字だから。のこした文字は今までどおり来る） */
+function deal(n, pre, ban){
+  var cnt = {}, out = [], no = {}, tot = 0;
   (pre || []).forEach(function(b){ cnt[b] = (cnt[b] || 0) + 1; });
+  (ban || []).forEach(function(b){ no[b] = 1; });
+  var keys = Object.keys(W).filter(function(k){ return !no[k]; });
   keys.forEach(function(k){ tot += W[k]; });
   while (out.length < n){
     var x = Math.random() * tot, k = keys[keys.length - 1];
@@ -11405,17 +11410,20 @@ function cpuPick(tiles, used, pool, top){
   var p = Math.random(), i = p < .5 ? 0 : p < .8 ? 1 : p < .95 ? 2 : 3;
   return c[Math.min(i, c.length - 1)];
 }
+/* CPUの引き直し。プレイヤーと同じ決まり：いちばん強い言葉の文字をのこして、ほかを入れかえる。手放した文字は来ない */
+function cpuRedraw(tiles, first){
+  if (!first) return deal(10, null, tiles);
+  var keep = [], gone = tiles.slice(), need = needOf(first.r);
+  Object.keys(need).forEach(function(k){ for (var n = 0; n < need[k]; n++){ keep.push(k); var i = gone.indexOf(k); if (i >= 0) gone.splice(i, 1); } });
+  return keep.concat(deal(10 - keep.length, keep, gone));
+}
 function cpuTeam(){
   var team = [], used = {}, pool = cpuPool();
   for (var r = 0; r < 3; r++){
     var f = null;
     for (var tries = 0; tries < 30 && !f; tries++){
       var tiles = deal(10), first = cpuPick(tiles, used, pool, true);
-      if (first){
-        var keep = [], need = needOf(first.r);
-        Object.keys(need).forEach(function(k){ for (var n = 0; n < need[k]; n++) keep.push(k); });
-        tiles = keep.concat(deal(10 - keep.length, keep));
-      } else tiles = deal(10);
+      tiles = cpuRedraw(tiles, first);
       f = cpuPick(tiles, used, pool);
     }
     if (!f) f = mk(EMB.get("いぬ")[0], "いぬ");
@@ -11867,7 +11875,8 @@ $("bRedraw").addEventListener("click", function(){
   }
   if (S.phase !== "pick") return;
   function stays(t){ return t.keep || S.word.indexOf(t.id) >= 0; }
-  var kept = S.hand.filter(stays), fresh = deal(10 - kept.length, kept.map(function(t){ return t.b; })), k = 0;
+  var kept = S.hand.filter(stays), gone = S.hand.filter(function(t){ return !stays(t); }).map(function(t){ return t.b; });
+  var fresh = deal(10 - kept.length, kept.map(function(t){ return t.b; }), gone), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない */
   /* のこした文字は、場所を動かさない。入れかわる文字のあった所に、新しい文字が入る */
   S.hand = S.hand.map(function(t){ if (stays(t)){ t.keep = false; return t; } return {id:++uid, b:fresh[k++], v:0, fresh:true}; });
   S.redraw = false; S.phase = "edit";
@@ -12528,7 +12537,7 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
+window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, cpuRedraw:cpuRedraw, cpuPick:cpuPick, cpuPool:cpuPool, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
 })();
 </script>
 </body>
