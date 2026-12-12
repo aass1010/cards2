@@ -49,8 +49,9 @@ tests = re.findall(r'\["([ぁ-んー]+)",\[', tb)
 assert len(tests) >= 61 and len(set(tests)) == len(tests) and nhand == len(z.split("\n")), (len(tests), len(base))
 g = open("../uketsuke/uketsuke.template.gs", encoding="utf-8").read()
 assert g.count("__BASE__") == 1 and g.count("__TEST_YOMI__") == 1 and g.count("__CONF_DEFAULT__") == 1
-# AIへの頼み方（uketsuke/prompt.json）。GitHubに置くものと同じ中身を、読めないときのために内蔵もする
-pj = json.load(open("../uketsuke/prompt.json", encoding="utf-8"))
+# AIへの頼み方（uketsuke/prompt5.json。受付係 第5版から。第4版までは prompt.json）。GitHubに置くものと同じ中身を、読めないときのために内蔵もする
+pj = json.load(open("../uketsuke/prompt5.json", encoding="utf-8"))
+assert isinstance(pj.get("ue"), list) and len(pj["ue"]) == 3 and all(1 < x <= 4 for x in pj["ue"]) and '"ue":0' in "\n".join(pj["judge"]), "prompt5.json に、950の上の段（ue）の決まりがない"
 assert "<<r>>" in "\n".join(pj["judge"]) and "<<known>>" in "\n".join(pj["judge"]) and "<<deep>>" in "\n".join(pj["judge"])
 g = g.replace("__CONF_DEFAULT__", json.dumps(pj, ensure_ascii=False, separators=(",", ":")))
 g_hand = g.replace("__BASE__", json.dumps(base_hand, ensure_ascii=False, separators=(",", ":"))).replace("__TEST_YOMI__", json.dumps(tests, ensure_ascii=False, separators=(",", ":")))

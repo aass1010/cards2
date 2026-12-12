@@ -11,11 +11,11 @@ const STATE = path.join(__dirname, "state-" + PORT), GAS = process.env.GAS_FILE 
 const KEY = "sk-ant-test-0000-ThisIsTheFakeKey-DoNotLeak";
 const MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 const TESTS = (() => { try { const s = fs.readFileSync(path.join(ROOT, "game", "script.js"), "utf8"); return eval(s.slice(s.indexOf("var TESTS = ") + 12, s.indexOf("];", s.indexOf("var TESTS = ")) + 1)); } catch (e) { return []; } })();
-let C, AI, OUT, SERVED, CONFHITS = 0, BASEHITS = 0;
+let C, AI, OUT, SERVED, CONFHITS = 0, BASEHITS = 0, TRIALHITS = 0;
 function reset() {
   fs.rmSync(STATE, { recursive: true, force: true }); fs.mkdirSync(STATE, { recursive: true });
   C = { mode: "ok", delay: 0, jitter: false, lag: 0, offset: 0, nolock: false, noschema: false, noeffort: false, real: false, iodelay: 0, conf: "ok", confEdit: null, base: "" };
-  CONFHITS = 0; BASEHITS = 0;
+  CONFHITS = 0; BASEHITS = 0; TRIALHITS = 0;
   AI = []; OUT = new Map(); SERVED = [];
 }
 reset();
@@ -76,7 +76,7 @@ async function aiEndpoint(req, res) {
   if (hasSchema) {
     const f = oc.format;
     if (C.noschema) { AI.push({ t: Date.now(), model: b.model, r: rr, schema: true, effort: eff, rejected: true }); return apiErr(res, 400, "invalid_request_error", "output_config.format: not supported (検査用)"); }
-    const need = ["name", "part", "yomi", "emoji", "genre", "hp", "atk", "gloss", "note", "kind"], it = f.schema && f.schema.properties && f.schema.properties.list && f.schema.properties.list.items;
+    const need = ["name", "part", "yomi", "emoji", "genre", "hp", "atk", "ue", "gloss", "note", "kind"], it = f.schema && f.schema.properties && f.schema.properties.list && f.schema.properties.list.items;
     if (!it || need.some(k => !(it.required || []).includes(k) || !it.properties[k])) return apiErr(res, 400, "invalid_request_error", "schema: required と properties が合っていない");
     if (!f || f.type !== "json_schema") return apiErr(res, 400, "invalid_request_error", "output_config.format.type must be json_schema");
     const bad = schemaOk(f.schema); if (bad) return apiErr(res, 400, "invalid_request_error", "output_config.format.schema: " + bad);
@@ -84,7 +84,7 @@ async function aiEndpoint(req, res) {
   const p = m0.content, r = (/読み: 「(.+?)」/.exec(p) || [])[1] || "", deep = p.includes("これは調べ直しです"), known = ((/すでに図鑑にあるもの: (.+?)。これと同じ/.exec(p) || [])[1] || "");
   const smart = b.model !== "claude-haiku-5-5", isCheck = p.includes("とだけ答えてください");
   if (!isCheck && (p.includes("<<") || !p.includes("note（ひとこと）") || !p.includes("part"))) return apiErr(res, 400, "invalid_request_error", "頼み方の文章に、うめ残しがある／新しい頼み方でない");
-  AI.push({ t: Date.now(), model: b.model, r: isCheck ? "(check)" : r, deep, known, schema: hasSchema, effort: eff, max: b.max_tokens, marker: p.includes("★検査用の目印★"), nobasu: p.includes("のばす音の特例") });
+  AI.push({ t: Date.now(), model: b.model, r: isCheck ? "(check)" : r, deep, known, schema: hasSchema, effort: eff, max: b.max_tokens, marker: p.includes("★検査用の目印★"), nobasu: p.includes("のばす音の特例"), ue: p.includes("ue（950の上の段）"), trial: p.includes("基準の言葉") });
   if (C.mode === "429") return apiErr(res, 429, "rate_limit_error", "rate limited");
   if (C.mode === "500") return apiErr(res, 529, "overloaded_error", "Overloaded");
   if (C.mode === "credit") return apiErr(res, 400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API.");
@@ -120,11 +120,24 @@ http.createServer(async (req, res) => {
       res.writeHead(200, Object.assign({ "Content-Type": (r.mime === "JSON" ? "application/json" : "text/plain") + "; charset=utf-8" }, CORS)); return res.end(r.text);
     }
     if (u.pathname === "/v1/messages" && req.method === "POST") return aiEndpoint(req, res);
-    if (u.pathname === "/prompt.json") {   // GitHubに置く「頼み方のファイル」の代わり
+    if (u.pathname === "/hakaru.json") {   // 測る読みの一覧（第5版）
+      if (C.hakaru === "down") return send(res, 404, "not found");
+      return send(res, 200, C.hakaruList ? { v: 1, ys: C.hakaruList } : JSON.parse(fs.readFileSync(path.join(ROOT, "uketsuke", "hakaru.json"), "utf8")));
+    }
+    if (u.pathname === "/prompt5_tameshi.json") {   // ためしの頼み方（第5版。測る時だけ読む）
+      TRIALHITS++;
+      if (C.trial === "down") return send(res, 404, "not found");
+      if (C.trial === "broken") return send(res, 200, { judge: ["こわれた頼み方"] });
+      const j = JSON.parse(fs.readFileSync(path.join(ROOT, "uketsuke", "prompt5_tameshi.json"), "utf8"));
+      if (C.trialEdit) Object.assign(j, C.trialEdit);
+      return send(res, 200, j);
+    }
+    if (u.pathname === "/prompt.json") return send(res, 404, "not found");   // 第4版までの頼み方。第5版は読まない（読みに来たら、検査で気づけるように 404）
+    if (u.pathname === "/prompt5.json") {   // GitHubに置く「頼み方のファイル」の代わり
       CONFHITS++;
       if (C.conf === "down") return send(res, 404, "not found");
       if (C.conf === "broken") return send(res, 200, "{これはこわれたJSON");
-      const j = JSON.parse(fs.readFileSync(path.join(ROOT, "uketsuke", "prompt.json"), "utf8"));
+      const j = JSON.parse(fs.readFileSync(path.join(ROOT, "uketsuke", "prompt5.json"), "utf8"));
       if (C.conf === "nomarker") j.judge = j.judge.filter(x => x.indexOf("<<known>>") < 0);
       if (C.confEdit) Object.assign(j, C.confEdit);
       return send(res, 200, j);
@@ -146,7 +159,7 @@ http.createServer(async (req, res) => {
       withIo(() => { const b = readJson("book.json", { sheets: [] }); const sh = b.sheets.find(s => s.name === o.sheet); sh.rows.push(o.row); if (sh.rows.length > sh.max) sh.max = sh.rows.length; fs.writeFileSync(path.join(STATE, "book.json"), JSON.stringify(b)); });
       return send(res, 200, { ok: 1 });
     }
-    if (u.pathname === "/ctl/state") return send(res, 200, { ai: AI, served: SERVED, book: readJson("book.json", null), props: readJson("props.json", {}), key: KEY, conf: C, confHits: CONFHITS, baseHits: BASEHITS });
+    if (u.pathname === "/ctl/state") return send(res, 200, { ai: AI, served: SERVED, book: readJson("book.json", null), props: readJson("props.json", {}), key: KEY, conf: C, confHits: CONFHITS, trialHits: TRIALHITS, baseHits: BASEHITS });
     send(res, 404, "not found");
   } catch (e) { send(res, 500, "代役のエラー: " + (e && e.stack || e)); }
 }).listen(PORT, "127.0.0.1", () => console.log("代役が動いています: http://127.0.0.1:" + PORT + "/exec  （鍵の見本: " + KEY.slice(0, 12) + "…）"));

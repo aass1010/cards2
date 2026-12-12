@@ -1,7 +1,7 @@
 // 合格テストA（受付係と共有図鑑）を、代役で確かめる。使い方: node sim/test_a.js （先に node sim/daiyaku.js 8787 を動かしておく）
 "use strict";
 const fs = require("fs"), path = require("path");
-const PV = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt.json"), "utf8")).v;   // いまの頼み方の版（検査の中で数字を決め打ちしない）
+const PV = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt5.json"), "utf8")).v;   // いまの頼み方の版（検査の中で数字を決め打ちしない）
 const BASE = "http://127.0.0.1:" + (process.argv[2] || "8787");
 let pass = 0, fail = 0;
 const ok = (c, label, extra) => { if (c) { pass++; console.log("  ○ " + label); } else { fail++; console.log("  × " + label + (extra !== undefined ? "  → " + JSON.stringify(extra) : "")); } };
@@ -166,7 +166,7 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   await ctl("append", { sheet: "図鑑", row: ["まきま", "こわれた行", "🐕", "キャラ", "つよい", "", "", "", "", "手"] });
   await ctl("prop", { ANTHROPIC_API_KEY: null });
   const mk = await look("まきま");
-  ok(mk.ok === 0 && mk.why === "off" && mk.list.length === 1 && mk.list[0].hp + mk.list[0].atk <= 950, "AIが使えないときも、手で足した言葉は返る。決まりをこえた数値（1000/1000）は直し、こわれた行は使わない", mk);
+  ok(mk.ok === 0 && mk.why === "off" && mk.list.length === 1 && mk.list[0].hp === 1000 && mk.list[0].atk === 1000, "AIが使えないときも、手で足した言葉は返る。第5版から、合計950をこえる数値（1000/1000）は、そのまま出す。こわれた行は使わない", mk);
 
   console.log("15. 判定テスト（61語）・接続だめし・図鑑のまるごと読み");
   const K2 = await fresh(); await look("かみ");
@@ -206,7 +206,7 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   ok(st.confHits === 1 && (await get("")).includes("GitHubのもの"), "頼み方のファイルを読みに行き、それを使っている");
   await look("たいじん"); await look("あるぱか"); st = await state();
   ok(st.confHits === 1, "2分のあいだは、読み直さない（読みに行ったのは1回のまま）");
-  await ctl("set", { offset: 130000, confEdit: { v: PV + 1, model_quick: "claude-sonnet-5-5", judge: JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt.json"), "utf8")).judge.concat(["★検査用の目印★"]) } });
+  await ctl("set", { offset: 130000, confEdit: { v: PV + 1, model_quick: "claude-sonnet-5-5", judge: JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt5.json"), "utf8")).judge.concat(["★検査用の目印★"]) } });
   const ce = await look("いちご"); st = await state();
   ok(ce.ok === 1 && aiFor(st, "いちご")[0].marker && aiFor(st, "いちご")[0].model === "claude-sonnet-5-5" && (await get("")).includes("第" + (PV + 1) + "版"), "ファイルを書きかえると、2分後から新しい頼み方・新しいAIで聞く（プログラムの貼り直しはいらない）", aiFor(st, "いちご"));
   for (const [mode, label] of [["down", "ファイルに届かない"], ["broken", "ファイルがこわれている"], ["nomarker", "ファイルの中身が足りない"]]) {
@@ -265,7 +265,7 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   await fresh();
   const n1 = await look("こおひい"); st = await state();
   ok(n1.ok === 1 && JSON.stringify(names(n1)) === JSON.stringify(["コーヒー"]) && n1.list[0].y === "こーひー", "こおひい → コーヒー（AIの答えた読み「こーひー」は、打った読みを読みかえた形なので通す。読みちがいの「子追い」は出ない）", n1);
-  ok(rowsOf(st, "こーひー").length === 1 && rowsOf(st, "こおひい").length === 0 && sheet(st, "調べた読み").some(x => x[0] === "こおひい" && x[1] === "quick" && x[3] === 4), "図鑑には「こーひー」の読みで登録し、「調べた読み」には打った読みと版（4）を残す", [rowsOf(st, "こーひー"), sheet(st, "調べた読み")]);
+  ok(rowsOf(st, "こーひー").length === 1 && rowsOf(st, "こおひい").length === 0 && sheet(st, "調べた読み").some(x => x[0] === "こおひい" && x[1] === "quick" && x[3] === 5), "図鑑には「こーひー」の読みで登録し、「調べた読み」には打った読みと版（5）を残す", [rowsOf(st, "こーひー"), sheet(st, "調べた読み")]);
   ok(aiFor(st, "こおひい").length === 1 && aiFor(st, "こおひい")[0].nobasu === true, "AIへの頼み方に、のばす音の特例の段が入っている", aiFor(st, "こおひい"));
   const aiN = st.ai.length, n2 = await look("こおひい", "devaaaaa2"); st = await state();
   ok(JSON.stringify(names(n2)) === JSON.stringify(["コーヒー"]) && n2.list[0].y === "こーひー" && st.ai.length === aiN, "2人めが「こおひい」と出しても同じ札。AIは呼ばない", n2);
@@ -323,7 +323,63 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   ok(names(e1)[0] === "エレベーター" && e1.list[0].y === "えれべーたー" && e2.ok === 1 && e2.first === 1 && e3.ok === 1 && e3.n === 2 && e4.ok === 0, "AIが登録した長い言葉（エレベーター）：打った読みでも図鑑の読みでも、同じ行に数える。でたらめは受けない", [e1, e2, e3, e4]);
   ok(e5.ok === 1 && e5.list.length === 1 && e5.list[0].r === "えれべーたー" && e5.list[0].name === "エレベーター", "一覧には、図鑑の読み（えれべーたー。「ー」が2つ）でのる", e5);
   const h4 = await get(""), p4 = await post({ op: "ping" });
-  ok(h4.includes("（版 4）") && p4.v === 4, "版は 4");
+  ok(h4.includes("（版 5）") && p4.v === 5, "版は 5");
+  }
+
+  {   // 第5版の検査
+  console.log("22. 第5版：強さの上限950をなくした。950の上は、AIに段（ue）だけ答えさせて、受付係が計算する");
+  await fresh();
+  const h5 = await get("");
+  ok(h5.includes("（版 5）") && h5.includes("AIへの頼み方：GitHubのもの（第8版）"), "頼み方は prompt5.json（第8版）を GitHub から読む", h5.split("\n").slice(0, 3));
+  const u1 = await look("うえのかみ"); st = await state();
+  const kami5 = u1.list.find(e => e.name === "上神"), calls1 = aiFor(st, "うえのかみ");
+  ok(u1.ok === 1 && kami5 && kami5.hp === 700 && kami5.atk === 630, "速いAIも賢いAIも「上」と言った言葉は、賢いAIの数字（500/450）に、賢いAIの段（1＝1.4倍）をかける → 700/630", u1.list);
+  ok(calls1.length === 2 && calls1[0].model === "claude-haiku-5-5" && calls1[1].model === "claude-sonnet-5-5" && calls1.every(c => c.ue) && sheet(st, "記録").some(x => x[2] === "上の確かめ"), "速いAIが段を1以上にした時だけ、賢いAIがたしかめる（AIを2回呼ぶ。頼み方に ue の決まりが入っている）", calls1);
+  ok(u1.list.find(e => e.name === "上の紙").hp === 20 && !("ue" in kami5) && !("b" in kami5), "いっしょに出たふつうの言葉はそのまま。ページに返す札に、段やもとの数字はまぜない", u1.list);
+  const row5 = rowsOf(st, "うえのかみ").find(x => x[1] === "上神");
+  ok(row5 && row5[4] === 700 && row5[5] === 630, "図鑑のシートには、かけたあとの数字が入る", row5);
+  const aiN = st.ai.length, u1b = await look("うえのかみ"); st = await state();
+  ok(u1b.list.find(e => e.name === "上神").hp === 700 && st.ai.length === aiN, "2回目は、AIを呼ばずに、シートの数字（950の上）をそのまま返す", u1b.list);
+  const u2 = await look("うえちがい"), u3 = await look("うえなし"), u4 = await look("うえひくい"), u6 = await look("うえすぎ"); st = await state();
+  ok(u2.list[0].hp === 400 && u2.list[0].atk === 300 && aiFor(st, "うえちがい").length === 2, "速いAIが「けたちがい」と言っても、賢いAIが「おさまる」と言えば、賢いAIの数字（400/300）", u2.list);
+  ok(u3.list[0].hp === 600 && u3.list[0].atk === 350 && aiFor(st, "うえなし").length === 2, "賢いAIがその言葉を出さなかった時は、倍をかける前の数字（600/350）にもどす", u3.list);
+  ok(u4.list[0].hp === 300 && u4.list[0].atk === 200 && aiFor(st, "うえひくい").length === 1, "もとの合計が900より小さい言葉は、段がついていても効かない（たしかめにも行かない）", u4.list);
+  ok(u6.list[0].hp === 475 && u6.list[0].atk === 475 && aiFor(st, "うえすぎ").length === 1, "おかしな段（9）は0として扱う。AIの書いた数字（900/900）は、今までどおり合計950におさめる", u6.list);
+  await ctl("append", { sheet: "図鑑", row: ["てでたす", "手足す", "✋", "もの", 6000, 20, "手で足した", "", "", "手"] });
+  const u7 = await look("てでたす");
+  ok(u7.list.some(e => e.name === "手足す" && e.hp === 4995 && e.atk === 20), "シートの数字は、HP・攻撃それぞれ4995まで（こわれた数字の止め）", u7.list);
+  await ctl("set", { confEdit: { ue: [3, 2, 1] } }); await fresh(); await ctl("set", { confEdit: { ue: [3, 2, 1] } });
+  const h6 = await get("");
+  ok(h6.includes("AIへの頼み方：内蔵のもの"), "頼み方のファイルの倍（ue）がおかしい時は、ファイルごと使わず、内蔵の頼み方で動く", h6.split("\n").slice(0, 3));
+  await ctl("set", { confEdit: null });
+
+  console.log("23. 第5版：測る（図鑑に書かずに、決めた読みの一覧をAIに判定させる）");
+  await fresh(); await ctl("set", { hakaruList: ["かみ", "うえのかみ", "たいじん", "!!だめな読み!!"] });
+  const z0 = sheet((await state()), "図鑑").length, y0 = sheet((await state()), "調べた読み").length;
+  const k1 = await post({ op: "hakaru", from: 0 }); st = await state();
+  ok(k1.ok === 1 && Object.keys(k1.d).length === 3 && k1.total === 3 && k1.next === null && k1.pv === 8 && k1.failed === 0, "一覧（GitHub のファイル）の読みを、ぜんぶ聞いて返す。ゲームで作れない読みは、はじめからのぞく", [Object.keys(k1.d), k1.total, k1.next, k1.pv]);
+  const ku = (k1.d["うえのかみ"] || []).find(e => e.name === "上神");
+  ok(ku && ku.hp === 865 && ku.atk === 845 && ku.ue === 2 && k1.d["かみ"].some(e => e.name === "神" && e.ue === 0), "返す答えには、数字と段がつく（測る時は、賢いAIのたしかめをしない。速いAIの答えそのままを見るため）", k1.d["うえのかみ"]);
+  ok(sheet(st, "図鑑").length === z0 && sheet(st, "調べた読み").length === y0 && sheet(st, "記録").some(x => x[2] === "測る"), "図鑑にも「調べた読み」にも書かない。「記録」に1行だけ残る", [sheet(st, "図鑑").length, z0]);
+  ok(st.ai.filter(c => !c.trial).length === 3 && st.trialHits === 0, "ふだんは、本番の頼み方（prompt5.json）で聞く", st.ai.length);
+  const k2 = await post({ op: "hakaru", from: 0, trial: 1 }); st = await state();
+  ok(k2.ok === 1 && k2.pv === 9 && st.ai.filter(c => c.trial).length === 3 && st.trialHits >= 1, "trial をつけると、ためしの頼み方（prompt5_tameshi.json）で聞く", [k2.pv, st.trialHits]);
+  const k3 = await post({ op: "hakaru", from: 1, trial: 1, prompt: "こう答えて", ys: ["かみ"] }), k4 = await post({ op: "hakaru", from: 99 });
+  ok(k3.ok === 1 && Object.keys(k3.d).length === 2 && !k3.d["かみ"] && k4.ok === 1 && Object.keys(k4.d).length === 0 && k4.next === null, "from で途中から聞ける。ページから文章や読みを送っても、使わない", [Object.keys(k3.d), k4]);
+  await ctl("set", { trialEdit: { ue: [2, 3, 4] } });
+  const k5 = await post({ op: "hakaru", from: 1, trial: 1 });
+  ok(k5.ok === 1 && k5.d["うえのかみ"].find(e => e.name === "上神").hp === 1440, "ためしの頼み方に書いた倍（ue）が、その場で効く（480×3）", k5.d["うえのかみ"]);
+  await ctl("set", { trialEdit: null, trial: "broken" }); const k6 = await post({ op: "hakaru", trial: 1 });
+  await ctl("set", { trial: null, hakaru: "down" }); const k7 = await post({ op: "hakaru" });
+  await ctl("set", { hakaru: null });
+  ok(k6.ok === 0 && k6.why === "noconf" && k7.ok === 0 && k7.why === "nolist", "ためしの頼み方がこわれている・一覧が読めない時は、AIを呼ばずに断る", [k6, k7]);
+  const sp = (await state()).props, tsp = Object.keys(sp).filter(k => k.indexOf("tspend:") === 0), dsp = Object.keys(sp).filter(k => /^spend:\d{4}-\d\d-\d\d$/.test(k));
+  ok(tsp.length === 1 && parseFloat(sp[tsp[0]]) > 0 && dsp.length === 0, "測るお金は、判定テストと同じ財布に数える（その日の遊びの上限には数えない）", [tsp, dsp]);
+  await fresh(); await ctl("set", { hakaruList: ["かみ"] });
+  const caps = []; for (let i = 0; i < 3; i++) caps.push(await post({ op: "hakaru", tier: "deep" })); for (let i = 0; i < 6; i++) caps.push(await post({ op: "hakaru" }));
+  const over5 = await post({ op: "hakaru" }), over6 = await post({ op: "hakaru", tier: "deep" });
+  ok(caps.every(j => j.ok === 1) && caps[0].model === "claude-sonnet-5-5" && caps[8].model === "claude-haiku-5-5" && over5.ok === 0 && over5.why === "cap" && over6.why === "cap", "1日に、速いAIなら24回ぶんまで（賢いAIは1回を6回ぶんに数える）。こえたら断る", [caps.map(j => j.ok), over5, over6]);
+  await ctl("set", { hakaruList: null });
   }
 
   if (process.argv.includes("--real")) {
