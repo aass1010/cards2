@@ -84,7 +84,7 @@ async function aiEndpoint(req, res) {
   const p = m0.content, r = (/読み: 「(.+?)」/.exec(p) || [])[1] || "", deep = p.includes("これは調べ直しです"), known = ((/すでに図鑑にあるもの: (.+?)。これと同じ/.exec(p) || [])[1] || "");
   const smart = b.model !== "claude-haiku-5-5", isCheck = p.includes("とだけ答えてください");
   if (!isCheck && (p.includes("<<") || !p.includes("note（ひとこと）") || !p.includes("part"))) return apiErr(res, 400, "invalid_request_error", "頼み方の文章に、うめ残しがある／新しい頼み方でない");
-  AI.push({ t: Date.now(), model: b.model, r: isCheck ? "(check)" : r, deep, known, schema: hasSchema, effort: eff, max: b.max_tokens, marker: p.includes("★検査用の目印★"), nobasu: p.includes("のばす音の特例"), ue: p.includes("ue（950の上の段）"), trial: p.includes("基準の言葉") });
+  AI.push({ t: Date.now(), model: b.model, r: isCheck ? "(check)" : r, deep, known, schema: hasSchema, effort: eff, max: b.max_tokens, marker: p.includes("★検査用の目印★"), nobasu: p.includes("のばす音の特例"), ue: p.includes("ue（950の上の段）"), trial: p.includes("★ためしの目印★") });
   if (C.mode === "429") return apiErr(res, 429, "rate_limit_error", "rate limited");
   if (C.mode === "500") return apiErr(res, 529, "overloaded_error", "Overloaded");
   if (C.mode === "credit") return apiErr(res, 400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API.");

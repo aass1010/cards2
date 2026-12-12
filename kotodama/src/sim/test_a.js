@@ -330,7 +330,7 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   console.log("22. 第5版：強さの上限950をなくした。950の上は、AIに段（ue）だけ答えさせて、受付係が計算する");
   await fresh();
   const h5 = await get("");
-  ok(h5.includes("（版 5）") && h5.includes("AIへの頼み方：GitHubのもの（第8版）"), "頼み方は prompt5.json（第8版）を GitHub から読む", h5.split("\n").slice(0, 3));
+  ok(h5.includes("（版 5）") && h5.includes("AIへの頼み方：GitHubのもの（第" + PV + "版）"), "頼み方は prompt5.json を GitHub から読む", h5.split("\n").slice(0, 3));
   const u1 = await look("うえのかみ"); st = await state();
   const kami5 = u1.list.find(e => e.name === "上神"), calls1 = aiFor(st, "うえのかみ");
   ok(u1.ok === 1 && kami5 && kami5.hp === 700 && kami5.atk === 630, "速いAIも賢いAIも「上」と言った言葉は、賢いAIの数字（500/450）に、賢いAIの段（1＝1.4倍）をかける → 700/630", u1.list);
@@ -357,13 +357,15 @@ const minuteStart = () => ctl("set", { offset: 60000 - (Date.now() % 60000) + 50
   await fresh(); await ctl("set", { hakaruList: ["かみ", "うえのかみ", "たいじん", "!!だめな読み!!"] });
   const z0 = sheet((await state()), "図鑑").length, y0 = sheet((await state()), "調べた読み").length;
   const k1 = await post({ op: "hakaru", from: 0 }); st = await state();
-  ok(k1.ok === 1 && Object.keys(k1.d).length === 3 && k1.total === 3 && k1.next === null && k1.pv === 8 && k1.failed === 0, "一覧（GitHub のファイル）の読みを、ぜんぶ聞いて返す。ゲームで作れない読みは、はじめからのぞく", [Object.keys(k1.d), k1.total, k1.next, k1.pv]);
+  ok(k1.ok === 1 && Object.keys(k1.d).length === 3 && k1.total === 3 && k1.next === null && k1.pv === PV && k1.failed === 0, "一覧（GitHub のファイル）の読みを、ぜんぶ聞いて返す。ゲームで作れない読みは、はじめからのぞく", [Object.keys(k1.d), k1.total, k1.next, k1.pv]);
   const ku = (k1.d["うえのかみ"] || []).find(e => e.name === "上神");
   ok(ku && ku.hp === 865 && ku.atk === 845 && ku.ue === 2 && k1.d["かみ"].some(e => e.name === "神" && e.ue === 0), "返す答えには、数字と段がつく（測る時は、賢いAIのたしかめをしない。速いAIの答えそのままを見るため）", k1.d["うえのかみ"]);
   ok(sheet(st, "図鑑").length === z0 && sheet(st, "調べた読み").length === y0 && sheet(st, "記録").some(x => x[2] === "測る"), "図鑑にも「調べた読み」にも書かない。「記録」に1行だけ残る", [sheet(st, "図鑑").length, z0]);
   ok(st.ai.filter(c => !c.trial).length === 3 && st.trialHits === 0, "ふだんは、本番の頼み方（prompt5.json）で聞く", st.ai.length);
+  const TJ = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "uketsuke", "prompt5_tameshi.json"), "utf8")).judge.concat(["★ためしの目印★"]);
+  await ctl("set", { trialEdit: { v: 99, judge: TJ } });
   const k2 = await post({ op: "hakaru", from: 0, trial: 1 }); st = await state();
-  ok(k2.ok === 1 && k2.pv === 9 && st.ai.filter(c => c.trial).length === 3 && st.trialHits >= 1, "trial をつけると、ためしの頼み方（prompt5_tameshi.json）で聞く", [k2.pv, st.trialHits]);
+  ok(k2.ok === 1 && k2.pv === 99 && st.ai.filter(c => c.trial).length === 3 && st.trialHits >= 1, "trial をつけると、ためしの頼み方（prompt5_tameshi.json）で聞く", [k2.pv, st.trialHits]);
   const k3 = await post({ op: "hakaru", from: 1, trial: 1, prompt: "こう答えて", ys: ["かみ"] }), k4 = await post({ op: "hakaru", from: 99 });
   ok(k3.ok === 1 && Object.keys(k3.d).length === 2 && !k3.d["かみ"] && k4.ok === 1 && Object.keys(k4.d).length === 0 && k4.next === null, "from で途中から聞ける。ページから文章や読みを送っても、使わない", [Object.keys(k3.d), k4]);
   await ctl("set", { trialEdit: { ue: [2, 3, 4] } });
