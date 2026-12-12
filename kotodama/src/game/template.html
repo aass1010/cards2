@@ -16,7 +16,7 @@
   --s1:#aab2ca; --s2:#5fd192; --s3:#5aaaff; --s4:#bb90ff; --s5:#ffc533;
   --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
   --f-disp:"Dela Gothic One","Zen Maru Gothic","Hiragino Sans","Noto Sans JP",sans-serif;
-  --ht:min(60px,calc((min(100vw,480px) - 64px)/5)); --t:var(--ht);
+  --ht:min(60px,calc((min(100vw,480px) - 64px)/5)); --t:var(--ht); --pt:46px;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -151,7 +151,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.58 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.59 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -239,6 +239,21 @@ p,h1,ol{margin:0}
 .foot{display:flex;justify-content:space-between;align-items:center;min-height:32px}
 [hidden]{display:none!important}
 @media (max-height:640px){.msg{min-height:34px}.hand{gap:8px}}
+/* ポケット（v0.59。2026-12-12 まさちゃんの案）：使わなかった文字を2個まで、次の1体へ持っていく所。手札の左上、引き直しの見出しの段のすぐ上。
+   説明の文字は書かない（まさちゃん：「余計な文字があると混乱する」）。わくと色（自分の色）と、下の角を丸くした形だけで見せる */
+.pkrow{align-self:center;width:calc(var(--ht)*5 + 32px);display:flex;margin-bottom:2px}
+.pk{--t:var(--pt);display:flex;gap:6px;padding:6px 8px 10px;border:2px solid rgba(47,211,192,.8);border-radius:10px 10px 20px 20px;background:rgba(47,211,192,.14);transition:opacity .15s}
+.pk .tile{border-radius:10px}
+.pk .slot{border-radius:10px;border-color:rgba(47,211,192,.7)}
+.pk .slot.arm,.pk .slot.over{border:3px dashed var(--pop);background:rgba(255,212,59,.18)}
+.pk .tile.over{outline:3px dashed var(--pop);outline-offset:2px}
+.pk.dim{opacity:.45}
+.pk.off .slot{opacity:.35}
+.tile.fly{position:fixed;left:0;top:0;z-index:40;pointer-events:none;margin:0;transform-origin:0 0}
+@media (max-height:700px){:root{--pt:40px}}
+@media (max-height:640px){:root{--pt:34px}.pk{padding:3px 6px 7px;border-radius:8px 8px 16px 16px}}
+@media (max-height:620px){:root{--pt:32px}.stage{gap:6px}.pkrow{margin-bottom:0}.pk{padding:2px 6px 6px}.hhd{margin-bottom:6px}}   /* いちばん低い画面：ポケットの段のぶん、上のすき間を少しつめる */
+#sBuild.tight .pkrow{display:none}
 /* 候補が多くて入りきらない画面では、えらぶ間だけ手札をかくす（見出しが上の札に重ならないように）。入りきる画面では何も変わらない */
 #sBuild.tight .handbox{display:none}
 /* それでも入りきらない、とても小さい画面：候補の札を少しつめる */
@@ -258,6 +273,7 @@ p,h1,ol{margin:0}
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
     <button class="link" id="bDeep" type="button" hidden></button>
   </div>
+  <div class="pkrow" id="pkrow"><div class="pk" id="pk" aria-label="ポケット"></div></div>
   <div class="handbox" id="handbox">
     <div class="tmbig" id="tmBig" role="timer" hidden></div>
     <div class="hhd" id="hhd"><span class="tag">引き直し</span><b>どの文字をのこす？</b><span class="cnt" id="hcnt"></span></div>
