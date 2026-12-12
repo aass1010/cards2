@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 5, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 6, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -590,12 +590,12 @@ function renderWord(hole){   /* hole：つかんでいる文字が「はなす�
   for (var i = n; i < 5; i++){ var c = el("div", "cell"); c.append(el("div", "gapc"), el("div", "pillsp")); w.append(c); }
 }
 /* ポケットを描く。作っている間：S.pk の札（言葉に使っている札のますは、空いて見える）。札ができた画面：次へ持っていく文字（S.carry）。
-     3体目で中が空なら、出さない（入れる先がないので）。pop：いま入ったばかりの札を、ぽんと出す */
+     3体そろったあとの画面では出さない（持っていく先がないので）。pop：いま入ったばかりの札を、ぽんと出す */
 function renderPk(pop){
   var row = $("pkrow"), box = $("pk"), ph = S.phase, made = ph === "made";
-  var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : S.round < 3 || S.pk.some(Boolean));
+  var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : true);   /* 作っている間は、1〜3体目のどれでも出す（v0.62：3体目だけ別あつかいにしない） */
   row.hidden = !show; box.replaceChildren(); if (!show) return;
-  box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.toggle("off", !made && S.round >= 3);
+  box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.remove("off");
   [0, 1].forEach(function(i){
     var d;
     if (made){ d = S.carry[i] ? el("div", "tile", S.carry[i]) : el("div", "slot"); if (S.carry[i]) d.style.cursor = "default"; }
@@ -605,7 +605,7 @@ function renderPk(pop){
       else {
         d = el("div", "slot" + (S.arm === i && !t ? " arm" : ""));
         if (!t) d.addEventListener("click", function(){   /* 空きますをタップ：次にタップした手札の文字が、ここに入る（もう一度タップでやめる） */
-          if (S.phase !== "edit" || S.round >= 3) return;
+          if (S.phase !== "edit") return;
           S.arm = S.arm === i ? -1 : i; snd("choose"); renderPk();
         });
       }
@@ -687,8 +687,11 @@ function slide(fn){   /* 置き場を描き直す前とあとで、同じ文字�
   });
 }
 /* ---- ポケットへの出し入れ ---- */
-function pkZone(e){   /* 指がポケットの上なら、ますの番号（0・1）。3体目は入れる先がないので、いつも -1 */
-  if (!S.pkOn || S.round >= 3 || $("pkrow").hidden) return -1;
+/* v0.62（2026-12-12 まさちゃん：「3体目だけ引き直せないのシステム変じゃん」）：ポケットと手札の出し入れは、1〜3体目のどれでも同じ。
+   3体目でも、ポケットの文字を手札に置けば引き直しで入れかわるし、手札の文字をポケットに入れれば引き直しで入れかわらない。
+   ちがいは、3体目のあとは持っていく先がないこと（carryOver）だけ */
+function pkZone(e){   /* 指がポケットの上なら、ますの番号（0・1） */
+  if (!S.pkOn || $("pkrow").hidden) return -1;
   var r = $("pk").getBoundingClientRect(), m = 12;
   if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) return -1;
   return e.clientX < (r.left + r.right) / 2 ? 0 : 1;
@@ -742,7 +745,7 @@ function dragShow(e){
   if (inWord) hole = at >= 0 ? dropIndex(e.clientX, S.word.length) : S.word.length < MAXLEN ? dropIndex(e.clientX, S.word.length + 1) : -1;
   g.out = !inWord;
   if (pz !== g.pz){ g.pz = pz; Array.prototype.forEach.call($("pk").children, function(c, i){ c.classList.toggle("over", i === pz && c !== g.d); }); }
-  var hz2 = g.where === "pk" && at < 0 && pz < 0 && !inWord && S.round < 3 ? handDrop(g.t, e.clientX, e.clientY) : -1;   /* ポケットの札を手札の上へ：入るますを光らせる */
+  var hz2 = g.where === "pk" && at < 0 && pz < 0 && !inWord ? handDrop(g.t, e.clientX, e.clientY) : -1;   /* ポケットの札を手札の上へ：入るますを光らせる */
   if (hz2 !== g.hz){ g.hz = hz2; Array.prototype.forEach.call($("hand").children, function(c, i){ c.classList.toggle("back", i === hz2 && c.classList.contains("slot")); c.classList.toggle("over", i === hz2 && c.classList.contains("tile")); }); }
   if (hole === g.hole && g.shown) return;
   g.hole = hole; g.shown = true;
@@ -767,12 +770,12 @@ function onUp(e){
   var g = endDrag(); if (!g || S.phase !== "edit") return;
   var id = g.t.id, at = S.word.indexOf(id), arm = S.arm; S.arm = -1;
   if (!g.moved){
-    if (g.where === "hand" && arm >= 0 && S.round < 3){ toPk(g.t, arm); snd("place", 0); }   /* ポケットの空きますをタップしたあと：この文字がポケットに入る */
+    if (g.where === "hand" && arm >= 0){ toPk(g.t, arm); snd("place", 0); }   /* ポケットの空きますをタップしたあと：この文字がポケットに入る */
     else if (g.where === "hand" || g.where === "pk"){ if (S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; } S.word.push(id); snd("place", S.word.length - 1); }
     else if (at >= 0){ S.word.splice(at, 1); snd("remove"); }
   } else {
-    if (g.pz >= 0 && S.round < 3){ toPk(g.t, g.pz); snd("place", 0); }   /* ポケットの上ではなした */
-    else if (g.out && at < 0 && g.where === "pk"){ if (S.round < 3){ toHand(g.t, e.clientX, e.clientY); snd("remove"); } }   /* ポケットの札を、手札の上ではなした */
+    if (g.pz >= 0){ toPk(g.t, g.pz); snd("place", 0); }   /* ポケットの上ではなした */
+    else if (g.out && at < 0 && g.where === "pk"){ toHand(g.t, e.clientX, e.clientY); snd("remove"); }   /* ポケットの札を、手札の上ではなした */
     else if (!g.out){   /* 置き場の上ではなした：見えていた場所（g.hole）に入れる */
       if (at < 0 && S.word.length >= MAXLEN){ setMsg("ならべられるのは10文字まで", "bad"); return; }
       if (at >= 0) S.word.splice(at, 1);
