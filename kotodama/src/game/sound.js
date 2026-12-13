@@ -217,6 +217,13 @@ function unlockAudio(){
   else if (sndMode === 0 && bgmWant && !bgmTimer) bgmStart(bgmWant);
 }
 function sndLabel(){ return sndMode === 0 ? "♪ 音あり" : sndMode === 1 ? "♪ 効果音だけ" : "♪ 音なし"; }
+function sndSet(m){   /* 設定の画面から：音あり(0)・効果音だけ(1)・音なし(2) を、じかにえらぶ */
+  m = Math.min(2, Math.max(0, m | 0)); if (m === sndMode) return;
+  sndMode = m;
+  try { localStorage.setItem(SND_KEY, String(sndMode)); } catch (e){}
+  if (sndMode === 0){ unlockAudio(); if (bgmWant) bgmStart(bgmWant); } else bgmStop();
+  if (sndMode === 1) snd("choose");
+}
 function sndCycle(){
   sndMode = (sndMode + 1) % 3;
   try { localStorage.setItem(SND_KEY, String(sndMode)); } catch (e){}

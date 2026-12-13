@@ -163,7 +163,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.68 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.69 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
   </div>
 </section>
 
@@ -244,6 +244,8 @@ p,h1,ol{margin:0}
 .btn.re{background:var(--re)}
 .btn.re.off{background:#8f97bd;color:#2a3163}   /* 引き直しを使ったあと：灰色で、同じ場所に残す */
 .acts.one{grid-template-columns:1fr}
+.acts.three{grid-template-columns:1fr 1.25fr 1.45fr;gap:8px}   /* ボタンの場所「下に3つ」（設定でえらべる。v0.67 までの形） */
+.acts.three .btn{padding:0 6px;font-size:17px}
 .tile.keep{background:var(--pop);transform:translateY(-6px);box-shadow:0 10px 0 var(--ink)}
 .tile.keep::after{content:"のこす";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:900 11px/1 var(--f-body);background:var(--paper);
   border:2px solid var(--ink);border-radius:8px;padding:2px 5px;white-space:nowrap}
@@ -277,6 +279,25 @@ p,h1,ol{margin:0}
 #sBuild.tight2 .opt .on{font-size:16px}
 #sBuild.tight2 .opt .oe{font-size:22px}
 #sBuild.tight2 .msg{min-height:0}
+.setbg{position:fixed;inset:0;z-index:60;background:rgba(10,14,40,.62);display:grid;place-items:center;padding:16px}
+.setp{width:min(340px,100%);box-sizing:border-box;background:#fffdf5;color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:16px 14px 14px;display:grid;gap:14px}
+.setr{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px}
+.setl{font:900 14px/1 var(--f-body)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{font:900 13px/1.15 var(--f-body);min-height:42px;padding:0 2px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.seg button.on{background:var(--pop);box-shadow:0 3px 0 var(--ink)}
+.seg.pic button{padding:8px 8px 9px;background:var(--bg,#1b2a6b);opacity:.5}
+.seg.pic button.on{opacity:1;background:var(--bg,#1b2a6b);outline:4px solid var(--pop);outline-offset:-2px}
+.laypic{display:grid;gap:5px}
+.laypic .r{display:flex;gap:4px;height:12px}
+.laypic .r i{display:block;box-sizing:border-box;height:100%;border-radius:4px;background:#fff}
+.laypic .r.h{height:9px}.laypic .r.h i{flex:1;border-radius:3px}
+.laypic .r i.k{width:30%;background:transparent;border:1.5px dashed var(--me)}
+.laypic .r i.sp{flex:1;background:transparent}
+.laypic .r i.y{background:var(--pop)}.laypic .r i.b{background:var(--re)}.laypic .r i.w{background:#fff}
+.setp .btn{min-height:46px}
+.seg button{white-space:nowrap}
+@media (max-width:350px){.setp{padding:14px 10px 12px}.setr{grid-template-columns:42px minmax(0,1fr);gap:6px}.setl{font-size:13px}.seg button{font-size:12px;letter-spacing:-.03em}}   /* 細い画面：「効果音だけ」が折れないように */
 </style>
 <section class="scr" id="sBuild">
   <div class="hd" id="pips"></div>
@@ -299,7 +320,7 @@ p,h1,ol{margin:0}
     <button class="btn re" id="bRedraw" type="button">引き直す</button>
   </div>
   <div class="foot">
-    <button class="link" id="bSnd2" type="button"></button>
+    <button class="link" id="bSet2" type="button">設定</button>
     <button class="link" id="bQuit" type="button" hidden>部屋を出る</button>
     <span class="opst" id="opSt"></span>
   </div>
@@ -445,6 +466,19 @@ p,h1,ol{margin:0}
   <button class="btn" id="bWallBack" type="button">タイトルへ</button>
 </section>
 
+</div>
+<!-- 設定（v0.69）：音と、ボタンの場所。入口は、前に「♪ 音あり」があった所 -->
+<div class="setbg" id="setBg" hidden>
+  <div class="setp" id="setP" role="dialog" aria-label="設定">
+    <div class="setr"><span class="setl">音</span>
+      <div class="seg" id="segSnd"><button type="button" data-m="0">あり</button><button type="button" data-m="1">効果音だけ</button><button type="button" data-m="2">なし</button></div></div>
+    <div class="setr"><span class="setl">ボタン</span>
+      <div class="seg pic" id="segBtn">
+        <button type="button" data-b="b" aria-label="提出は上"><span class="laypic"><span class="r"><i class="k"></i><i class="sp"></i><i class="y" style="width:42%"></i></span><span class="r h"><i></i><i></i><i></i><i></i><i></i></span><span class="r"><i class="w" style="width:36%"></i><i class="b" style="flex:1"></i></span></span></button>
+        <button type="button" data-b="a" aria-label="提出は下"><span class="laypic"><span class="r"><i class="k"></i></span><span class="r h"><i></i><i></i><i></i><i></i><i></i></span><span class="r"><i class="w" style="width:26%"></i><i class="b" style="width:32%"></i><i class="y" style="flex:1"></i></span></span></button>
+      </div></div>
+    <button class="btn" id="bSetClose" type="button">とじる</button>
+  </div>
 </div>
 <script>
 __SCRIPT__

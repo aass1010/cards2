@@ -404,6 +404,9 @@ pkPaint();
 
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
+/* ボタンの場所（設定でえらぶ。v0.69）。b＝新しい形（「提出」はポケットの段の右。はじめはこれ）／a＝前の形（下の段に、もどす・引き直す・提出の3つ） */
+var BTN_KEY = "kotodama.btn.v1", btnB = true;
+try { btnB = localStorage.getItem(BTN_KEY) !== "a"; } catch (e){}
 /* ポケット（v0.59）。S.pk＝[札 or null, 札 or null]。
    ・S.hand はいつも10枚。手札からポケットへ入れた札は、S.hand にも居たまま（手札のますは空いて見える。もどす時の席）
    ・前の1体から持ってきた札は、S.pk だけに居る（手札の席はない）。手札の札と入れかえると、席ごと入れかわる
@@ -530,12 +533,13 @@ function render(){
   $("hcnt").classList.toggle("bad", !!S.pickWarn);
   var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
   $("acts").classList.toggle("one", ph === "made" || ph === "choose");
+  $("acts").classList.toggle("three", !btnB && canRedraw && ph === "edit");   /* 前の形：下の段に3つ */
   $("bClear").hidden = ph === "made" || (ph === "choose" && !!S.must);   /* さがし直したあとは、言葉の作り直しはできない（札の強さを見てからの、やり直しになるので） */ $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
   /* v0.68：「引き直す」は、使ったあとも灰色で同じ場所に残す（ボタンの場所が場面で変わらないように）。押しても何も起きない */
-  $("bRedraw").hidden = !(ph === "edit" || ph === "pick"); $("bRedraw").classList.toggle("off", ph === "edit" && !S.redraw);
+  $("bRedraw").hidden = btnB ? !(ph === "edit" || ph === "pick") : !canRedraw; $("bRedraw").classList.toggle("off", btnB && ph === "edit" && !S.redraw);
   $("bRedraw").textContent = ph === "pick" ? (nk || nr < 10 ? nr + "個を引き直す" : "全部引き直す") : "引き直す";
   /* v0.68：「提出」はポケットの段の右。札ができたあとの「◯体目を作る」「対戦をはじめる」は、今までどおり下の段（同じボタンを、置き場所だけ移す） */
-  var sHome = ph === "made" ? $("acts") : $("pkrow"); if ($("bSubmit").parentNode !== sHome) sHome.appendChild($("bSubmit"));
+  var sHome = btnB && ph !== "made" ? $("pkrow") : $("acts");   /* 前の形では、いつも下の段 */ if ($("bSubmit").parentNode !== sHome) sHome.appendChild($("bSubmit"));
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
   $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "しらべ中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
@@ -598,7 +602,7 @@ function renderPk(pop){
   var row = $("pkrow"), box = $("pk"), ph = S.phase, made = ph === "made";
   var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : true);   /* 作っている間は、1〜3体目のどれでも出す（v0.62：3体目だけ別あつかいにしない） */
   /* 段そのものは、「提出」がいる間（作っている間・しらべ中）は、ポケットなしでも出しておく */
-  box.hidden = !show; row.hidden = !show && !(ph === "edit" || ph === "judging"); box.replaceChildren(); if (!show) return;
+  box.hidden = !show; row.hidden = !show && !(btnB && (ph === "edit" || ph === "judging")); box.replaceChildren(); if (!show) return;
   box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.remove("off");
   [0, 1].forEach(function(i){
     var d;
@@ -791,7 +795,7 @@ function onUp(e){
   if (S.word.some(function(w){ return VAR[findTile(w).b]; })) setMsg("黄色いボタンで、濁点や小さい文字に変わる");
 }
 
-var pickAt = 0, PICKWAIT = 350;   /* 「引き直す」と「◯個を引き直す」は同じ場所に出るので、切りかわった直後の0.35秒は受けつけない */
+var pickAt = 0, redrawAt = 0, PICKWAIT = 350;   /* 「引き直す」と「◯個を引き直す」は同じ場所に出るので、切りかわった直後の0.35秒は受けつけない */
 $("bRedraw").addEventListener("click", function(){
   if (!S.redraw) return;
   if (S.phase === "edit"){
@@ -806,7 +810,7 @@ $("bRedraw").addEventListener("click", function(){
   var fresh = deal(10 - kept.length, have, gone), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない */
   /* のこした文字は、場所を動かさない。入れかわる文字のあった所に、新しい文字が入る */
   S.hand = S.hand.map(function(t){ if (stays(t)){ t.keep = false; return t; } return {id:++uid, b:fresh[k++], v:0, fresh:true}; });
-  S.redraw = false; S.phase = "edit";
+  S.redraw = false; S.phase = "edit"; redrawAt = Date.now();
   setMsg(nk ? nk + "個のこして引き直した" : fresh.length === 10 ? "全部引き直した" : fresh.length + "個引き直した"); render(); snd("shuffle");
 });
 $("bClear").addEventListener("click", function(){
@@ -819,6 +823,7 @@ $("bClear").addEventListener("click", function(){
 $("bSubmit").addEventListener("click", function(){
   if (S.phase === "made"){ if (S.round < 3) nextRound(); else if (S.net) nGo(); else startBattle(S.fighters, S.cpu, 0); return; }
   if (S.phase !== "edit") return;
+  if (Date.now() - redrawAt < PICKWAIT) return;   /* 前の形では「◯個を引き直す」と「提出」が同じ場所に出るので、引き直した直後の0.35秒は受けつけない */
   S.arm = -1;
   if (S.word.length < 2){ setMsg("2文字以上ならべてから提出しよう", "bad"); snd("reject"); return; }
   var r = wordStr(), round = S.round, match = S;
@@ -1000,9 +1005,23 @@ $("sBattle").addEventListener("click", function(){
 });
 $("bAgain").addEventListener("click", function(e){ e.stopPropagation(); if (N) nAgain(); else newMatch(); });
 $("bHome").addEventListener("click", function(e){ e.stopPropagation(); if (N) nLeave(); else { show("sTitle"); bgmStart("main"); } });
-function sndPaint(){ $("bSnd").textContent = sndLabel(); $("bSnd2").textContent = sndLabel(); }
-["bSnd", "bSnd2"].forEach(function(id){ $(id).addEventListener("click", function(){ sndCycle(); sndPaint(); }); });
-sndPaint();
+/* ---------- 設定（v0.69）：音と、ボタンの場所。入口は、前に「♪ 音あり」があった2か所 ---------- */
+function setPaint(){
+  Array.from($("segSnd").children).forEach(function(b){ var on = +b.dataset.m === sndMode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  Array.from($("segBtn").children).forEach(function(b){ var on = (b.dataset.b === "b") === btnB; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+}
+function setOpen(){ setPaint(); $("setBg").hidden = false; }
+function setClose(){ $("setBg").hidden = true; }
+["bSet", "bSet2"].forEach(function(id){ $(id).addEventListener("click", setOpen); });
+$("bSetClose").addEventListener("click", setClose);
+$("setBg").addEventListener("click", function(e){ if (e.target === $("setBg")) setClose(); });
+$("segSnd").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; sndSet(+b.dataset.m); setPaint(); });
+$("segBtn").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  btnB = b.dataset.b === "b"; try { localStorage.setItem(BTN_KEY, btnB ? "b" : "a"); } catch (err){}
+  setPaint(); snd("choose");
+  if (S && $("sBuild").classList.contains("on")) render();   /* 作っている途中でも、その場で切りかわる */
+});
 ["bStart", "bTest", "bTestBack", "bWall", "bWallBack", "bRunQ", "bRunD", "bAgain", "bHome", "bDeep", "bFriend", "bJoin", "bLeave", "bShare", "bCopy", "bQuit"].forEach(function(id){ $(id).addEventListener("click", function(){ snd("click"); }); });
 $("bStart").addEventListener("click", newMatch);
 
