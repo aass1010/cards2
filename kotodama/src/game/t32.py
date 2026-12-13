@@ -65,7 +65,7 @@ with sync_playwright() as p:
     A.reload(); A.wait_for_timeout(600); s2 = sw(A)
     ok(s2["on"] and s2["saved"] == "1", "開き直しても「あり」のまま（端末が覚える）", s2)
     # ★ 本番のページ：おまけの引き直しは、いったん外してある（v0.76。2026-12-13 まさちゃん「一旦なしにして。ぼくが戻そうと言ったら戻せるように」）
-    #    戻す時は、ここを「はじめは『あり』で、切りかえが出ている」ことを見る形にもどす（前の形は、指示書の記録と work/t32.v075.py）
+    #    戻す時は、ここを「はじめは『あり』で、切りかえが出ている」ことを見る形にもどす（前の形は、指示書の記録と work_c/t32_modoshi_mae.py）
     for (w, h) in ((390, 760), (320, 568)):
         cxp = ctx(w, h); Pp = page(cxp, "file:///home/claude/game/dist/index.html", setup=False)
         g = Pp.evaluate("() => { var a = document.getElementById('agSw'), p = document.getElementById('pkSw'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), bs = getComputedStyle(document.getElementById('bPkOn')); return {agShown: a.offsetParent !== null, two: a.parentNode.classList.contains('two'), mid: Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 1.5, pad: cs.paddingLeft + ' ' + cs.paddingRight, bpad: bs.paddingLeft, sw: document.documentElement.scrollWidth <= innerWidth}; }")
