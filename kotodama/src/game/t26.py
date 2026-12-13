@@ -82,7 +82,7 @@ with sync_playwright() as p:
             ok(r["a"] == ["ためし甲"] and r["d"] == ["ためし丁"] and r["e"] == ["ためし戊"], "合計950をこえる言葉も受け取る（今までは捨てていた）", r)
             ok(r["b"] == [] and r["f"] == [] and r["c"] == [], "こわれた数字（4995より上、5きざみでない）は今までどおり捨てる", r)
             src = open("script.js", encoding="utf-8").read()
-            ok("var RULE = 7," in src and 't:"hi", v:RULE' in src, "友だち対戦の決まりの番号は7（前の版とは対戦しない）")
+            ok("var RULE = 8," in src and 't:"hi", v:RULE' in src, "友だち対戦の決まりの番号は8（前の版とは対戦しない）")
         pg.close()
     b.close()
 print(f"合計: ○ {n[0]} ／ × {n[1]}")

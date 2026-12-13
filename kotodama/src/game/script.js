@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 7, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 8, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -46,7 +46,9 @@ function deal(n, pre, ban){
   var cnt = {}, out = [], no = {}, tot = 0;
   (pre || []).forEach(function(b){ cnt[b] = (cnt[b] || 0) + 1; });
   (ban || []).forEach(function(b){ no[b] = 1; });
-  var keys = Object.keys(W).filter(function(k){ return !no[k]; });
+  var keys = Object.keys(W).filter(function(k){ return !no[k]; }), room = 0;
+  keys.forEach(function(k){ room += Math.max(0, (k === "ー" ? 1 : 2) - (cnt[k] || 0)); });
+  if (room < n) keys = Object.keys(W);   /* v0.74：手放した文字を外すと配りきれない時は、外さずに配る（ここで止まらないように。ふつうの遊びでは起きない：1体で手放すのは多くて20個） */
   keys.forEach(function(k){ tot += W[k]; });
   while (out.length < n){
     var x = Math.random() * tot, k = keys[keys.length - 1];
@@ -231,12 +233,13 @@ function cpuPick(tiles, used, pool, top){
   return c[Math.min(i, c.length - 1)];
 }
 /* CPUの引き直し。プレイヤーと同じ決まり：いちばん強い言葉の文字をのこして、ほかを入れかえる。手放した文字は来ない */
-function cpuRedraw(tiles, first, pk){   /* pk：ポケットの文字。入れかわらない（同じ文字は2個まで、の数には入る） */
-  pk = pk || [];
-  if (!first) return deal(10, pk, tiles);
-  var keep = [], gone = tiles.slice(), need = needOf(first.r);
+function cpuRedraw(tiles, first, pk, ban){   /* pk：ポケットの文字。入れかわらない（同じ文字は2個まで、の数には入る）。ban：この1体のあいだに、もう手放した文字（おまけの引き直しの時。今回手放した分も、ここに足す） */
+  pk = pk || []; ban = ban || [];
+  var keep = [], gone = tiles.slice(), need = first ? needOf(first.r) : {};
   Object.keys(need).forEach(function(k){ for (var n = 0; n < need[k]; n++){ var i = gone.indexOf(k); if (i >= 0){ keep.push(k); gone.splice(i, 1); } } });   /* 手札にある分をのこす（足りない分はポケットの文字で作る） */
-  return keep.concat(deal(10 - keep.length, keep.concat(pk), gone));
+  var out = keep.concat(deal(10 - keep.length, keep.concat(pk), ban.concat(gone)));
+  gone.forEach(function(k){ ban.push(k); });
+  return out;
 }
 /* CPUのポケット（v0.59）。プレイヤーが何もしない時と同じ：ポケットに残った文字はそのまま、空きには使わなかった文字がでたらめに入る */
 function cpuCarry(tiles, pk, f){
@@ -245,13 +248,22 @@ function cpuCarry(tiles, pk, f){
   while (keep.length < 2 && hand.length) keep.push(hand.splice(Math.floor(Math.random() * hand.length), 1)[0]);
   return keep;
 }
-function cpuTeam(pocket){   /* pocket：ポケットありの試合か（なしなら、CPUも持っていかない） */
-  var team = [], used = {}, pool = cpuPool(), pk = [];   /* pk：前の1体から持ってきた文字（2体目からは、新しい10個＋ポケットの2個で作る） */
+/* CPUのおまけの引き直し（v0.74）。プレイヤーと同じ決まり：1試合に1回だけ、どれか1体で、引き直しをもう1回できる。
+   使いどころ：1・2体目は、引き直したあとのいちばん強い言葉が CPU_AG より弱い時（CPUのふつうの1体より弱い時）。3体目は、残っていれば必ず使う（残しても意味がないので）。
+   数えた（2026-12-13。ポケットあり。8000試合ずつ）：区切り 400 だと3体の合計は +0.2%、700〜900 で +2% ほど（そこが山）、「1体目で必ず使う」は +0.6%。800 にした */
+var CPU_AG = 800;
+function cpuTeam(pocket, again, th){   /* pocket：ポケットありの試合か（なしなら、CPUも持っていかない）。again：おまけの引き直しありの試合か。th：使いどころの区切り（数える時だけ渡す。ふだんは CPU_AG） */
+  var team = [], used = {}, pool = cpuPool(), pk = [], ag = !!again; if (th == null) th = CPU_AG;   /* pk：前の1体から持ってきた文字（2体目からは、新しい10個＋ポケットの2個で作る） */
   for (var r = 0; r < 3; r++){
     var f = null, tiles = [];
     for (var tries = 0; tries < 30 && !f; tries++){
+      var ban = [];
       tiles = deal(10, pk); var first = cpuPick(tiles.concat(pk), used, pool, true);
-      tiles = cpuRedraw(tiles, first, pk);
+      tiles = cpuRedraw(tiles, first, pk, ban);
+      if (ag){
+        var mid = cpuPick(tiles.concat(pk), used, pool, true);
+        if (r === 2 || !mid || mid.total < th){ tiles = cpuRedraw(tiles, mid, pk, ban); ag = false; }
+      }
       f = cpuPick(tiles.concat(pk), used, pool);
     }
     if (!f) f = mk(EMB.get("いぬ")[0], "いぬ");
@@ -455,6 +467,23 @@ function pkPaint(){
   $(x[0]).addEventListener("click", function(){ if (pkOn !== x[1]){ pkOn = x[1]; try { localStorage.setItem(PK_KEY, pkOn ? "1" : "0"); } catch (e){} } snd("choose"); pkPaint(); });
 });
 pkPaint();
+/* ---- おまけの引き直し あり／なし（v0.74。2026-12-13 まさちゃんの案：「3局に1局だけ、引き直しが2回選べる」「これも言葉残しボックスのようにオンオフ選択できる形に」）----
+   決まり：1試合に1回だけ、3体のうちどれか1体で、引き直しをもう1回できる。その回の引き直しを使ったあとに「引き直す」を押すと、はい／いいえ を聞く。
+   ・えらぶ場所は、タイトルの切りかえ（ポケットの切りかえのとなり。絵と「あり」「なし」だけ）。端末が覚える（はじめは「あり」）
+   ・CPU戦：その時えらんでいる方（CPUも同じ）。友だち対戦：部屋を作った人がえらんでいた方で、2人とも遊ぶ（ポケットと同じ）
+   ・試合ごとの印は S.agOn。残っているかは S.ag。おまけを使うのは、その回のふつうの引き直しを使ったあとだけ（順番は決まっている）
+   ・聞いている間も、時計は止めない（止めると、考える時間かせぎになる）
+   ・その1体のあいだに手放した文字（S.gone）は、2回目の引き直しでも来ない */
+var AG_KEY = "kotodama.again.v1", agOn = true;
+try { agOn = localStorage.getItem(AG_KEY) !== "0"; } catch (e){}
+function agPaint(){
+  $("agSw").classList.toggle("off", !agOn); $("bAgOn").classList.toggle("on", agOn); $("bAgOff").classList.toggle("on", !agOn);
+  $("bAgOn").setAttribute("aria-pressed", String(agOn)); $("bAgOff").setAttribute("aria-pressed", String(!agOn));
+}
+[["bAgOn", true], ["bAgOff", false]].forEach(function(x){
+  $(x[0]).addEventListener("click", function(){ if (agOn !== x[1]){ agOn = x[1]; try { localStorage.setItem(AG_KEY, agOn ? "1" : "0"); } catch (e){} } snd("choose"); agPaint(); });
+});
+agPaint();
 
 /* ---- 作る画面 ---- */
 var S = null, uid = 0;
@@ -485,7 +514,7 @@ function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札
 }
 
 function newMatch(){
-  S = {round:0, fighters:[], cpu:cpuTeam(pkOn), pkOn:pkOn, redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
+  S = {round:0, fighters:[], cpu:cpuTeam(pkOn, agOn), pkOn:pkOn, agOn:agOn, ag:agOn, gone:[], redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound(); exFetch();
 }
 function dealHand(){
@@ -501,7 +530,7 @@ function dealHand(){
 function nextRound(){
   var extra = S.round >= 1 ? Math.max(0, Math.min(T_WORD * 2, S.bank || 0)) : 0;
   var carry = S.pkOn && S.round >= 1 && S.carryR === S.round && S.carry ? S.carry : [null, null];   /* 前の1体から持ってきた文字（ポケットなしの試合では、いつも空） */
-  featTell(S.fighters[S.round - 1]); S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; S.arm = -1;
+  featTell(S.fighters[S.round - 1]); S.round++; S.phase = "edit"; S.deepR = ""; S.solo = null; S.must = false; S.redraw = true; S.gone = []; S.arm = -1;
   S.pk = [0, 1].map(function(i){ return carry[i] ? {id:++uid, b:carry[i], v:0, fresh:false} : null; }); S.carry = null; S.arr = null; dealHand();
   S.bank = 0; S.dl = Date.now() + T_WORD + extra; S.left = 0;
   setMsg(extra >= 1000 ? "あまった" + Math.ceil(extra / 1000) + "秒をたした" : ""); render(); snd("shuffle");
@@ -587,12 +616,14 @@ function render(){
   $("hhd").classList.toggle("on", ph === "pick"); $("word").classList.toggle("dim", ph === "pick" && !S.word.length);
   $("hcnt").textContent = ph !== "pick" ? "" : S.pickWarn ? "9個まで" : nk ? "のこす " + nk + "個" : "";
   $("hcnt").classList.toggle("bad", !!S.pickWarn);
-  var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
+  var canRedraw = (S.redraw || S.ag) && (ph === "edit" || ph === "pick");   /* S.ag：おまけの引き直しが残っている（その回の分を使ったあとも、押せる） */
+  if (!$("agBg").hidden && (ph !== "edit" || S.redraw || !S.ag)) agClose();   /* 聞いている間に場面が変わったら（時間切れ など）、聞くのをやめる */
   $("acts").classList.toggle("one", ph === "made" || ph === "choose");
   $("acts").classList.toggle("three", !btnB && canRedraw && ph === "edit");   /* 前の形：下の段に3つ */
   $("bClear").hidden = ph === "made" || (ph === "choose" && !!S.must);   /* さがし直したあとは、言葉の作り直しはできない（札の強さを見てからの、やり直しになるので） */ $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
   /* v0.68：「引き直す」は、使ったあとも灰色で同じ場所に残す（ボタンの場所が場面で変わらないように）。押しても何も起きない */
-  $("bRedraw").hidden = btnB ? !(ph === "edit" || ph === "pick") : !canRedraw; $("bRedraw").classList.toggle("off", btnB && ph === "edit" && !S.redraw);
+  $("bRedraw").hidden = btnB ? !(ph === "edit" || ph === "pick") : !canRedraw; $("bRedraw").classList.toggle("off", btnB && ph === "edit" && !S.redraw && !S.ag);
+  $("bRedraw").classList.toggle("ag", !!S.ag && ph === "edit");   /* おまけが残っている間は、ボタンに「+1」の印 */
   $("bRedraw").textContent = ph === "pick" ? (nk || nr < 10 ? nr + "個を引き直す" : "全部引き直す") : "引き直す";
   /* v0.68：「提出」はポケットの段の右。札ができたあとの「◯体目を作る」「対戦をはじめる」は、今までどおり下の段（同じボタンを、置き場所だけ移す） */
   var sHome = btnB && ph !== "made" ? $("pkrow") : $("acts");   /* 前の形では、いつも下の段 */ if ($("bSubmit").parentNode !== sHome) sHome.appendChild($("bSubmit"));
@@ -852,21 +883,38 @@ function onUp(e){
 }
 
 var pickAt = 0, redrawAt = 0, PICKWAIT = 350;   /* 「引き直す」と「◯個を引き直す」は同じ場所に出るので、切りかわった直後の0.35秒は受けつけない */
+function toPick(){   /* のこす文字をえらぶ場面へ */
+  /* 言葉の欄にならべた文字は、そのまま欄に残して「のこす」にする（ならべた＝使うつもりの文字なので） */
+  S.deepR = ""; S.arm = -1; allTiles().forEach(function(t){ if (!inWord(t)) t.v = 0; t.keep = false; });
+  S.phase = "pick"; S.pickWarn = false; pickAt = Date.now(); setMsg(""); render(); snd("choose");
+}
+var agAt = 0;
+function agAsk(){ agAt = Date.now(); $("agBg").hidden = false; snd("choose"); }
+function agClose(){ $("agBg").hidden = true; }
+$("bAgYes").addEventListener("click", function(){
+  if (Date.now() - agAt < PICKWAIT) return;   /* 出た直後の0.35秒は受けつけない（2回押しで、知らないうちに「はい」にならないように） */
+  agClose(); if (S && S.phase === "edit" && !S.redraw && S.ag) toPick();
+});
+$("bAgNo").addEventListener("click", function(){ agClose(); snd("remove"); });
+$("agBg").addEventListener("click", function(e){ if (e.target === $("agBg")) agClose(); });
 $("bRedraw").addEventListener("click", function(){
-  if (!S.redraw) return;
+  if (!S.redraw && !S.ag) return;
   if (S.phase === "edit"){
-    /* 言葉の欄にならべた文字は、そのまま欄に残して「のこす」にする（ならべた＝使うつもりの文字なので） */
-    S.deepR = ""; S.arm = -1; allTiles().forEach(function(t){ if (!inWord(t)) t.v = 0; t.keep = false; });
-    S.phase = "pick"; S.pickWarn = false; pickAt = Date.now(); setMsg(""); render(); snd("choose"); return;
+    if (S.redraw){ toPick(); return; }
+    if (Date.now() - redrawAt < PICKWAIT) return;   /* 引き直した直後の0.35秒は受けつけない（「◯個を引き直す」の2回押しで、すぐ聞かれないように） */
+    agAsk(); return;   /* その回の引き直しは使った：おまけを使うかを聞く */
   }
   if (S.phase !== "pick") return;
   if (Date.now() - pickAt < PICKWAIT) return;   /* 「引き直す」を2回すばやく押した時に、のこす文字を選ぶ前に引き直してしまわないように */
   var kept = S.hand.filter(stays), nk = keptN(), gone = S.hand.filter(function(t){ return !stays(t); }).map(function(t){ return t.b; });
   var have = allTiles().filter(function(t){ return S.hand.indexOf(t) < 0 || stays(t); }).map(function(t){ return t.b; });   /* 手もとに残る文字（のこした札と、ポケットの札）。同じ文字は2個まで、の数に入る */
-  var fresh = deal(10 - kept.length, have, gone), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない */
+  var was = S.gone || [];
+  var fresh = deal(10 - kept.length, have, was.concat(gone)), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない。おまけの引き直しでは、その1体のあいだに前に手放した文字（was）も来ない */
+  S.gone = was.concat(gone);
   /* のこした文字は、場所を動かさない。入れかわる文字のあった所に、新しい文字が入る */
   S.hand = S.hand.map(function(t){ if (stays(t)){ t.keep = false; return t; } return {id:++uid, b:fresh[k++], v:0, fresh:true}; });
-  S.redraw = false; S.phase = "edit"; redrawAt = Date.now();
+  if (S.redraw) S.redraw = false; else S.ag = false;   /* その回の分を先に使う。使ったあとなら、おまけを使った */
+  S.phase = "edit"; redrawAt = Date.now();
   setMsg(nk ? nk + "個のこして引き直した" : fresh.length === 10 ? "全部引き直した" : fresh.length + "個引き直した"); render(); snd("shuffle");
 });
 $("bClear").addEventListener("click", function(){
@@ -1166,7 +1214,7 @@ function nConnect(topic, onMsg, onOpen, warn){
 function nOpen(code, fresh){
   nSweep();
   var rec = (!fresh && nLoad(code)) || {pid:rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789"), hi:0, n:0, b:null, salt:"", kk:"", h:"", go:0, at:0};
-  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, ks:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
+  var me = N = {code:code, rec:rec, pl:[], gone:{}, rd:{}, ids:{}, out:{}, live:false, go:false, warn:"", bad:false, vs:{}, ks:{}, gs:{}, op:"", conn:null, liveT:null, goAt:0, quitAt:0, rk:""};
   N.conn = nConnect("kotodama1-" + code.toLowerCase(), function(m, id){
     if (N !== me) return;
     if (id){ if (N.ids[id]) return; N.ids[id] = 1; }
@@ -1178,6 +1226,7 @@ function nOpen(code, fresh){
   return N;
 }
 function nRd(n){ return N.rd[n] || (N.rd[n] = {k:{}, c:{}, r:{}, v:{}, a:{}, s:0}); }
+function nAg(){ return N.pl.length ? !!N.gs[N.pl[0]] : agOn; }   /* この部屋は、おまけの引き直しありか（ポケットと同じ決め方：部屋を作った人がえらんでいた方） */
 function nPk(){ return N.pl.length ? !!N.ks[N.pl[0]] : pkOn; }   /* この部屋はポケットありか：部屋を作った人（1人目）がえらんでいた方。まだだれも居なければ、自分のえらんでいる方 */
 /* いま何試合目か：2人とも「もう一度」を出した試合は、終わった試合 */
 function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.pl[0]] && N.rd[n].a[N.pl[1]]) n++; return n; }
@@ -1185,7 +1234,7 @@ function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.p
 function nApply(m){
   if (!m || typeof m !== "object" || typeof m.p !== "string" || !/^[a-z0-9]{12}$/.test(m.p)) return;
   var p = m.p, t = m.t, n = m.n | 0;
-  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; N.ks[p] = m.k ? 1 : 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
+  if (t === "hi"){ if (N.pl.indexOf(p) < 0 && N.pl.length < 2){ N.pl.push(p); N.vs[p] = m.v | 0; N.ks[p] = m.k ? 1 : 0; N.gs[p] = m.g ? 1 : 0; } if (N.pl.indexOf(p) >= 0) delete N.gone[p]; return; }
   if (N.pl.indexOf(p) < 0) return;   /* 部屋の2人以外の知らせは使わない */
   if (t === "bye"){ N.gone[p] = 1; return; }
   if (!(n >= 1 && n <= 9999)) return;
@@ -1224,7 +1273,7 @@ function nSync(){
   if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
   if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
   if (!N.live){ nRoom("conn"); return; }
-  if (!inRoom) nWant("hi", {t:"hi", v:RULE, k:pkOn ? 1 : 0});   /* k：ポケット あり／なし。部屋を作った人（1人目）の k で、2人とも遊ぶ */
+  if (!inRoom) nWant("hi", {t:"hi", v:RULE, k:pkOn ? 1 : 0, g:agOn ? 1 : 0});   /* k：ポケット あり／なし。g：おまけの引き直し あり／なし。部屋を作った人（1人目）の k・g で、2人とも遊ぶ */
   if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
   var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
   if ((N.vs[me] | 0) !== (N.vs[op] | 0)){ nRoom("ver"); return; }   /* 片方だけ古い版だと、札の強さの計算が食いちがう */
@@ -1253,6 +1302,7 @@ function nRoom(kind){
   $("rUrl").hidden = kind !== "wait"; $("rUrl").textContent = url;
   var pkShow = kind === "wait" || ((kind === "invite" || kind === "resume") && N.pl.length >= 1);   /* この部屋のポケット あり／なし（入る人にも、どっちか分かるように） */
   $("rPk").hidden = !pkShow; $("rPk").classList.toggle("off", !nPk()); $("rPkT").textContent = nPk() ? "あり" : "なし";
+  $("rAgI").classList.toggle("off", !nAg()); $("rAgT").textContent = nAg() ? "あり" : "なし";
   $("bShare").hidden = kind !== "wait" || !navigator.share; $("bCopy").hidden = kind !== "wait"; $("bCopy").className = navigator.share ? "btn" : "btn go big";
   $("bJoin").hidden = !(kind === "invite" || kind === "resume"); $("bJoin").textContent = kind === "resume" ? "つづきから遊ぶ" : "対戦に入る";
   $("bLeave").textContent = kind === "full" || kind === "bad" || kind === "ver" ? "タイトルへ" : "やめる";
@@ -1269,10 +1319,10 @@ function nRoom(kind){
 function nBuild(n){
   var b = N.rec.b, fs = b && b.n === n ? teamFrom(b.fs) : null;
   B = null; $("res").classList.remove("on");
-  S = {round:0, fighters:[], cpu:null, pkOn:nPk(), redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:n, dl:0, left:0};
+  S = {round:0, fighters:[], cpu:null, pkOn:nPk(), agOn:nAg(), ag:nAg(), gone:[], redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:n, dl:0, left:0};
   show("sBuild"); bgmStart("main");
   if (fs && b.round >= 1 && b.round <= 3 && fs.length <= b.round && fs.length >= b.round - 1 && Array.isArray(b.hand) && b.hand.length === 10){
-    S.fighters = fs; S.round = b.round; S.redraw = !!b.redraw;
+    S.fighters = fs; S.round = b.round; S.redraw = !!b.redraw; S.ag = S.agOn && !!b.ag; S.gone = Array.isArray(b.gone) ? b.gone.filter(function(k){ return !!W[k]; }) : [];
     S.hand = b.hand.map(function(t){ return {id:++uid, b:W[t && t.b] ? t.b : "ん", v:0}; });
     if (S.pkOn && Array.isArray(b.pk)) S.pk = [0, 1].map(function(i){   /* ポケット：手札から入れた札（h＝手札の席）は同じ札を指す。持ってきた札は作り直す */
       var x = b.pk[i]; if (!x || !W[x.b]) return null;
@@ -1289,7 +1339,7 @@ function nBuild(n){
 /* 作っている途中を、端末に覚える（開き直しても、同じ手札・同じ残り時間から） */
 function nKeep(){
   if (!N || !S || !S.net) return;
-  N.rec.b = {n:S.net, round:S.round, fs:S.fighters.map(function(f){ return f.src; }), hand:S.hand.map(function(t){ return {b:t.b}; }), redraw:S.redraw, dl:S.dl, left:S.phase === "judging" ? S.left : 0, bank:S.bank || 0,
+  N.rec.b = {n:S.net, round:S.round, fs:S.fighters.map(function(f){ return f.src; }), hand:S.hand.map(function(t){ return {b:t.b}; }), redraw:S.redraw, ag:S.ag ? 1 : 0, gone:S.gone || [], dl:S.dl, left:S.phase === "judging" ? S.left : 0, bank:S.bank || 0,
     pk:S.pk.map(function(t){ return t ? {b:t.b, h:S.hand.indexOf(t)} : null; }), carry:S.carry || null, carryR:S.carryR || 0};
   nSave();
 }

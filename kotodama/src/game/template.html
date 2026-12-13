@@ -150,6 +150,23 @@ p,h1,ol{margin:0}
 .pksw.off button.on{background:var(--soft)}
 .pksw.off .pki,.pkinfo.off .pki{opacity:.4}
 .pkinfo{display:flex;align-items:center;gap:8px;font:900 14px/1 var(--f-body);color:#fff}
+/* v0.74：おまけの引き直し あり／なし。ポケットの切りかえのとなりに、同じ形でならべる（高さを足さないように、横に2つ） */
+.swrow{display:flex;justify-content:center;gap:8px;max-width:100%}
+.swrow .pksw{gap:4px;padding:4px 5px 4px 8px}
+.swrow .pksw button{padding:0 9px}
+.agi{display:inline-flex;align-items:center;gap:1px;color:var(--re);font:900 13px/1 var(--f-body);letter-spacing:-.02em}
+.agi svg{display:block}
+.pksw.off .agi,.agi.off{opacity:.4}
+.pkinfo .agi{margin-left:10px}
+@media (max-width:359px){.swrow{gap:6px}.swrow .pksw{padding:3px 3px 3px 6px;gap:3px}.swrow .pksw button{padding:0 6px;font-size:13px}}
+/* 「引き直す」の右上の「+1」：おまけの引き直しが残っている印 */
+.btn.re{position:relative}
+.btn.re.ag::after{content:"+1";position:absolute;top:-8px;right:8px;box-sizing:border-box;min-width:32px;height:22px;padding:0 5px;border-radius:12px;background:var(--pop);border:2px solid var(--ink);color:var(--ink);font:900 14px/18px var(--f-body);text-align:center;letter-spacing:0}   /* ボタンの箱の中（右はし）に置く。外へ出すと、横のはみ出しになる */
+/* おまけを使うかを聞く小窓 */
+.agp{gap:12px;padding:18px 14px 14px}
+.agq{margin:0;text-align:center;font:900 19px/1.3 var(--f-body)}
+.ags{margin:-6px 0 2px;text-align:center;font:700 13px/1.2 var(--f-body);color:#5b6394}
+.agb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-height:690px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}}   /* v0.60：切りかえの段のぶん、タイトルをつめ始める高さを 640 → 690 に上げた */
 .ver .link{font-size:12px;min-height:28px;padding:0}
 @media (max-height:640px){#sTitle{padding-top:12px}.logo{font-size:40px}.lead{font-size:14px;margin-top:6px}.tl-btm{gap:5px}
@@ -165,13 +182,16 @@ p,h1,ol{margin:0}
   </div>
   <div class="howto" id="tHow"></div>
   <div class="tl-btm">
-    <div class="pksw" id="pkSw" role="group" aria-label="ポケット"><span class="pki" aria-hidden="true"><i></i><i></i></span><button type="button" id="bPkOn">あり</button><button type="button" id="bPkOff">なし</button></div>
+    <div class="swrow">
+      <div class="pksw" id="pkSw" role="group" aria-label="ポケット"><span class="pki" aria-hidden="true"><i></i><i></i></span><button type="button" id="bPkOn">あり</button><button type="button" id="bPkOff">なし</button></div>
+      <div class="pksw" id="agSw" role="group" aria-label="おまけの引き直し"><span class="agi" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M19 12a7 7 0 1 1-2.6-5.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M19.6 1.6v6.6h-6.6z" fill="currentColor"/></svg><b>+1</b></span><button type="button" id="bAgOn">あり</button><button type="button" id="bAgOff">なし</button></div>
+    </div>
     <div class="tl-btns">
       <button class="btn go big" id="bStart" type="button">CPUと対戦する</button>
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.73 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
+    <p class="ver">v0.74 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
   </div>
 </section>
 
@@ -417,7 +437,7 @@ p,h1,ol{margin:0}
 <section class="scr" id="sRoom">
   <h2 class="th">友だちと対戦</h2>
   <p class="tp" id="rLead"></p>
-  <p class="pkinfo" id="rPk" hidden><span class="pki" aria-hidden="true"><i></i><i></i></span><span id="rPkT"></span></p>
+  <p class="pkinfo" id="rPk" hidden><span class="pki" aria-hidden="true"><i></i><i></i></span><span id="rPkT"></span><span class="agi" id="rAgI" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M19 12a7 7 0 1 1-2.6-5.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M19.6 1.6v6.6h-6.6z" fill="currentColor"/></svg><b>+1</b></span><span id="rAgT"></span></p>
   <div class="rurl" id="rUrl" hidden></div>
   <button class="btn go big" id="bShare" type="button" hidden>URLを送る</button>
   <button class="btn" id="bCopy" type="button" hidden>URLをコピー</button>
@@ -476,6 +496,13 @@ p,h1,ol{margin:0}
 
 </div>
 <!-- 設定（v0.69）：音と、ボタンの場所。入口は、前に「♪ 音あり」があった所 -->
+<div class="setbg" id="agBg" hidden>
+  <div class="setp agp" role="dialog" aria-labelledby="agQ">
+    <p class="agq" id="agQ">もう1回、引き直す？</p>
+    <p class="ags">この試合で1回だけ</p>
+    <div class="agb"><button class="btn re" id="bAgYes" type="button">はい</button><button class="btn" id="bAgNo" type="button">いいえ</button></div>
+  </div>
+</div>
 <div class="setbg" id="setBg" hidden>
   <div class="setp" id="setP" role="dialog" aria-label="設定">
     <div class="setr"><span class="setl">音</span>
