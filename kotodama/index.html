@@ -53,6 +53,14 @@ p,h1,ol{margin:0}
 .card .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 12px;background:var(--sc);border-bottom:3px solid var(--ink);font-size:13px;font-weight:900}
 .card[data-star="5"] .top{background:repeating-linear-gradient(115deg,var(--s5) 0 18px,#fff0b3 18px 26px) 0 0/200% 100%;animation:shine 1.6s linear infinite}
 @keyframes shine{to{background-position:-52px 0}}
+/* 虹（v0.70）：4けたの数字が出た札。帯と枠が虹になって流れる。金（合計900以上）より上 */
+.card[data-niji],.mini[data-niji]{--nj:linear-gradient(90deg,#ff7a7a,#ffb35c,#ffe46b,#7be08f,#6ab8ff,#b79bff,#ff8fd0,#ff7a7a);border-color:transparent;
+  background:linear-gradient(var(--paper),var(--paper)) padding-box,var(--nj) border-box;background-size:auto,200% 100%;animation:niji 2.6s linear infinite}
+.card[data-niji]{animation:pop .32s cubic-bezier(.2,1.4,.4,1),niji 2.6s linear infinite}
+.card[data-niji] .top,.mini[data-niji] .band{background:var(--nj) 0 0/200% 100%;animation:nijiband 2.6s linear infinite}
+.card[data-niji] .emo{background:#fff}
+@keyframes niji{to{background-position:0 0,-200% 0}}
+@keyframes nijiband{to{background-position:-200% 0}}
 .card .stars{letter-spacing:2px;font-size:14px}
 .card .bd{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;padding:10px 12px 12px;align-items:center}
 .card .emo{width:72px;height:72px;border-radius:18px;background:color-mix(in srgb,var(--sc) 38%,#fff);border:3px solid var(--ink);display:grid;place-items:center;font-size:42px;line-height:1}
@@ -163,7 +171,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.69 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
+    <p class="ver">v0.70 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
   </div>
 </section>
 
@@ -13097,8 +13105,11 @@ function candidates(r){
 }
 
 /* ---- 部品 ---- */
+/* 虹（v0.70。2026-12-13 まさちゃんの決まり）：HPか攻撃の片方でも NIJI（1000）以上＝4けたの数字が出た札は、帯と枠を虹にする。星の数や音は、今までどおり合計で決まる */
+var NIJI = 1000;
+function isNiji(f){ return f.hp >= NIJI || f.atk >= NIJI; }
 function cardEl(f, small){
-  var c = el("div", "card" + (small ? " sm" : "")); c.dataset.star = f.star;
+  var c = el("div", "card" + (small ? " sm" : "")); c.dataset.star = f.star; if (isNiji(f)) c.dataset.niji = "1";
   var top = el("div", "top");
   top.append(el("span", "stars", "★★★★★".slice(0, f.star) + "☆☆☆☆☆".slice(0, 5 - f.star)), el("span", "", GNAME[f.g] || "そのた"));
   var bd = el("div", "bd"), info = el("div", "inf"), rd = el("div", "rd");
@@ -13118,7 +13129,7 @@ function cardEl(f, small){
   return c;
 }
 function miniEl(f){
-  var m = el("div", "mini"); m.dataset.star = f.star;
+  var m = el("div", "mini"); m.dataset.star = f.star; if (isNiji(f)) m.dataset.niji = "1";
   m.append(el("div", "band", "★".repeat(f.star)), el("div", "e", f.emoji), el("div", "n", f.name), el("div", "k", f.r), el("div", "s", "❤️ " + f.hp), el("div", "s", "⚔️ " + f.atk));
   return m;
 }

@@ -352,8 +352,11 @@ function candidates(r){
 }
 
 /* ---- 部品 ---- */
+/* 虹（v0.70。2026-12-13 まさちゃんの決まり）：HPか攻撃の片方でも NIJI（1000）以上＝4けたの数字が出た札は、帯と枠を虹にする。星の数や音は、今までどおり合計で決まる */
+var NIJI = 1000;
+function isNiji(f){ return f.hp >= NIJI || f.atk >= NIJI; }
 function cardEl(f, small){
-  var c = el("div", "card" + (small ? " sm" : "")); c.dataset.star = f.star;
+  var c = el("div", "card" + (small ? " sm" : "")); c.dataset.star = f.star; if (isNiji(f)) c.dataset.niji = "1";
   var top = el("div", "top");
   top.append(el("span", "stars", "★★★★★".slice(0, f.star) + "☆☆☆☆☆".slice(0, 5 - f.star)), el("span", "", GNAME[f.g] || "そのた"));
   var bd = el("div", "bd"), info = el("div", "inf"), rd = el("div", "rd");
@@ -373,7 +376,7 @@ function cardEl(f, small){
   return c;
 }
 function miniEl(f){
-  var m = el("div", "mini"); m.dataset.star = f.star;
+  var m = el("div", "mini"); m.dataset.star = f.star; if (isNiji(f)) m.dataset.niji = "1";
   m.append(el("div", "band", "★".repeat(f.star)), el("div", "e", f.emoji), el("div", "n", f.name), el("div", "k", f.r), el("div", "s", "❤️ " + f.hp), el("div", "s", "⚔️ " + f.atk));
   return m;
 }
