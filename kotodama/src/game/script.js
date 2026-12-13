@@ -527,7 +527,9 @@ function render(){
   $("word").hidden = !editing; $("cardwrap").hidden = !shown; $("opts").hidden = ph !== "choose";
   if (editing) renderWord();
   if (ph === "choose") renderOpts();
-  if (shown){ var cw = $("cardwrap"); if (!cw.firstChild || cw.dataset.r !== String(S.round)){ cw.replaceChildren(cardEl(S.fighters[S.fighters.length - 1], window.innerHeight < 640)); cw.dataset.r = String(S.round); } }
+  /* 大きい札は、「いま出ている札」が入れかわった時だけ描き直す（同じ札を何度も描くと、ぽんと出る動きがやり直しになる）。
+     v0.71：見分けを「何体目か」から「札そのもの」に変えた。前は、同じ回のうちに「ちがう言葉だった？」でえらび直すと、前の札の絵が残った（2026-12-13 まさちゃんが見つけた） */
+  if (shown){ var cw = $("cardwrap"), cf = S.fighters[S.fighters.length - 1]; if (!cw.firstChild || cw._f !== cf){ cw.replaceChildren(cardEl(cf, window.innerHeight < 640)); cw._f = cf; } }
   renderHand(); renderPk();
   $("handbox").hidden = ph === "made"; $("hand").classList.toggle("dim", ph === "choose" || ph === "judging");
   var nk = ph === "pick" ? keptN() : 0, nr = 10 - stayN();   /* nr：入れかわる手札の数 */
