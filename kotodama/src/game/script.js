@@ -102,7 +102,7 @@ function merge(known, extra){
 }
 try { localStorage.removeItem("kotodama.shared.v1"); } catch (e){}   /* 2026-12-11：通す言葉の決まりを広げた。前の決まりで覚えた判定（断られた読みなど）は捨てる */
 function loadReg(){ try { var m = JSON.parse(localStorage.getItem(SH_KEY) || "{}"); return (m && typeof m === "object") ? m : {}; } catch (e){ return {}; } }
-function regOf(m, r){ var x = m[r]; return (x && typeof x === "object" && Array.isArray(x.l)) ? {l:tidy(x.l, r), d:x.d ? 1 : 0, t:Number(x.t) || 0} : null; }
+function regOf(m, r){ var x = m[r]; return (x && typeof x === "object" && Array.isArray(x.l)) ? {l:skipOut(tidy(x.l, r), r), d:x.d ? 1 : 0, t:Number(x.t) || 0} : null; }
 function saveReg(r, list, deep){
   var l = tidy(list, r);
   try {
@@ -157,6 +157,57 @@ function knownOf(r){   /* その読みで図鑑にある言葉。打ったまま
   return out;
 }
 function doneOf(r){ return !!DONE[r] || nobashi(r).some(function(v){ return !!DONE[v]; }); }   /* 図鑑にある読み（読みかえた形もふくむ）は、AIに聞きに行かない */
+/* ---- みんなが見つけた言葉（v0.72。2026-12-13 まさちゃんの決まり：「一度さがして見つけた言葉は、次からは、さがさなくても候補に入っている」） ----
+   受付係の図鑑（みんなの図鑑）にある言葉のうち、大きな図鑑にある読みのもの。
+   わけ：大きな図鑑にある読みは、受付係に聞きに行かない（待たずに出すため）。そのままだと、だれかが「ほかの意味をさがす」で見つけた言葉や、
+         その読みが図鑑に入る前にAIが見つけていた言葉が、ほかの人のスマホでは出てこない（本物で起きた形：さたん が ミスター・サタン だけになって、サタン がかくれた）。
+   ・ページを開いた時に、裏で受付係から一覧をもらう（?op=dump。図鑑の写し用の窓口をそのまま使うので、Googleの貼り直しは要らない）。もらえなくても、遊びは止めない
+   ・もらった一覧は端末に覚えておき、次に開いた時は、もらう前からそれを使う
+   ・図鑑と同じ表記は、図鑑の札が先（merge）。SKIP（uke_skip.txt）に書いた「読み|表記」は出さない（図鑑の言葉の、書き方ちがい など）
+   ・図鑑にない読みは、今までどおり（出した時に受付係に聞く。受付係が、同じ一覧から返す） */
+var EX_KEY = "kotodama.extra.v1", EX_MAX = 300000, EXTRA = {}, SKIP = {}, GLET = {};
+`__SKIP__`.split("\n").forEach(function(l){ if (l) SKIP[l] = 1; });
+Object.keys(GNAME).forEach(function(k){ GLET[GNAME[k]] = k; });
+try { var ex0 = JSON.parse(localStorage.getItem(EX_KEY) || "null"); if (ex0 && typeof ex0 === "object" && ex0.m && typeof ex0.m === "object") EXTRA = ex0.m; } catch (e){}
+function skipOut(list, r){   /* SKIP に書いた「読み|表記」を外す。読みは、打ったままの形と、のばす音に読みかえた形の両方で見る */
+  var vs = [r].concat(nobashi(r));
+  return list.filter(function(e){ return !vs.some(function(v){ return SKIP[v + "|" + e.name]; }); });
+}
+function exBuild(rows){   /* 受付係の図鑑の行（よみ・表記・絵文字・ジャンル・HP・攻撃・ひとこと・説明）から、大きな図鑑にある読みの分だけを取り出す */
+  var m = {}, first = {};
+  rows = rows.filter(function(w){ return Array.isArray(w) && w.length >= 8 && String(w[0]).trim() && String(w[1]).trim(); });
+  rows.forEach(function(w){ var nm = String(w[1]).trim(); if (!first[nm]) first[nm] = w; });
+  rows.forEach(function(w){
+    var r = String(w[0]).trim(), nm = String(w[1]).trim(); if (!doneOf(r)) return;
+    var c = first[nm];   /* 同じ表記なら同じ札：先に登録された行を使う（受付係と同じ） */
+    (m[r] = m[r] || []).push({name:nm, emoji:String(c[2]), g:GLET[String(c[3])] || "x", hp:Number(c[4]), atk:Number(c[5]), note:String(c[6]), gloss:String(c[7])});
+  });
+  return m;
+}
+function extraOf(r){   /* その読み（のばす音に読みかえた形もふくむ）で、みんなが見つけた言葉。大きな図鑑にある読みの時だけ */
+  if (!doneOf(r)) return [];
+  var out = [];
+  [r].concat(nobashi(r)).forEach(function(v){ if (Array.isArray(EXTRA[v])) out = out.concat(EXTRA[v]); });
+  if (!out.length) return out;
+  var have = {}; knownOf(r).forEach(function(e){ have[e.name] = 1; });   /* 図鑑にもうある言葉（同じ読み・同じ表記）は、入れない */
+  return skipOut(tidy(out, r), r).filter(function(e){ return !have[e.name]; });
+}
+var exAt = 0, EX_AGAIN = 10 * 60 * 1000;
+function exFetch(){   /* 受付係から、図鑑の一覧をもらう（1回に3000行まで。続きがあれば、続けてもらう）。ページを開いた時と、試合を始める時（前にもらってから10分たっていたら） */
+  if (aiOff || (exAt && Date.now() - exAt < EX_AGAIN)) return;
+  exAt = Date.now();
+  var rows = [], ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function(){ if (ctl) ctl.abort(); }, 60000);
+  (function page(from, n){
+    return fetch(UK_URL + "?op=dump&from=" + from, {signal:ctl ? ctl.signal : undefined}).then(function(x){ return x.json(); }).then(function(j){
+      if (!j || !j.ok || !Array.isArray(j.rows)) throw 0;
+      rows = rows.concat(j.rows);
+      if (j.next != null && Number(j.next) > from && n < 30) return page(Number(j.next), n + 1);
+    });
+  })(0, 0).then(function(){
+    clearTimeout(tm); EXTRA = exBuild(rows);
+    try { var s = JSON.stringify({t:Date.now(), m:EXTRA}); if (s.length <= EX_MAX) localStorage.setItem(EX_KEY, s); else localStorage.removeItem(EX_KEY); } catch (e){}
+  }, function(){ clearTimeout(tm); exAt = 0; });   /* もらえなかった時は、前に覚えた分のまま（次の試合を始める時に、もう一度もらいに行く） */
+}
 function cpuPool(){
   var pool = EMB_LIST.slice(), reg = loadReg();
   Object.keys(reg).forEach(function(r){
@@ -214,7 +265,7 @@ function cpuTeam(pocket){   /* pocket：ポケットありの試合か（なし�
 var aiOff = !UK_URL, MISS = {}, FRESH = {}, STALE = 24 * 3600 * 1000, GEN_KEY = "kotodama.gen.v1";
 function genSeen(j){   // 受付係の図鑑が作り直されていたら（世代の番号が変わったら）、電話に覚えた前の判定を捨てる
   try { if (!j || typeof j.gen !== "string" || !j.gen) return; var old = localStorage.getItem(GEN_KEY);
-    if (old && old !== j.gen){ localStorage.removeItem(SH_KEY); MISS = {}; FRESH = {}; }
+    if (old && old !== j.gen){ localStorage.removeItem(SH_KEY); localStorage.removeItem(EX_KEY); EXTRA = {}; MISS = {}; FRESH = {}; }
     localStorage.setItem(GEN_KEY, j.gen); } catch (e){}
 }
 function cid(){
@@ -320,25 +371,25 @@ function ukWhy(err){
 var GM_ON = "図鑑にない言葉は、博士が調べてくれる", GM_OFF = "博士はお休み中。図鑑の言葉で遊べる";
 var GM_IMG = "data:image/png;base64,__HAKASE__";
 if (aiOff) $("aiStat").textContent = GM_OFF;
-else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? GM_ON : GM_OFF; },
+else ask({op:"ping"}, 20000).then(function(j){ genSeen(j); $("aiStat").textContent = j.ai ? GM_ON : GM_OFF; exFetch(); },
   function(){ $("aiStat").textContent = GM_OFF; });
 function isDeep(r){ var x = regOf(loadReg(), r); return !!((x && x.d) || (MISS[r] && MISS[r].d)); }
 function keep(r, j, known){
-  var l = tidy(j.list, r);
+  var l = skipOut(tidy(j.list, r), r);
   if (l.length || known.length){ delete MISS[r]; return saveReg(r, l, j.deep); }
   MISS[r] = {d:j.deep ? 1 : 0}; return l;   /* 見つからなかった読みは、この回だけ覚える（あとでだれかが見つけたら出せるように） */
 }
 function deepSearch(r){
-  var known = knownOf(r), x = regOf(loadReg(), r), have = merge(known, x ? x.l : []);
+  var known = knownOf(r), x = regOf(loadReg(), r), have = merge(merge(known, x ? x.l : []), extraOf(r)).slice(0, MAXALL);
   return ask({op:"deep", r:r}, 120000).then(function(j){
-    var list = merge(known, keep(r, {list:j.list, deep:1}, known)).slice(0, MAXALL);
+    var list = merge(merge(known, keep(r, {list:j.list, deep:1}, known)), extraOf(r)).slice(0, MAXALL);
     return {list:list, added:Math.max(0, list.length - have.length)};
   }).catch(function(err){ return {list:have, added:0, why:ukWhy(err)}; });
 }
 function candidates(r){
   var known = knownOf(r), x = regOf(loadReg(), r);
   function done(extra, why, ai){ return {list:merge(known, extra).slice(0, MAXALL), why:why === "言葉として見つからなかった" ? "" : why, ai:!!ai}; }   /* why が空＝ふつうに「見つからなかった」。セリフは settle で決める */
-  if (doneOf(r)) return Promise.resolve(done(x && x.d ? x.l : [], "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（「くわしく調べる」で足した分だけは合わせる） */
+  if (doneOf(r)) return Promise.resolve(done(merge(x && x.d ? x.l : [], extraOf(r)), "言葉として見つからなかった", true));   /* 大きな図鑑にある読み：すぐ出す（このスマホで「くわしく調べる」で足した分と、みんなが見つけた分を合わせる） */
   if (x){
     /* 前に受け取った言葉は、すぐ出す。1日たっていたら、裏で新しい候補がないかだけ見ておく */
     if (!aiOff && !FRESH[r] && Date.now() - x.t > STALE){ FRESH[r] = 1; ask({op:"look", r:r}, 45000).then(function(j){ keep(r, j, known); }, function(){}); }
@@ -435,7 +486,7 @@ function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札
 
 function newMatch(){
   S = {round:0, fighters:[], cpu:cpuTeam(pkOn), pkOn:pkOn, redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
-  show("sBuild"); bgmStart("main"); nextRound();
+  show("sBuild"); bgmStart("main"); nextRound(); exFetch();
 }
 function dealHand(){
   S.hand = []; S.word = [];
@@ -1498,5 +1549,5 @@ function verNum(x){ var m = /v(\d+)\.(\d+)/.exec(x || ""); return m ? (+m[1]) * 
   }).catch(function(){});
 })();
 document.addEventListener("touchmove", function(e){ if (e.target && e.target.closest && e.target.closest(".tres")) return; e.preventDefault(); }, {passive:false});
-window.__kotodama = {duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, cpuRedraw:cpuRedraw, cpuCarry:cpuCarry, cpuPick:cpuPick, cpuPool:cpuPool, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
+window.__kotodama = {extraOf:extraOf, duelResult:duelResult, makeKit:makeKit, mk:mk, deal:deal, cpuTeam:cpuTeam, cpuRedraw:cpuRedraw, cpuCarry:cpuCarry, cpuPick:cpuPick, cpuPool:cpuPool, EMB:EMB, BIG:BIG, knownOf:knownOf, nobashi:nobashi, gm:gm, GM:GM, tidy:tidy, toHira:toHira};
 })();

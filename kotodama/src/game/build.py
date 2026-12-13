@@ -7,7 +7,14 @@ z2 = open("zukan2.txt", encoding="utf-8").read().strip() if os.path.exists("zuka
 assert "`" not in z2 and "${" not in z2 and "\\" not in z2
 script = open("script.js", encoding="utf-8").read().rstrip()
 t = open("template.html", encoding="utf-8").read().replace("__SCRIPT__", script.replace("/*__SOUND__*/", open("sound.js", encoding="utf-8").read().rstrip()))
-assert t.count("`__ZUKAN2__`") == 1 and t.count("`__ZUKAN__`") == 1 and t.count("__WEIGHTS__") == 1 and t.count('"__UKETSUKE__"') == 1 and t.count('"__NTFY__"') == 1
+assert t.count("`__ZUKAN2__`") == 1 and t.count("`__ZUKAN__`") == 1 and t.count("__WEIGHTS__") == 1 and t.count('"__UKETSUKE__"') == 1 and t.count('"__NTFY__"') == 1 and t.count("`__SKIP__`") == 1
+# 受付係の図鑑にあっても、候補に出さない「読み|表記」（図鑑の言葉の、書き方ちがい など）。uke_skip.txt（# で始まる行は、覚え書き）
+sk = [l.strip() for l in open("uke_skip.txt", encoding="utf-8") if l.strip() and not l.startswith("#")] if os.path.exists("uke_skip.txt") else []
+zr = set(l.split("|")[0] for l in (z + "\n" + z2).split("\n") if "|" in l)
+for l in sk:
+    assert re.fullmatch(r"[ぁ-ゖー]{1,10}\|[^|`\\$\s]{1,16}", l), "uke_skip.txt の形がちがう: " + l
+    assert l.split("|")[0] in zr, "uke_skip.txt：図鑑にない読み（書いても何も起きない）: " + l
+assert len(sk) == len(set(sk)), "uke_skip.txt に同じ行が2つある"
 # 受付係の場所：config.json の uketsuke（まさちゃんがGoogleで公開したときに出るURL）。空なら、手書きの図鑑だけで遊ぶページになる
 conf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("config.json") else {}
 uk = conf.get("uketsuke", "")
@@ -18,7 +25,7 @@ import base64
 hk = base64.b64encode(open("hakase.png", "rb").read()).decode()
 assert t.count("__HAKASE__") == 1 and len(hk) < 20000
 t = t.replace("__HAKASE__", hk)
-filled = t.replace("`__ZUKAN2__`", "`" + z2 + "`").replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
+filled = t.replace("`__SKIP__`", "`" + "\n".join(sk) + "`").replace("`__ZUKAN2__`", "`" + z2 + "`").replace("__ZUKAN__", z).replace("__WEIGHTS__", json.dumps(W, ensure_ascii=False))
 # 友だち対戦の通り道：config.json の ntfy（札の卓と同じ ntfy.sh）。空なら、友だち対戦のボタンを出さない
 nt = conf.get("ntfy", "https://ntfy.sh")
 assert nt == "" or re.fullmatch(r"https://[a-z0-9.-]+", nt), "通り道のURLの形がちがう"
