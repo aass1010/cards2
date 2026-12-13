@@ -163,7 +163,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.67 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.68 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -175,7 +175,8 @@ p,h1,ol{margin:0}
 .pip .pe{font-size:24px;line-height:1;grid-row:1/3}
 .pip .pn{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 .pip .pt{font:400 13px/1.1 var(--f-disp);align-self:start;font-variant-numeric:tabular-nums}
-.pip .solo{grid-column:1/-1;text-align:center;font-size:13px}
+.pip .solo{grid-column:1/-1;text-align:center;font-size:13px;white-space:nowrap}
+@media (max-width:350px){.pip{padding:0 4px}.pip .solo{font-size:12px;letter-spacing:-.03em}}
 .pip.tmd .solo{align-self:end}
 .pip .tm{grid-column:1/-1;text-align:center;align-self:start;font:400 14px/1.2 var(--f-disp);color:var(--pop);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pip .tm.hot{color:#ff9d9d}
@@ -241,9 +242,8 @@ p,h1,ol{margin:0}
 .hhd .cnt.bad{color:#ffb0b0}
 .word.dim{opacity:.3}
 .btn.re{background:var(--re)}
+.btn.re.off{background:#8f97bd;color:#2a3163}   /* 引き直しを使ったあと：灰色で、同じ場所に残す */
 .acts.one{grid-template-columns:1fr}
-.acts.three{grid-template-columns:1fr 1.25fr 1.45fr;gap:8px}
-.acts.three .btn{padding:0 6px;font-size:17px}
 .tile.keep{background:var(--pop);transform:translateY(-6px);box-shadow:0 10px 0 var(--ink)}
 .tile.keep::after{content:"のこす";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:900 11px/1 var(--f-body);background:var(--paper);
   border:2px solid var(--ink);border-radius:8px;padding:2px 5px;white-space:nowrap}
@@ -253,7 +253,10 @@ p,h1,ol{margin:0}
 @media (max-height:640px){.msg{min-height:34px}.hand{gap:8px}}
 /* ポケット（v0.59。2026-12-12 まさちゃんの案）：使わなかった文字を2個まで、次の1体へ持っていく所。手札の左上、引き直しの見出しの段のすぐ上。
    説明の文字は書かない（まさちゃん：「余計な文字があると混乱する」）。わくと色（自分の色）と、下の角を丸くした形だけで見せる */
-.pkrow{align-self:center;width:calc(var(--ht)*5 + 32px);display:flex;margin-bottom:2px}
+.pkrow{align-self:center;width:calc(var(--ht)*5 + 32px);display:flex;align-items:stretch;margin-bottom:2px}
+/* v0.68：「提出」は、ポケットの段の右（右はしを手札の右はしにそろえる）。手札とは「引き直し」の見出しの段をはさむので、指がずれても当たらない。
+   下の段（もどす・引き直す）のどのボタンとも、場所が重ならない */
+.pkrow .btn{margin-left:auto;width:46%;min-height:44px;padding:0 6px;font-size:19px}
 .pk{--t:var(--pt);display:flex;gap:6px;padding:6px 8px 10px;border:2px solid rgba(47,211,192,.8);border-radius:10px 10px 20px 20px;background:rgba(47,211,192,.14);transition:opacity .15s}
 .pk .tile{border-radius:10px}
 .pk .slot{border-radius:10px;border-color:rgba(47,211,192,.7)}
@@ -285,7 +288,7 @@ p,h1,ol{margin:0}
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
     <button class="link" id="bDeep" type="button" hidden></button>
   </div>
-  <div class="pkrow" id="pkrow"><div class="pk" id="pk" aria-label="ポケット"></div></div>
+  <div class="pkrow" id="pkrow"><div class="pk" id="pk" aria-label="ポケット"></div><button class="btn go" id="bSubmit" type="button">提出</button></div>
   <div class="handbox" id="handbox">
     <div class="tmbig" id="tmBig" role="timer" hidden></div>
     <div class="hhd" id="hhd"><span class="tag">引き直し</span><b>どの文字をのこす？</b><span class="cnt" id="hcnt"></span></div>
@@ -294,7 +297,6 @@ p,h1,ol{margin:0}
   <div class="acts" id="acts">
     <button class="btn" id="bClear" type="button">もどす</button>
     <button class="btn re" id="bRedraw" type="button">引き直す</button>
-    <button class="btn go" id="bSubmit" type="button">提出</button>
   </div>
   <div class="foot">
     <button class="link" id="bSnd2" type="button"></button>

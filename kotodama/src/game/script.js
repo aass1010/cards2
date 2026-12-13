@@ -530,10 +530,12 @@ function render(){
   $("hcnt").classList.toggle("bad", !!S.pickWarn);
   var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
   $("acts").classList.toggle("one", ph === "made" || ph === "choose");
-  $("acts").classList.toggle("three", canRedraw && ph === "edit");
   $("bClear").hidden = ph === "made" || (ph === "choose" && !!S.must);   /* さがし直したあとは、言葉の作り直しはできない（札の強さを見てからの、やり直しになるので） */ $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
-  $("bRedraw").hidden = !canRedraw;
+  /* v0.68：「引き直す」は、使ったあとも灰色で同じ場所に残す（ボタンの場所が場面で変わらないように）。押しても何も起きない */
+  $("bRedraw").hidden = !(ph === "edit" || ph === "pick"); $("bRedraw").classList.toggle("off", ph === "edit" && !S.redraw);
   $("bRedraw").textContent = ph === "pick" ? (nk || nr < 10 ? nr + "個を引き直す" : "全部引き直す") : "引き直す";
+  /* v0.68：「提出」はポケットの段の右。札ができたあとの「◯体目を作る」「対戦をはじめる」は、今までどおり下の段（同じボタンを、置き場所だけ移す） */
+  var sHome = ph === "made" ? $("acts") : $("pkrow"); if ($("bSubmit").parentNode !== sHome) sHome.appendChild($("bSubmit"));
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
   $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "しらべ中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
@@ -595,7 +597,8 @@ function renderWord(hole){   /* hole：つかんでいる文字が「はなす�
 function renderPk(pop){
   var row = $("pkrow"), box = $("pk"), ph = S.phase, made = ph === "made";
   var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : true);   /* 作っている間は、1〜3体目のどれでも出す（v0.62：3体目だけ別あつかいにしない） */
-  row.hidden = !show; box.replaceChildren(); if (!show) return;
+  /* 段そのものは、「提出」がいる間（作っている間・しらべ中）は、ポケットなしでも出しておく */
+  box.hidden = !show; row.hidden = !show && !(ph === "edit" || ph === "judging"); box.replaceChildren(); if (!show) return;
   box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.remove("off");
   [0, 1].forEach(function(i){
     var d;
@@ -788,14 +791,16 @@ function onUp(e){
   if (S.word.some(function(w){ return VAR[findTile(w).b]; })) setMsg("黄色いボタンで、濁点や小さい文字に変わる");
 }
 
+var pickAt = 0, PICKWAIT = 350;   /* 「引き直す」と「◯個を引き直す」は同じ場所に出るので、切りかわった直後の0.35秒は受けつけない */
 $("bRedraw").addEventListener("click", function(){
   if (!S.redraw) return;
   if (S.phase === "edit"){
     /* 言葉の欄にならべた文字は、そのまま欄に残して「のこす」にする（ならべた＝使うつもりの文字なので） */
     S.deepR = ""; S.arm = -1; allTiles().forEach(function(t){ if (!inWord(t)) t.v = 0; t.keep = false; });
-    S.phase = "pick"; S.pickWarn = false; setMsg(""); render(); snd("choose"); return;
+    S.phase = "pick"; S.pickWarn = false; pickAt = Date.now(); setMsg(""); render(); snd("choose"); return;
   }
   if (S.phase !== "pick") return;
+  if (Date.now() - pickAt < PICKWAIT) return;   /* 「引き直す」を2回すばやく押した時に、のこす文字を選ぶ前に引き直してしまわないように */
   var kept = S.hand.filter(stays), nk = keptN(), gone = S.hand.filter(function(t){ return !stays(t); }).map(function(t){ return t.b; });
   var have = allTiles().filter(function(t){ return S.hand.indexOf(t) < 0 || stays(t); }).map(function(t){ return t.b; });   /* 手もとに残る文字（のこした札と、ポケットの札）。同じ文字は2個まで、の数に入る */
   var fresh = deal(10 - kept.length, have, gone), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない */

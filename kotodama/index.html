@@ -163,7 +163,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.67 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
+    <p class="ver">v0.68 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSnd" type="button"></button></p>
   </div>
 </section>
 
@@ -175,7 +175,8 @@ p,h1,ol{margin:0}
 .pip .pe{font-size:24px;line-height:1;grid-row:1/3}
 .pip .pn{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 .pip .pt{font:400 13px/1.1 var(--f-disp);align-self:start;font-variant-numeric:tabular-nums}
-.pip .solo{grid-column:1/-1;text-align:center;font-size:13px}
+.pip .solo{grid-column:1/-1;text-align:center;font-size:13px;white-space:nowrap}
+@media (max-width:350px){.pip{padding:0 4px}.pip .solo{font-size:12px;letter-spacing:-.03em}}
 .pip.tmd .solo{align-self:end}
 .pip .tm{grid-column:1/-1;text-align:center;align-self:start;font:400 14px/1.2 var(--f-disp);color:var(--pop);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pip .tm.hot{color:#ff9d9d}
@@ -241,9 +242,8 @@ p,h1,ol{margin:0}
 .hhd .cnt.bad{color:#ffb0b0}
 .word.dim{opacity:.3}
 .btn.re{background:var(--re)}
+.btn.re.off{background:#8f97bd;color:#2a3163}   /* 引き直しを使ったあと：灰色で、同じ場所に残す */
 .acts.one{grid-template-columns:1fr}
-.acts.three{grid-template-columns:1fr 1.25fr 1.45fr;gap:8px}
-.acts.three .btn{padding:0 6px;font-size:17px}
 .tile.keep{background:var(--pop);transform:translateY(-6px);box-shadow:0 10px 0 var(--ink)}
 .tile.keep::after{content:"のこす";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:900 11px/1 var(--f-body);background:var(--paper);
   border:2px solid var(--ink);border-radius:8px;padding:2px 5px;white-space:nowrap}
@@ -253,7 +253,10 @@ p,h1,ol{margin:0}
 @media (max-height:640px){.msg{min-height:34px}.hand{gap:8px}}
 /* ポケット（v0.59。2026-12-12 まさちゃんの案）：使わなかった文字を2個まで、次の1体へ持っていく所。手札の左上、引き直しの見出しの段のすぐ上。
    説明の文字は書かない（まさちゃん：「余計な文字があると混乱する」）。わくと色（自分の色）と、下の角を丸くした形だけで見せる */
-.pkrow{align-self:center;width:calc(var(--ht)*5 + 32px);display:flex;margin-bottom:2px}
+.pkrow{align-self:center;width:calc(var(--ht)*5 + 32px);display:flex;align-items:stretch;margin-bottom:2px}
+/* v0.68：「提出」は、ポケットの段の右（右はしを手札の右はしにそろえる）。手札とは「引き直し」の見出しの段をはさむので、指がずれても当たらない。
+   下の段（もどす・引き直す）のどのボタンとも、場所が重ならない */
+.pkrow .btn{margin-left:auto;width:46%;min-height:44px;padding:0 6px;font-size:19px}
 .pk{--t:var(--pt);display:flex;gap:6px;padding:6px 8px 10px;border:2px solid rgba(47,211,192,.8);border-radius:10px 10px 20px 20px;background:rgba(47,211,192,.14);transition:opacity .15s}
 .pk .tile{border-radius:10px}
 .pk .slot{border-radius:10px;border-color:rgba(47,211,192,.7)}
@@ -285,7 +288,7 @@ p,h1,ol{margin:0}
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
     <button class="link" id="bDeep" type="button" hidden></button>
   </div>
-  <div class="pkrow" id="pkrow"><div class="pk" id="pk" aria-label="ポケット"></div></div>
+  <div class="pkrow" id="pkrow"><div class="pk" id="pk" aria-label="ポケット"></div><button class="btn go" id="bSubmit" type="button">提出</button></div>
   <div class="handbox" id="handbox">
     <div class="tmbig" id="tmBig" role="timer" hidden></div>
     <div class="hhd" id="hhd"><span class="tag">引き直し</span><b>どの文字をのこす？</b><span class="cnt" id="hcnt"></span></div>
@@ -294,7 +297,6 @@ p,h1,ol{margin:0}
   <div class="acts" id="acts">
     <button class="btn" id="bClear" type="button">もどす</button>
     <button class="btn re" id="bRedraw" type="button">引き直す</button>
-    <button class="btn go" id="bSubmit" type="button">提出</button>
   </div>
   <div class="foot">
     <button class="link" id="bSnd2" type="button"></button>
@@ -13232,10 +13234,12 @@ function render(){
   $("hcnt").classList.toggle("bad", !!S.pickWarn);
   var canRedraw = S.redraw && (ph === "edit" || ph === "pick");
   $("acts").classList.toggle("one", ph === "made" || ph === "choose");
-  $("acts").classList.toggle("three", canRedraw && ph === "edit");
   $("bClear").hidden = ph === "made" || (ph === "choose" && !!S.must);   /* さがし直したあとは、言葉の作り直しはできない（札の強さを見てからの、やり直しになるので） */ $("bClear").textContent = ph === "choose" ? "言葉を作り直す" : ph === "pick" ? "やめる" : "もどす";
-  $("bRedraw").hidden = !canRedraw;
+  /* v0.68：「引き直す」は、使ったあとも灰色で同じ場所に残す（ボタンの場所が場面で変わらないように）。押しても何も起きない */
+  $("bRedraw").hidden = !(ph === "edit" || ph === "pick"); $("bRedraw").classList.toggle("off", ph === "edit" && !S.redraw);
   $("bRedraw").textContent = ph === "pick" ? (nk || nr < 10 ? nr + "個を引き直す" : "全部引き直す") : "引き直す";
+  /* v0.68：「提出」はポケットの段の右。札ができたあとの「◯体目を作る」「対戦をはじめる」は、今までどおり下の段（同じボタンを、置き場所だけ移す） */
+  var sHome = ph === "made" ? $("acts") : $("pkrow"); if ($("bSubmit").parentNode !== sHome) sHome.appendChild($("bSubmit"));
   $("bSubmit").hidden = ph === "choose" || ph === "pick";
   $("bSubmit").textContent = ph === "made" ? (S.round < 3 ? (S.round + 1) + "体目を作る" : "対戦をはじめる") : ph === "judging" ? "しらべ中…" : "提出";
   $("bSubmit").classList.toggle("off", ph === "judging" || (ph === "edit" && S.word.length < 2));
@@ -13297,7 +13301,8 @@ function renderWord(hole){   /* hole：つかんでいる文字が「はなす�
 function renderPk(pop){
   var row = $("pkrow"), box = $("pk"), ph = S.phase, made = ph === "made";
   var show = !!S.pkOn && (made ? S.round < 3 && !!S.carry : true);   /* 作っている間は、1〜3体目のどれでも出す（v0.62：3体目だけ別あつかいにしない） */
-  row.hidden = !show; box.replaceChildren(); if (!show) return;
+  /* 段そのものは、「提出」がいる間（作っている間・しらべ中）は、ポケットなしでも出しておく */
+  box.hidden = !show; row.hidden = !show && !(ph === "edit" || ph === "judging"); box.replaceChildren(); if (!show) return;
   box.classList.toggle("dim", ph === "choose" || ph === "judging"); box.classList.remove("off");
   [0, 1].forEach(function(i){
     var d;
@@ -13490,14 +13495,16 @@ function onUp(e){
   if (S.word.some(function(w){ return VAR[findTile(w).b]; })) setMsg("黄色いボタンで、濁点や小さい文字に変わる");
 }
 
+var pickAt = 0, PICKWAIT = 350;   /* 「引き直す」と「◯個を引き直す」は同じ場所に出るので、切りかわった直後の0.35秒は受けつけない */
 $("bRedraw").addEventListener("click", function(){
   if (!S.redraw) return;
   if (S.phase === "edit"){
     /* 言葉の欄にならべた文字は、そのまま欄に残して「のこす」にする（ならべた＝使うつもりの文字なので） */
     S.deepR = ""; S.arm = -1; allTiles().forEach(function(t){ if (!inWord(t)) t.v = 0; t.keep = false; });
-    S.phase = "pick"; S.pickWarn = false; setMsg(""); render(); snd("choose"); return;
+    S.phase = "pick"; S.pickWarn = false; pickAt = Date.now(); setMsg(""); render(); snd("choose"); return;
   }
   if (S.phase !== "pick") return;
+  if (Date.now() - pickAt < PICKWAIT) return;   /* 「引き直す」を2回すばやく押した時に、のこす文字を選ぶ前に引き直してしまわないように */
   var kept = S.hand.filter(stays), nk = keptN(), gone = S.hand.filter(function(t){ return !stays(t); }).map(function(t){ return t.b; });
   var have = allTiles().filter(function(t){ return S.hand.indexOf(t) < 0 || stays(t); }).map(function(t){ return t.b; });   /* 手もとに残る文字（のこした札と、ポケットの札）。同じ文字は2個まで、の数に入る */
   var fresh = deal(10 - kept.length, have, gone), k = 0;   /* 手放した文字（gone）は、この引き直しでは来ない */
