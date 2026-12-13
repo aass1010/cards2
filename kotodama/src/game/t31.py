@@ -88,7 +88,7 @@ with sync_playwright() as p:
     C.evaluate("a => window.__t.hand(a)", list("すたちあいうえおかき"))
     for ch in "すたち": C.locator("#hand .tile", has_text=ch).first.click(force=True); C.wait_for_timeout(40)
     C.locator("#word .pill", has_text="だ").first.click(); C.wait_for_timeout(60); C.click("#bSubmit"); wait(C, "choose", 2000)
-    ok(S(C, "S.phase") == "choose" and names(C) == ["すだち", "検査すだち"], "★ すだち：図鑑の すだち と、受付係の言葉の2つ（酢橘はない）", [S(C, "S.phase"), names(C) if S(C, "S.phase") == "choose" else None])
+    ok(S(C, "S.phase") == "choose" and names(C) == ["すだち", "巣立ち", "検査すだち"], "★ すだち：図鑑の2つ（すだち・巣立ち）と、受付係の言葉（酢橘はない）", [S(C, "S.phase"), names(C) if S(C, "S.phase") == "choose" else None])
     C.locator("#opts .opt", has_text="検査すだち").first.click(); wait(C, "made"); C.wait_for_timeout(100)
     ok(big(C) == "検査すだち", "受付係の言葉をえらぶと、その札になる", big(C))
     C.click("#bSubmit"); wait(C, "edit"); word(C, "こおひいあうえかきく", "こおひい"); wait(C, "choose", 2000)

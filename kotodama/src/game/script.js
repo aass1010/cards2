@@ -178,7 +178,7 @@ function exBuild(rows){   /* 受付係の図鑑の行（よみ・表記・絵文
   rows = rows.filter(function(w){ return Array.isArray(w) && w.length >= 8 && String(w[0]).trim() && String(w[1]).trim(); });
   rows.forEach(function(w){ var nm = String(w[1]).trim(); if (!first[nm]) first[nm] = w; });
   rows.forEach(function(w){
-    var r = String(w[0]).trim(), nm = String(w[1]).trim(); if (!doneOf(r)) return;
+    var r = String(w[0]).trim(), nm = String(w[1]).trim(); if (!doneOf(r) || SKIP[r + "|" + nm] || knownOf(r).some(function(e){ return e.name === nm; })) return;   /* 図鑑にもうある言葉と、出さないと決めた言葉は、覚えない */
     var c = first[nm];   /* 同じ表記なら同じ札：先に登録された行を使う（受付係と同じ） */
     (m[r] = m[r] || []).push({name:nm, emoji:String(c[2]), g:GLET[String(c[3])] || "x", hp:Number(c[4]), atk:Number(c[5]), note:String(c[6]), gloss:String(c[7])});
   });
