@@ -64,10 +64,22 @@ with sync_playwright() as p:
     ok(s1["on"] and not s1["off"] and not s1["dim"] and s1["saved"] == "1", "「あり」を押すと切りかわる", s1)
     A.reload(); A.wait_for_timeout(600); s2 = sw(A)
     ok(s2["on"] and s2["saved"] == "1", "開き直しても「あり」のまま（端末が覚える）", s2)
-    cxp = ctx(); Pp = page(cxp, "file:///home/claude/game/dist/index.html", setup=False); sp = sw(Pp)
-    ok(sp["on"] and not sp["off"] and not sp["dim"] and sp["saved"] is None, "★ 本番のページは、はじめ「あり」", sp)
-    Pp.click("#bAgOff"); Pp.wait_for_timeout(80); Pp.reload(); Pp.wait_for_timeout(600)
-    ok(sw(Pp)["off"] and sw(Pp)["saved"] == "0" and not Pp.errs, "本番のページ：「なし」を押すと、開き直しても「なし」", [sw(Pp), Pp.errs]); cxp.close()
+    # ★ 本番のページ：おまけの引き直しは、いったん外してある（v0.76。2026-12-13 まさちゃん「一旦なしにして。ぼくが戻そうと言ったら戻せるように」）
+    #    戻す時は、ここを「はじめは『あり』で、切りかえが出ている」ことを見る形にもどす（前の形は、指示書の記録と work/t32.v075.py）
+    for (w, h) in ((390, 760), (320, 568)):
+        cxp = ctx(w, h); Pp = page(cxp, "file:///home/claude/game/dist/index.html", setup=False)
+        g = Pp.evaluate("() => { var a = document.getElementById('agSw'), p = document.getElementById('pkSw'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), bs = getComputedStyle(document.getElementById('bPkOn')); return {agShown: a.offsetParent !== null, two: a.parentNode.classList.contains('two'), mid: Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 1.5, pad: cs.paddingLeft + ' ' + cs.paddingRight, bpad: bs.paddingLeft, sw: document.documentElement.scrollWidth <= innerWidth}; }")
+        ok(g == {"agShown": False, "two": False, "mid": True, "pad": "10px 6px", "bpad": "14px", "sw": True}, "%d×%d ★ 本番のページ：タイトルの切りかえは、ポケットの1つだけ（前と同じ大きさで、まん中）" % (w, h), g)
+        Pp.evaluate("() => localStorage.setItem('kotodama.again.v1', '1')"); Pp.reload(); Pp.wait_for_timeout(600)   # 前の版で「あり」を覚えた端末でも、出ない
+        Pp.click("#bStart"); Pp.wait_for_timeout(700)
+        B = lambda: Pp.evaluate("() => { var e = document.getElementById('bRedraw'), c = getComputedStyle(e, '::after').content; return {off:e.classList.contains('off'), badge:(c === 'none' || c === 'normal') ? '' : c, hidden:e.hidden}; }")
+        b0 = B(); Pp.click("#bRedraw"); Pp.wait_for_timeout(500); Pp.click("#bRedraw"); Pp.wait_for_timeout(600); b1 = B()
+        Pp.click("#bRedraw", force=True); Pp.wait_for_timeout(500)
+        ok(b0 == {"off": False, "badge": "", "hidden": False} and b1 == {"off": True, "badge": "", "hidden": False} and Pp.evaluate("() => document.getElementById('agBg').hidden") and not Pp.errs,
+           "%d×%d ★ 本番のページ：「+1」は出ない。1回引き直すと灰色。押しても聞かれない（「あり」を覚えた端末でも）" % (w, h), [b0, b1, Pp.errs])
+        cxp.close()
+    src = open("dist/index.html", encoding="utf-8").read()
+    ok("var AG_READY = false;" in src and "var RULE = 9," in src and "AG_READY = true" not in src, "本番のページの中身：おまけは外してある・決まりの番号は9")
 
     print("2. CPU戦・おまけあり")
     A.evaluate("() => { window.__t.gm(0); window.__t.times(99000, 99000, 99000); window.__t.big(false); }"); A.click("#bStart"); A.wait_for_timeout(250); hand(A)

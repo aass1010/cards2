@@ -13,7 +13,7 @@ Object.keys(VAR).forEach(function(b){ Array.from(VAR[b]).forEach(function(c){ BA
 var GNAME = {a:"どうぶつ",f:"たべもの",n:"しぜん",o:"もの",p:"ひと",h:"れきし",c:"キャラ",m:"でんせつ",k:"ものごと",x:"そのた"};
 var GKEY = {}; Object.keys(GNAME).forEach(function(k){ GKEY[GNAME[k]] = k; });
 var GEMO = {a:"🐾",f:"🍽️",n:"🌿",o:"📦",p:"🧑",h:"📜",c:"🎭",m:"🔮",k:"💭",x:"💠"};
-var RULE = 8, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
+var RULE = 9, MAXST = 4995, MAXLEN = 10, MAXOPT = 6, MAXALL = 8, SH_KEY = "kotodama.shared.v2", CID_KEY = "kotodama.cid.v1", REG_MAX = 600000;
 var NT_URL = "__NTFY__";   /* 友だち対戦の通り道（ntfy.sh）。build.py が入れる */
 var T_WORD = 60000, T_MADE = 10000, T_GO = 30000, T_HURRY = 10, ROOM_KEY = "kotodama.room.v1.";   /* 友だち対戦：1体60秒／できた札を見せる10秒／「対戦をはじめる」を待つ30秒 */
 var N = null, QS = new URLSearchParams(location.search), SLOT = (QS.get("slot") || "").replace(/[^a-z0-9]/g, "").slice(0, 4);
@@ -474,9 +474,16 @@ pkPaint();
    ・試合ごとの印は S.agOn。残っているかは S.ag。おまけを使うのは、その回のふつうの引き直しを使ったあとだけ（順番は決まっている）
    ・聞いている間も、時計は止めない（止めると、考える時間かせぎになる）
    ・その1体のあいだに手放した文字（S.gone）は、2回目の引き直しでも来ない */
+/* ★ v0.76（2026-12-13 18:32 まさちゃん：「一旦なしにして。ぼくが戻そうと言ったら戻せるように」）：おまけの引き直しを、いったん外してある。
+   AG_READY が false の間は、タイトルの切りかえも、「+1」も、聞く小窓も出ない。決まりは v0.73 までと同じ（CPUも、友だち対戦も）。作りと検査（t32.py）は残してある。
+   ◆ 戻す時：ここを true にする → RULE を1つ上げる → build.py の「AG_READY = false」を見ている行を直す → t32.py の「本番のページ」の所を直す（指示書の 12月13日 18時32分 の記録に手順） */
+var AG_READY = false;
 var AG_KEY = "kotodama.again.v1", agOn = true;
 try { agOn = localStorage.getItem(AG_KEY) !== "0"; } catch (e){}
+function agNow(){ return AG_READY && agOn; }   /* いま始める試合は、おまけありか */
 function agPaint(){
+  $("agSw").hidden = !AG_READY; $("agSw").parentNode.classList.toggle("two", AG_READY);   /* 外してある間は、切りかえはポケットの1つだけ（v0.73 までと同じ見た目） */
+  $("rAgI").hidden = !AG_READY; $("rAgT").hidden = !AG_READY;
   $("agSw").classList.toggle("off", !agOn); $("bAgOn").classList.toggle("on", agOn); $("bAgOff").classList.toggle("on", !agOn);
   $("bAgOn").setAttribute("aria-pressed", String(agOn)); $("bAgOff").setAttribute("aria-pressed", String(!agOn));
 }
@@ -514,7 +521,7 @@ function setMsg(text, cls, spin, owl){   /* owl：博士のセリフ（顔の札
 }
 
 function newMatch(){
-  S = {round:0, fighters:[], cpu:cpuTeam(pkOn, agOn), pkOn:pkOn, agOn:agOn, ag:agOn, gone:[], redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
+  S = {round:0, fighters:[], cpu:cpuTeam(pkOn, agNow()), pkOn:pkOn, agOn:agNow(), ag:agNow(), gone:[], redraw:true, hand:[], word:[], pk:[null, null], arm:-1, phase:"edit", opts:[], optR:"", deepR:"", net:0, dl:0, left:0};
   show("sBuild"); bgmStart("main"); nextRound(); exFetch();
 }
 function dealHand(){
@@ -1226,7 +1233,7 @@ function nOpen(code, fresh){
   return N;
 }
 function nRd(n){ return N.rd[n] || (N.rd[n] = {k:{}, c:{}, r:{}, v:{}, a:{}, s:0}); }
-function nAg(){ return N.pl.length ? !!N.gs[N.pl[0]] : agOn; }   /* この部屋は、おまけの引き直しありか（ポケットと同じ決め方：部屋を作った人がえらんでいた方） */
+function nAg(){ return AG_READY && (N.pl.length ? !!N.gs[N.pl[0]] : agOn); }   /* この部屋は、おまけの引き直しありか（ポケットと同じ決め方：部屋を作った人がえらんでいた方） */
 function nPk(){ return N.pl.length ? !!N.ks[N.pl[0]] : pkOn; }   /* この部屋はポケットありか：部屋を作った人（1人目）がえらんでいた方。まだだれも居なければ、自分のえらんでいる方 */
 /* いま何試合目か：2人とも「もう一度」を出した試合は、終わった試合 */
 function nCur(){ var n = 1; while (N.pl.length === 2 && N.rd[n] && N.rd[n].a[N.pl[0]] && N.rd[n].a[N.pl[1]]) n++; return n; }
@@ -1273,7 +1280,7 @@ function nSync(){
   if (N.pl.length === 2 && !inRoom){ nRoom("full"); return; }
   if (!N.go){ nRoom(rec.hi ? "resume" : "invite"); return; }   /* 開いたばかり：ボタンを押してもらう（音を出せるようにするためでもある） */
   if (!N.live){ nRoom("conn"); return; }
-  if (!inRoom) nWant("hi", {t:"hi", v:RULE, k:pkOn ? 1 : 0, g:agOn ? 1 : 0});   /* k：ポケット あり／なし。g：おまけの引き直し あり／なし。部屋を作った人（1人目）の k・g で、2人とも遊ぶ */
+  if (!inRoom) nWant("hi", {t:"hi", v:RULE, k:pkOn ? 1 : 0, g:agNow() ? 1 : 0});   /* k：ポケット あり／なし。g：おまけの引き直し あり／なし。部屋を作った人（1人目）の k・g で、2人とも遊ぶ */
   if (N.pl.length < 2 || !inRoom){ nRoom("wait"); return; }
   var op = N.op = N.pl[0] === me ? N.pl[1] : N.pl[0], n = nCur(), d = nRd(n);
   if ((N.vs[me] | 0) !== (N.vs[op] | 0)){ nRoom("ver"); return; }   /* 片方だけ古い版だと、札の強さの計算が食いちがう */

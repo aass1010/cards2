@@ -152,13 +152,13 @@ p,h1,ol{margin:0}
 .pkinfo{display:flex;align-items:center;gap:8px;font:900 14px/1 var(--f-body);color:#fff}
 /* v0.74：おまけの引き直し あり／なし。ポケットの切りかえのとなりに、同じ形でならべる（高さを足さないように、横に2つ） */
 .swrow{display:flex;justify-content:center;gap:8px;max-width:100%}
-.swrow .pksw{gap:4px;padding:4px 5px 4px 8px}
-.swrow .pksw button{padding:0 9px}
+.swrow.two .pksw{gap:4px;padding:4px 5px 4px 8px}   /* 2つならぶ時だけ、少しつめる（1つの時は、前のままの大きさ） */
+.swrow.two .pksw button{padding:0 9px}
 .agi{display:inline-flex;align-items:center;gap:1px;color:var(--re);font:900 13px/1 var(--f-body);letter-spacing:-.02em}
 .agi svg{display:block}
 .pksw.off .agi,.agi.off{opacity:.4}
 .pkinfo .agi{margin-left:10px}
-@media (max-width:359px){.swrow{gap:6px}.swrow .pksw{padding:3px 3px 3px 6px;gap:3px}.swrow .pksw button{padding:0 6px;font-size:13px}}
+@media (max-width:359px){.swrow{gap:6px}.swrow.two .pksw{padding:3px 3px 3px 6px;gap:3px}.swrow.two .pksw button{padding:0 6px;font-size:13px}}
 /* 「引き直す」の右上の「+1」：おまけの引き直しが残っている印 */
 .btn.re{position:relative}
 .btn.re.ag::after{content:"+1";position:absolute;top:-8px;right:8px;box-sizing:border-box;min-width:32px;height:22px;padding:0 5px;border-radius:12px;background:var(--pop);border:2px solid var(--ink);color:var(--ink);font:900 14px/18px var(--f-body);text-align:center;letter-spacing:0}   /* ボタンの箱の中（右はし）に置く。外へ出すと、横のはみ出しになる */
@@ -191,7 +191,7 @@ p,h1,ol{margin:0}
       <button class="btn big" id="bFriend" type="button">友だちと対戦する</button>
     </div>
     <p class="ai" id="aiStat">博士を呼んでいる…</p>
-    <p class="ver">v0.75 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
+    <p class="ver">v0.76 ・ <button class="link" id="bTest" type="button">判定テスト</button> ・ <button class="link" id="bSet" type="button">設定</button></p>
   </div>
 </section>
 

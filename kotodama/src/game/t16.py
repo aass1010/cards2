@@ -62,7 +62,7 @@ with sync_playwright() as p:
     ok(until(A, "() => document.getElementById('rLead').textContent.includes('版がちがう')", 6000) and A.evaluate("() => document.querySelector('.scr.on').id") == "sRoom", "前の版の相手が入ってきたら、始めずに「版がちがうみたい。開き直して」と出す：" + A.inner_text("#rLead"))
     A2 = device(); A2.click("#bFriend"); until(A2, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
     code2 = A2.inner_text("#rUrl").strip().split("?r=")[-1]
-    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 8}))   # 決まりの番号（v0.65 で 7：合計950の上限をなくした）。前からの番号：v0.47 で 3（同じ表記の札をそろえた）、v0.51 で 4（時間のくりこし）、v0.60 で 5（ポケット あり／なし）、v0.62 で 6（3体目もポケットの出し入れができる）
+    post(NT, "/kotodama1-" + code2.lower(), raw=json.dumps({"p": "newnewnewnew", "t": "hi", "v": 9}))   # 決まりの番号（v0.65 で 7：合計950の上限をなくした）。前からの番号：v0.47 で 3（同じ表記の札をそろえた）、v0.51 で 4（時間のくりこし）、v0.60 で 5（ポケット あり／なし）、v0.62 で 6（3体目もポケットの出し入れができる）
     ok(until(A2, "() => document.querySelector('.scr.on').id === 'sBuild'", 6000), "同じ版の相手なら、そのまま始まる")
     A3 = device(); A3.click("#bFriend"); until(A3, "() => document.getElementById('rMsg').textContent.includes('友だちを待っている')")
     code3 = A3.inner_text("#rUrl").strip().split("?r=")[-1]
