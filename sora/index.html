@@ -5129,7 +5129,7 @@ function upPart() {
 $("gmSnd").onclick = () => { sndSet(!AU.on); auInit(); SE("tap"); }; sndSet(AU.on);
 $("gmArt").innerHTML = document.querySelector("#openShoot .art").innerHTML; $("gmArt").querySelector("svg").setAttribute("preserveAspectRatio", "xMidYMid slice");
 $("openShoot").onclick = showMenu; $("toHome").onclick = showList; $("toHome").setAttribute("aria-label", "機体一覧に戻る");
-$("gmBack").onclick = $("gmOther").onclick = () => showHome(true);
+$("gmBack").onclick = $("gmOther").onclick = () => { if (ROOM.io) { SE("tap"); try { ROOM.io.leave(); } catch {} } else showHome(true); }; // 部屋の中では、部屋のゲームえらびへ出る
 $("gmHangar").onclick = showList; $("gmKobo").onclick = showKobo; $("koBack").onclick = showMenu;
 $("gmGo").onclick = () => { if (ROOM.on && !ROOM.v.host) return sheetOpen("stage"); stageList(); $("stg").hidden = false; }; $("gmRaid").onclick = () => sheetOpen("raid");
 $("stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) { if (e.target.id === "stg") $("stg").hidden = true; return; } if (b.id === "stX") $("stg").hidden = true; else if (b.dataset.st) { S.stage = +b.dataset.st; if (ROOM.on) { const k = S.stage; roomAct({ t: "stage", k }, (v) => v.phase !== "prep" || v.stage === k); } sheetOpen("stage"); } };
