@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #gsMates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 5px}
 #gsMates button{display:grid;justify-items:center;gap:2px;padding:4px 2px 6px;border:3px solid #2b1d12;border-radius:14px;background:#fff;font-size:13px;font-weight:900;box-shadow:0 3px 0 rgba(43,29,18,.3)}
 #gsMates button.on{background:#2b1d12;color:#fff}#gsMates img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
-#gsB{display:grid;gap:10px;justify-items:center;width:100%}#gsB:empty{display:none}#gsB .lk{border:0;background:none;padding:2px 12px;font-size:14px;font-weight:900;color:#2b1d12;text-decoration:underline;text-underline-offset:3px;opacity:.72}@media (max-height:600px){#gmSheet.rm .gsc{gap:8px;padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px);max-height:100%;overflow-y:auto;overscroll-behavior:contain}#gmSheet.rm #gsD{display:none}}
+#gsB{display:grid;gap:10px;justify-items:center;width:100%}#gsB:empty{display:none}#gsB .lk{border:0;background:none;padding:2px 12px;font-size:14px;font-weight:900;color:#2b1d12;text-decoration:underline;text-underline-offset:3px;opacity:.72}#gsB .lks{display:flex;justify-content:center;gap:8px;white-space:nowrap}@media (max-height:600px){#gmSheet.rm .gsc{gap:8px;padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px);max-height:100%;overflow-y:auto;overscroll-behavior:contain}#gmSheet.rm #gsD{display:none}}
 @media (max-height:700px){#gmenu .note{display:none}#gmenu .go{min-height:52px}#gmenu .go.alt{min-height:44px}#gmenu .raid{min-height:48px}}
 /* 工房 */
 #kobo{position:fixed;inset:0;z-index:92;display:flex;flex-direction:column;background:var(--bg);color:var(--tx)}
@@ -191,7 +191,7 @@ small.lv{margin-left:4px;font-family:var(--num);font-size:.82em;color:var(--ac);
 #koList .ic{width:44px;height:53px;background:none;overflow:visible}#koList .ic .pp{width:44px;height:53px}
 #dp span.b{width:30px;height:36px}#dp span.hot{width:40px;height:48px}
 #endB u{transition:width .7s cubic-bezier(.2,.8,.2,1)}
-#end.rv #again,#end.rv #back{visibility:hidden}
+#end.rv #again,#end.rv #back{visibility:hidden}#end.rv #endQ{visibility:hidden}
 #end b{font-variant-numeric:tabular-nums} /* 数字の幅をそろえる(数えている途中の数字が、最後の数字より広くならない) */
 #endL .lc.rvp{animation-name:rvf}@keyframes rvf{from{opacity:0}to{opacity:1}}
 #end .eb{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
@@ -492,7 +492,7 @@ body.lt #lower{gap:calc(7px - 2px*var(--lt));padding-top:calc(4px - 2px*var(--lt
 #endT.rvp{animation:rvt .45s cubic-bezier(.2,1.6,.4,1) both}@keyframes rvt{from{opacity:0;scale:1.6}to{opacity:1;scale:1}}
 #end.ff *{transition-duration:.14s!important;animation-duration:.12s!important}
 #end.rv.ff .eb::after{content:"▶▶ 早送り中　もう1回タップで最後まで"}
-#end.gd #again,#end.gd #back{pointer-events:none}
+#end.gd #again,#end.gd #back{pointer-events:none}#end.gd #endQ{pointer-events:none}
 #end #again,#end #back{animation:rvp .3s ease-out both}
 
 /* ほかの機体に付いているパーツ: その機体の名前。選ぶとこちらに付け替わる */
@@ -592,7 +592,7 @@ body.lt #lower{gap:calc(7px - 2px*var(--lt));padding-top:calc(4px - 2px*var(--lt
     <button id="yu" type="button" aria-label="友情オン" hidden><i></i><svg class="rings" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.6" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="15.4" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><b></b></button>
     <div id="rs0" class="rs" hidden><b></b><i><u></u></i></div><div id="rs1" class="rs" hidden><b></b><i><u></u></i></div>
     <div id="cont" hidden><b id="contT"></b><button type="button" id="contB"></button><span id="contC"></span></div>
-    <div id="end" hidden><div><h2 id="endT"></h2><p id="endS"></p><div id="endV"></div><div id="endB"></div><div id="endL"></div><div class="eb"><button id="again" type="button">もう1回</button><button id="back" type="button">格納庫へ</button></div></div></div>
+    <div id="end" hidden><div><h2 id="endT"></h2><p id="endS"></p><div id="endV"></div><div id="endB"></div><div id="endL"></div><div class="eb"><button id="again" type="button">もう1回</button><button id="back" type="button">格納庫へ</button><button id="endQ" type="button" hidden>部屋を出る</button></div></div></div>
   </div>
 </main>
 
@@ -820,6 +820,9 @@ body.play #stage{position:fixed;inset:0;z-index:30;height:auto;touch-action:none
 #endB p{color:var(--mu);opacity:1}#endB svg{color:var(--ac)}#endB i{border-radius:0;background:var(--dim)}#endB u{background:var(--ac)}
 #end button{border:0;border-radius:0;color:var(--tx);background:var(--dim);box-shadow:none;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
 #again{background:var(--ac)!important;color:#15181e!important}
+#again{line-height:1.15}#again:disabled{opacity:.62}#again small{display:block;margin-top:1px;font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap}
+#end #endQ{grid-column:1/-1;justify-self:center;width:auto;min-height:30px;margin-top:-4px;border:0;border-radius:0;clip-path:none;background:none;box-shadow:none;padding:2px 14px;white-space:nowrap;font-size:14px;color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.75}#end #endQ:disabled{text-decoration:none;opacity:1}
+#end.rm>div{padding-bottom:0}#end.rm .eb{position:sticky;bottom:0;z-index:2;margin-top:-6px;padding:12px 0 10px;background:linear-gradient(180deg,transparent,var(--pn2) 12px)} /* 部屋の結果: ボタンの段は、いつもカードの下に見えている(拾った物が多くて長い時は、その上だけがスライドする) */
 /* 協力モード */
 /* 友情オンのボタン: 片方の親指で機体を動かしたまま、反対の親指で押す。ためている間は暗く、ふちの輪がのびる → 押せる → オン */
 #yu{--f:0;position:absolute;left:18px;bottom:calc(max(var(--sab),12px) + 62px);width:76px;height:76px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;color:#efe7d6;background:rgba(10,14,22,.46);transition:opacity .15s,transform .08s}
@@ -3023,7 +3026,7 @@ const netSend = (o) => { if (NET.on && NET.io && (!NET.re || o.k === "p" || o.n 
 const r2 = (v) => Math.round(v * 100) / 100;
 const anyPay = () => canPay() || !!(NET.on && NET.peerPay);                   // コインで呼び戻せるか(通信中は、どちらかが払えればよい)
 // 出撃の合図(部屋から): seat 席(0 親 / 1 子) / seed 面の種 / stage 面 / t0 面の時計が0になる時刻(サーバーの時計) / asp 2台で同じにする画面の縦横比 / peer 相手の機体(plane 名札, awk 覚醒, pw 総合火力, name 名前)
-function netBegin(c) { Object.assign(NET, { on: true, seat: c.seat ? 1 : 0, seed: c.seed >>> 0 || 1, t0: c.t0, asp: c.asp || 0, peer: c.peer, io: c.io || NET.io, off: c.off ?? NET.off, hold: false }); S.stage = c.stage; }
+function netBegin(c) { Object.assign(NET, { on: true, seat: c.seat ? 1 : 0, seed: c.seed >>> 0 || 1, t0: c.t0, asp: c.asp || 0, peer: c.peer, io: c.io || NET.io, off: c.off ?? NET.off, hold: false, raid: !!c.raid }); S.stage = c.stage; }
 function netEnd() { if (!NET.on) return; NET.on = false; NET.hold = false; NET.re = 0; AU.re = 0; netWait(); fit(); }
 function netWait() { const e = $("nw"), want = !NET.on ? "" : NET.re ? "戦いに戻っています…" : NET.hold ? "相手を待っています…" : ""; if (!e || NET.lab === want) return; NET.lab = want; if (want) e.textContent = want; e.hidden = !want; }
 // 入り直し: 相手の時計が、こちらよりずっと先にある(こちらは今始まったばかり) → 早送りで追いつく
@@ -3817,7 +3820,8 @@ $("pick").addEventListener("click", (e) => { const b = e.target.closest("button"
 $("eq").innerHTML = `<div class="lg" id="eqn"></div>` + SLOTS.map((s) => `<button type="button" data-k="${s.id}" aria-pressed="false">${ICON[s.id]}<b>${s.name}</b><i>口なし</i><em></em></button>`).join("");
 $("eq").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) toggleEq(b.dataset.k); });
 $("m0").onclick = () => setMode("show"); $("m1").onclick = () => setMode("play");
-$("again").onclick = () => { if (ROOM.on && NET.on) return roomNext(); SE(S.raid ? "raid" : "start"); fadeGo(() => { G.over = false; eqUI(); G.rep = G.stg; gStart(G.co); }, { c: S.raid ? "#1d0309" : "#000" }); }; $("back").onclick = () => { if (ROOM.on && NET.on && G.over) { SE("tap"); try { ROOM.io.leave(); } catch {} } else leaveBattle(); }; $("quit").onclick = leaveBattle;
+$("endQ").onclick = () => { const q = $("endQ"), now = performance.now(); SE("tap"); if (now - (ROOM.quitAt || -1e9) > 2500) { ROOM.quitAt = now; q.textContent = "もう一度押すと出る"; setTimeout(() => { if (ROOM.on && !q.disabled) q.textContent = "部屋を出る"; }, 2500); } else roomQuit(); }; // 押しまちがいで相手を置いていかないように、2回で出る
+$("again").onclick = () => { if (ROOM.on && NET.on) { if (roomOut()) { SE("tap"); return roomQuit(); } return roomNext(); } SE(S.raid ? "raid" : "start"); fadeGo(() => { G.over = false; eqUI(); G.rep = G.stg; gStart(G.co); }, { c: S.raid ? "#1d0309" : "#000" }); }; $("back").onclick = () => { if (ROOM.on && NET.on && G.over) { SE("tap"); if (roomOut()) { roomQuit(); try { ROOM.io.home(); } catch {} } else try { ROOM.io.leave(); } catch {} } else leaveBattle(); }; $("quit").onclick = leaveBattle;
 S.mate = START[1] ?? PLANES.findIndex((_, i) => i !== START[0]); S.co = false; S.coins = 20; S.clr = 0; S.stage = 1; /* clr: クリアした面の通し番号(ここまで全部クリア) / stage: 選んでいる面 */ // 相棒は、はじめに乗る機体とは別の機体
 function showHome(on) { $("home").hidden = !on; S.hold = on ? 1 : 0; if (on) { pickClose(); $("hcoin").textContent = S.coins; } else { S.last = 0; caption(); panel(false); } }
 $("openShoot").onclick = () => showHome(false); $("toHome").onclick = () => showHome(true); // コインは試作の見本(本番はふたりであそぼのコインを使う)
@@ -4737,7 +4741,7 @@ function rvAt(s, f) { const ev = RVC.ev; let i = ev.length; while (i > 0 && ev[i
 function rvLoop(now) { const dt = RVC.last ? Math.min(.05, (now - RVC.last) / 1000) : 0; RVC.last = now; RVC.t += dt * RVC.k;
   while (RVC.ev.length && RVC.ev[0][0] <= RVC.t) RVC.ev.shift()[1]();
   RVC.raf = RVC.ev.length ? requestAnimationFrame(rvLoop) : 0; }
-function rvClear() { for (const t of rvT) clearTimeout(t); rvT = []; cancelAnimationFrame(RVC.raf); Object.assign(RVC, { ev: [], t: 0, k: 1, raf: 0, last: 0 }); $("end").classList.remove("ff"); }
+function rvClear() { clearInterval(RVC.see); for (const t of rvT) clearTimeout(t); rvT = []; cancelAnimationFrame(RVC.raf); Object.assign(RVC, { ev: [], t: 0, k: 1, raf: 0, last: 0 }); $("end").classList.remove("ff"); }
 // 数字を数え上げる(結果画面の時計で進む)
 function rvCount(el, to, dur, fmt = (v) => Math.round(v).toLocaleString()) { const t0 = RVC.t, n = 12;
   el.textContent = fmt(to); if (getComputedStyle(el).display === "inline") el.style.display = "inline-block"; el.style.minWidth = el.getBoundingClientRect().width + "px"; el.style.textAlign = "right";
@@ -4770,10 +4774,15 @@ function lootEnd(win) {
   $("endL").innerHTML = `<p>手に入れた物</p><div class="loot${two ? " co" : ""}${win ? "" : " gone"}">${col("me", "じぶん")}${two ? col("p2", `相棒（${G.p2.P.name}）`) : ""}${win ? "" : `<i class="stamp" data-ov>紛失</i>`}</div>${win ? "" : `<p class="lostm hid">全滅したので、拾った物はなくなった…</p>`}<p class="cg hid">${COINI}+${c}コイン</p>`;
   rvRun(sorted, win, two);
 }
+// 結果が長くてカードに入りきらない時だけ働く: 今出ている物の一番下が隠れていたら、そこが見える所までカードを下へ送る(上へは戻さない)。jump: すぐに(早送り・見せ終わり)
+function rvSee(jump) { const c = $("end").firstElementChild; if (!c || c.scrollHeight <= c.clientHeight + 1) return; if (jump) { c.scrollTop = c.scrollHeight; return; }
+  const f = c.querySelector(".eb"), lim = (f && getComputedStyle(f).position === "sticky" ? f.getBoundingClientRect().top : c.getBoundingClientRect().bottom) - 4; let bot = 0;
+  for (const e of c.querySelectorAll("#endT,#endS,#endV>*,#endB>*,#endL>p,#endL .lc,#endL .li,#endL .lm,#endL .none")) { if (e.closest(".rvh,.hid") || !e.getClientRects().length) continue; bot = Math.max(bot, e.getBoundingClientRect().bottom); }
+  const over = Math.round(bot - lim); if (over > 0) c.scrollTo({ top: c.scrollTop + over, behavior: "smooth" }); }
 function rvRun(sorted, win, two) {
   // 1拍ずつ: 見出し → スコア → 2人のダメージ(1人ずつ) → じぶんの内訳(上から) → 手に入れた物(弱い物から1つずつ・いい物はためて) → コイン → ボタン
   const L = $("endL"), lo = L.querySelector(".loot"), E = $("end"), at = rvAt; let t = 0;
-  E.classList.add("rv"); E.classList.remove("ff");
+  E.classList.add("rv"); E.classList.remove("ff"); clearInterval(RVC.see); RVC.see = setInterval(rvSee, 120); /* ここでカードの位置を読んだり書いたりしない(並びを先に計算させると、このあとの「2列に分かれる」が動きつきになって、枠の高さがゆれる) */
   const vr = [...$("endV").querySelectorAll(".vr")], br = [...$("endB").children].filter((x) => x.tagName === "DIV");
   if (two && win) { // 横いっぱい(分かれる前)と2列(分かれた後)の高い方で、箱の高さを決めておく
     lo.classList.add("nt"); const a = lo.offsetHeight; lo.classList.add("split"); const b = lo.offsetHeight; lo.classList.remove("split"); void lo.offsetHeight; lo.classList.remove("nt");
@@ -4821,7 +4830,7 @@ function rvDone() { // 飛ばしたときも、ここで全部出す
   $("endS").querySelector("b") && ($("endS").querySelector("b").textContent = G.score.toLocaleString());
   document.querySelectorAll("#endV .vr b,#endB b").forEach((b) => { if (b.dataset.v) b.textContent = Math.round(+b.dataset.v).toLocaleString(); });
   document.querySelectorAll("#endB u").forEach((u) => { if (u.dataset.w) u.style.width = u.dataset.w; });
-  const E = $("end"), was = E.classList.contains("rv"); E.classList.remove("rv", "ff");
+  const E = $("end"), was = E.classList.contains("rv"); E.classList.remove("rv", "ff"); if (was) rvSee(true);
   if (was) { E.classList.add("gd"); clearTimeout(rvGd); rvGd = setTimeout(() => E.classList.remove("gd"), 400); } // ボタンの空押し止め(0.4秒)。演出の片付けでは消さない
 }
 // タップ1回目: 4倍速(いい物のための間も短くなるが、なくならない)。2回目: 最後まで
@@ -4868,7 +4877,7 @@ function craftFx(b, made) {
 function raidNow(now = Date.now()) { const k = Math.floor((now - RAID.t0) / RAID.cycle), s = RAID.t0 + k * RAID.cycle; return now - s < RAID.open ? { on: true, left: s + RAID.open - now } : { on: false, next: s + RAID.cycle }; }
 const hm = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}` : `${m}分`; };
 const clock = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : 1; G.ek = G.raid ? RAID.speedK : 1; $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
+function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : 1; G.ek = G.raid ? RAID.speedK : 1; $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; { const q = $("endQ"), rm = ROOM.on && NET.on; $("end").classList.toggle("rm", rm); q.hidden = !rm; q.disabled = false; q.textContent = "部屋を出る"; $("again").disabled = false; $("again").textContent = "もう1回"; } lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
 
 // ── 画面: 一覧 → メニュー → 格納庫・工房・出撃 ──
 function ownUI() {
@@ -4889,50 +4898,70 @@ function menuUI() {
   $("gmAwkN").hidden = !PLANES.some((_, i) => awkCan(i)); $("gmAwkN").title = "覚醒できる機体がある"; $("gmKoboN").hidden = !n; $("gmKoboN").textContent = n > 99 ? "99+" : `${n}`; $("gmKoboN").title = `作れる設計書が${n}個`; raidUI();
 }
 function raidUI() { const r = raidNow(); $("gmRaid").classList.toggle("off", !r.on); $("gmRaidT").textContent = r.on ? `のこり${hm(r.left)}` : `お休み中・次は${clock(r.next)}から`; }
-setInterval(() => { if (!$("gmenu").hidden) raidUI(); }, 20000);
+setInterval(() => { if (!$("gmenu").hidden) raidUI(); roomRaidFix(); }, 20000);
 function toHangar() { $("gmenu").hidden = true; $("kobo").hidden = true; $("hlist").hidden = true; S.hold = 0; S.last = 0; caption(); panel(false); ownUI(); }
 // 切り替えは、いったん黒に沈めてから。明るいメニューから空の戦闘へいきなり切ると目がついていかないので、間に一拍置く
 function fadeGo(f, o = {}) { const e = $("fade"); if (e.classList.contains("on")) return; e.style.background = o.c || "#000"; e.classList.add("on"); setTimeout(() => { f(); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove("on"))); }, o.in || 230); }
-function netStart() { if (S.plane !== S.ride) { S.plane = S.ride; eqSync(); } for (const id of ["gmSheet", "gmenu", "stg"]) $(id).hidden = true; S.hold = 0; S.last = 0; S.co = true; S.raid = false; S.from = "menu"; setMode("play"); }
+function netStart() { if (S.plane !== S.ride) { S.plane = S.ride; eqSync(); } for (const id of ["gmSheet", "gmenu", "stg"]) $(id).hidden = true; S.hold = 0; S.last = 0; S.co = true; S.raid = !!NET.raid; S.from = "menu"; setMode("play"); }
 // ════════════════════════════════════════════════════════════════
 //  部屋とのつなぎ(友だちを誘う)。部屋・招待・人の出入りは、外(ためし場や本家の画面)が持つ
-//  ここは、部屋から届いた状態(v)を見て、支度 → 出撃 → 結果 を進めるだけ。外とのやりとりは ROOM.io の3つ:
-//    send(o) 戦闘中の合図(保存しない・すぐ相手へ) / act(o) 支度と結果(部屋が覚える) / leave() 部屋を出る
-//  外からは window.SORA.room(v, off) と SORA.msg(m) を呼ぶ(v: 部屋の状態 / off: サーバーの時計とのずれ / m: 相手からの合図)
+//  ここは、部屋から届いた状態(v)を見て、支度 → 出撃 → 結果 を進めるだけ。外とのやりとりは ROOM.io の6つ:
+//    send(o) 戦闘中の合図(保存しない・すぐ相手へ) / act(o) 支度と結果(部屋が覚える) / leave() 部屋のまま、2人でほかのゲームへ
+//    invite() 部屋を作って、招待の画面へ / quit() 部屋を出て、ひとりにもどる / home() 部屋の外の、ゲームえらびへ
+//  外からは window.SORA.room(v, off, fresh)・SORA.msg(m)・SORA.solo() を呼ぶ(v: 部屋の状態 / off: サーバーの時計とのずれ / fresh: ほかの画面からこのゲームへ切り替えた直後か / m: 相手からの合図 / solo: 今は部屋の外=ひとり)
+//  外の画面の中でも、部屋に入るまでは「ひとり」。面(または強襲)をえらんで「友だちを誘う」を押した時に、はじめて部屋ができる
 // ════════════════════════════════════════════════════════════════
-const ROOM = { on: false, io: null, v: null, tm: 0 };
+const ROOM = { on: false, io: null, v: null, tm: 0, want: null };
+// 誘う時にえらんでいた面(または強襲)。部屋ができて支度に入ったら、部屋に伝える(招待の途中で開き直しても、忘れない)
+function roomWant(w) { ROOM.want = w; try { w ? sessionStorage.setItem("soragake.want", JSON.stringify(w)) : sessionStorage.removeItem("soragake.want"); } catch {} }
+const roomKind = () => (ROOM.on && ROOM.v && ROOM.v.raid ? "raid" : "stage"); // 部屋が今、面と強襲のどちらか
+const roomOut = () => !!(ROOM.on && ROOM.v && ROOM.v.out && ROOM.v.out[1] && !ROOM.v.there); // 相手が「部屋を出る」で出ていった(席をはずしただけとは別。もう戻らないので、こちらもひとりにもどれるようにする)
+function roomQuit() { ROOM.quitAt = 0; try { ROOM.io.act({ t: "bye" }); ROOM.io.quit(); } catch {} } // 相手に「部屋を出た」と伝えてから、ひとりにもどる
+// 部屋の外(ひとり)になった: ゲームを開いた時・招待をやめた時・部屋を出た時に、外の画面から呼ばれる
+function roomOff() { const w = ROOM.want; clearTimeout(ROOM.tm); clearTimeout(ROOM.qt); ROOM.q = []; ROOM.on = false; ROOM.v = null; roomWant(null);
+  if (NET.on) { if (S.mode === "play") { rvClear(); netEnd(); setMode("show"); } else netEnd(); }
+  if (S.mode === "play") return;
+  showMenu(); if (w && stgOpen(w.stage) && (!w.raid || raidNow().on)) { S.stage = w.stage; sheetOpen(w.raid ? "raid" : "stage"); } } // 招待をやめた時は、えらんでいた面(強襲)の画面にもどる
+// 強襲の時間が終わったら、部屋を面にもどす(決めるのは、部屋を作った人の時計)
+function roomRaidFix() { const v = ROOM.v; if (ROOM.on && v && v.host && v.phase === "prep" && v.raid && !ROOM.want && !raidNow().on) roomAct({ t: "stage", k: v.stage, raid: false }, (x) => x.phase !== "prep" || !x.raid); }
 // 部屋への合図は、届いたと分かるまで送り直す。done(v): 部屋の状態 v に、もう反映されているか(同じ種類の古い合図は、新しい方で置きかえる)
 const roomAct = (o, done) => { if (!ROOM.io) return; ROOM.q = (ROOM.q || []).filter((x) => x.o.t !== o.t); if (done) ROOM.q.push({ o, done, n: 0 }); try { ROOM.io.act(o); } catch {} roomPump(); };
 function roomPump() { clearTimeout(ROOM.qt); const v = ROOM.v; ROOM.q = (ROOM.q || []).filter((x) => !(v && x.done(v)) && x.n < 40); if (!ROOM.q.length) return;
   ROOM.qt = setTimeout(() => { for (const x of ROOM.q) { x.n++; try { ROOM.io.act(x.o); } catch {} } roomPump(); }, 1500); }
 const roomReady = (on) => roomAct({ t: "ready", on: !!on, load: netMe() }, (v) => v.phase !== "prep" || v.rdy[0] === !!on);
-function roomGot(v, off = 0) {
+function roomGot(v, off = 0, fresh = false) { // fresh: 外の画面が、ほかの画面からこのゲームへ切り替えた直後
   const p = ROOM.v; ROOM.on = true; ROOM.v = v; NET.off = off; NET.io = ROOM.io; roomPump();
+  if (v.out && v.out[0]) roomAct({ t: "back" }, (x) => !(x.out && x.out[0])); // 「部屋を出る」で出たあと、招待のリンクから入り直した: 相手の画面の「部屋を出ました」を消す
   if (v.phase === "play") { if (!p || p.phase !== "play" || p.start !== v.start) roomGo(v); return; }
   clearTimeout(ROOM.tm);
-  if (v.phase === "final") { if (S.mode === "play" && G.on) { if (NET.on && !G.over && !G.result) { G.result = v.res === "win" ? "win" : "lose"; G.end = .6; } return roomEnd(); } S.stage = stgOpen(v.stage) ? v.stage : 1; if (!p) showMenu(); sheetOpen("stage"); return; } // 結果の画面にいる時は、そのボタンを新しくする。いない時(開き直した)は、支度の画面の形で出す
+  if (v.phase === "final") { if (S.mode === "play" && G.on) { if (NET.on && !G.over && !G.result) { G.result = v.res === "win" ? "win" : "lose"; G.end = .6; } return roomEnd(); } S.stage = stgOpen(v.stage) ? v.stage : 1; if (!p) showMenu(); sheetOpen(roomKind()); return; } // 結果の画面にいる時は、そのボタンを新しくする。いない時(開き直した)は、支度の画面の形で出す
   if (v.phase !== "prep") return;
   if (S.mode === "play") { rvClear(); netEnd(); setMode("show"); }     // 結果の画面から、支度へもどる
-  S.stage = stgOpen(v.stage) ? v.stage : 1;
-  if (!p || p.phase !== "prep") { showMenu(); sheetOpen("stage"); }      // 部屋に入った・もう1回: 支度の画面を出す
-  else if (!$("gmSheet").hidden && $("gmSheet").dataset.kind === "stage" && $("gsL").hidden) sheetOpen("stage"); // 開いている時だけ、中身を新しくする(格納庫にいる人を引きもどさない)
+  if (v.host && ROOM.want) { const w = ROOM.want, raid = !!w.raid && raidNow().on; roomWant(null); // 誘う時にえらんだ面(強襲)を、部屋に伝える。自分の画面は、返事を待たずにその面にしておく(1-1が一瞬見えないように)
+    if (stgOpen(w.stage) && (v.stage !== w.stage || !!v.raid !== raid)) { v.stage = w.stage; v.raid = raid; roomAct({ t: "stage", k: w.stage, raid }, (x) => x.phase !== "prep" || (x.stage === w.stage && !!x.raid === raid)); } }
+  S.stage = stgOpen(v.stage) ? v.stage : 1; roomRaidFix();
+  if (!p || p.phase !== "prep" || fresh) { showMenu(); sheetOpen(roomKind()); }      // 部屋に入った・もう1回・ほかの画面(ゲームえらびなど)からもどった: 支度の画面を出す
+  else if (!$("gmSheet").hidden && ["stage", "raid"].includes($("gmSheet").dataset.kind) && $("gsL").hidden) sheetOpen(roomKind()); // 開いている時だけ、中身を新しくする(格納庫にいる人を引きもどさない)
 }
 // 2人の支度がそろった: 部屋が配った種と開始時刻で、2台が同じ時に飛び立つ
 function roomGo(v) {
   if (v.my && v.my in PIDX && S.own[PIDX[v.my]] && S.ride !== PIDX[v.my]) S.ride = PIDX[v.my];
-  const me = netMe(); netBegin({ seat: v.seat, seed: v.seed, stage: v.stage, t0: v.start, asp: Math.max(me.asp, (v.load && v.load.asp) || 0), peer: v.load, io: ROOM.io, off: NET.off });
+  const me = netMe(); netBegin({ seat: v.seat, seed: v.seed, stage: v.stage, raid: !!v.raid, t0: v.start, asp: Math.max(me.asp, (v.load && v.load.asp) || 0), peer: v.load, io: ROOM.io, off: NET.off });
   if (!$("gmSheet").hidden) $("gsB").innerHTML = `<button type="button" class="go" disabled>出撃します!</button>`; SE("start");
-  clearTimeout(ROOM.tm); ROOM.tm = setTimeout(() => fadeGo(netStart), Math.max(0, v.start - INTRO * 1000 - netNow() - 230));
+  clearTimeout(ROOM.tm); ROOM.tm = setTimeout(() => fadeGo(netStart, { c: v.raid ? "#1d0309" : "#000" }), Math.max(0, v.start - INTRO * 1000 - netNow() - 230));
 }
 // 支度の画面のボタンと、相手の様子
-function roomBtns() { const v = ROOM.v; if (v.phase === "final") return (v.next[0] ? `<button type="button" class="go alt" disabled>${v.there ? "相手の返事を待っています" : "相手は席をはずしています"}</button>` : `<button type="button" class="go" data-rn="1">${v.next[1] ? "もう1回（相手はOK）" : "もう1回"}</button>`) + `<button type="button" class="lk" data-rl="1">ほかのゲームへ</button>`; return v.rdy[0] ? `<button type="button" class="go alt" data-rd="0">取り消す<small>相手の準備を待っています</small></button><button type="button" class="lk" data-rl="1">ほかのゲームへ</button>` : `<button type="button" class="go" data-rd="1">出撃OK</button>` + (v.host ? `<button type="button" class="go alt" data-rs="1">面を変える</button>` : "") + `<button type="button" class="lk" data-rl="1">ほかのゲームへ</button>`; }
-function roomPeer() { const v = ROOM.v, L = v.load, i = L ? PIDX[L.plane] : -1, P = PLANES[i]; return (v.rdy[1] && P && v.phase !== "final" ? `<img alt="" src="${imgs[i]}">` : `<i></i>`) + `<span><small>あいて${v.host ? "" : "（面をえらぶ人）"}</small><b>${!v.there ? "席をはずしています" : v.phase === "final" ? (v.next[1] ? "もう1回OK" : "結果を見ています") : v.rdy[1] && P ? `${P.name}　準備OK` : "準備中…"}</b></span>`; }
+const RLK = `<div class="lks"><button type="button" class="lk" data-rl="1">ほかのゲームへ</button><button type="button" class="lk" data-rq="1">部屋を出る</button></div>`; // ほかのゲームへ=部屋のまま2人で / 部屋を出る=ひとりにもどる
+function roomBtns() { const v = ROOM.v; if (roomOut()) return `<button type="button" class="go" data-rq="2">ひとりにもどる</button><div class="lks"><button type="button" class="lk" data-rl="1">ほかのゲームへ</button></div>`; if (v.phase === "final") return (v.next[0] ? `<button type="button" class="go alt" disabled>${v.there ? "相手の返事を待っています" : "相手は席をはずしています"}</button>` : `<button type="button" class="go" data-rn="1">${v.next[1] ? "もう1回（相手はOK）" : "もう1回"}</button>`) + RLK; return v.rdy[0] ? `<button type="button" class="go alt" data-rd="0">取り消す<small>相手の準備を待っています</small></button>` + RLK : `<button type="button" class="go" data-rd="1">出撃OK</button>` + (v.host ? `<button type="button" class="go alt" data-rs="1">面を変える</button>` : "") + RLK; }
+function roomPeer() { const v = ROOM.v, L = v.load, i = L ? PIDX[L.plane] : -1, P = PLANES[i]; return (v.rdy[1] && P && v.phase !== "final" ? `<img alt="" src="${imgs[i]}">` : `<i></i>`) + `<span><small>あいて${v.host ? "" : "（面をえらぶ人）"}</small><b>${!v.there ? (v.out && v.out[1] ? "部屋を出ました" : "席をはずしています") : v.phase === "final" ? (v.next[1] ? "もう1回OK" : "結果を見ています") : v.rdy[1] && P ? `${P.name}　準備OK` : "準備中…"}</b></span>`; }
 // 結果の画面: 「もう1回」は、2人が押したら支度へもどる
-function roomEnd() { const v = ROOM.v, a = $("again"); if (!v || !a) return; a.disabled = !!v.next[0]; a.textContent = v.next[0] ? (v.there ? "相手の返事を待っています" : "相手は席をはずしています") : v.next[1] ? "もう1回（相手はOK）" : "もう1回"; }
+function roomEnd() { const v = ROOM.v, a = $("again"), q = $("endQ"); if (!v || !a) return; const out = roomOut();
+  a.disabled = !out && !!v.next[0]; a.innerHTML = out ? "ひとりにもどる" : v.next[0] ? `もう1回<small>${v.there ? "相手の返事待ち" : "相手は席をはずし中"}</small>` : v.next[1] ? "もう1回<small>相手はOK</small>" : "もう1回"; // 相手の様子は、小さい2段目に出す(長い文をボタンに入れると、2段に折れて不ぞろいになる)
+  q.hidden = false; q.disabled = out; if (out || performance.now() - (ROOM.quitAt || -1e9) > 2500) q.textContent = out ? "相手は部屋を出ました" : "部屋を出る"; }
 const roomNext = () => roomAct({ t: "next", r: ROOM.v.round, p: "final" }, (v) => v.phase !== "final" || !!v.next[0]);
 function roomBoot() { // 外(部屋を持つ画面)の中で開かれた時だけ、つなぐ
   let io = null; try { io = (parent !== window && parent.SORAIO) || window.SORAIO || null; } catch {} if (!io) return;
-  ROOM.io = io; window.SORA = { room: roomGot, msg: netGot }; showMenu(); io.ready(window);
+  ROOM.io = io; try { ROOM.want = JSON.parse(sessionStorage.getItem("soragake.want") || "null"); } catch {} window.SORA = { room: roomGot, msg: netGot, solo: roomOff }; showMenu(); io.ready(window);
 }
 function startBattle(co, raid) { SE(raid ? "raid" : "start"); fadeGo(() => { if (S.plane !== S.ride) { S.plane = S.ride; eqSync(); } $("gmSheet").hidden = true; $("gmenu").hidden = true; S.hold = 0; S.last = 0; S.co = co; S.raid = raid; S.from = "menu"; setMode("play"); }, { c: raid ? "#1d0309" : "#000" }); }
 function leaveBattle() { if (ROOM.on && NET.on) { if (G.over) roomNext(); else if (!G.result) { const now = performance.now(); if (now - (NET.quitAt || -1e9) > 2500) { NET.quitAt = now; tell("もう一度押すと撤退", "warn"); return; } G.result = "lose"; G.end = .1; } return; } /* 部屋の中: 結果のあとは支度へ。途中でやめたら、2人とも負けで終わる */ fadeGo(() => { rvClear(); setMode("show"); if (S.from === "menu") showMenu(); }, { in: 180 }); }
@@ -4949,19 +4978,19 @@ function dropUI(k) { const d = stgDrops(k), e = $("gsS"); // 落ちる物(確率
   e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
 function sheetOpen(kind, pick) {
   const r = raidNow(), others = PLANES.map((_, i) => i).filter((i) => i !== S.ride); if (!others.includes(S.mate)) S.mate = others[0];
-  $("gmSheet").dataset.kind = kind; $("gmSheet").classList.toggle("rm", ROOM.on && !pick && kind === "stage"); $("gsL").hidden = !pick; $("gsD").hidden = !!pick; $("gsR").innerHTML = "";
+  $("gmSheet").dataset.kind = kind; const rs = ROOM.on && !pick && (kind === "stage" || (kind === "raid" && (r.on || !!ROOM.v.raid))); /* 部屋の支度の画面か */ $("gmSheet").classList.toggle("rm", rs); $("gsL").hidden = !pick; $("gsD").hidden = !!pick; $("gsR").innerHTML = "";
   if (pick) { $("gsT").textContent = "機体をえらぶ"; $("gsL").innerHTML = planeCards(S.ride); $("gsM").hidden = true; $("gsB").innerHTML = `<button type="button" class="go alt" data-back="1">もどる</button>`; }
-  else if (kind === "raid" && !r.on) { $("gsT").textContent = "強襲はお休み中"; $("gsD").textContent = `次に開くのは${clock(r.next)}。開くと、みんなに同じ時間に知らせが出ます`; $("gsM").hidden = true; $("gsB").innerHTML = ""; }
-  else if (kind === "stage") { const k = stgFix(), q = STAGES[stgOf(k).n - 1]; $("gsT").textContent = `${stgName(k)}　${q.name}`; $("gsD").textContent = ROOM.on && ROOM.v.phase === "final" ? "この出撃は、もう終わっています" : q.hint; $("gsR").innerHTML = rideRow(); $("gsM").hidden = true; $("gsB").innerHTML = ROOM.on ? roomBtns() : `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-co="1">友だちを誘う<small>試作：相棒はCPU</small></button>`; }
+  else if (kind === "raid" && !r.on && !(ROOM.on && ROOM.v.raid)) { $("gsT").textContent = "強襲はお休み中"; $("gsD").textContent = `次に開くのは${clock(r.next)}。開くと、みんなに同じ時間に知らせが出ます`; $("gsM").hidden = true; $("gsB").innerHTML = ""; }
+  else if (kind === "stage") { const k = stgFix(), q = STAGES[stgOf(k).n - 1]; $("gsT").textContent = `${stgName(k)}　${q.name}`; $("gsD").textContent = ROOM.on && ROOM.v.phase === "final" ? "この出撃は、もう終わっています" : q.hint; $("gsR").innerHTML = rideRow(); $("gsM").hidden = true; $("gsB").innerHTML = ROOM.on ? roomBtns() : ROOM.io ? `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-inv="1">友だちを誘う<small>リンクを送って、2人で挑む</small></button>` : `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-co="1">友だちを誘う<small>試作：相棒はCPU</small></button>`; }
   else {
     $("gsT").textContent = kind === "raid" ? "強襲　ギガント改" : `友だちと協力　${stgName(stgFix())}`;
-    $("gsD").textContent = kind === "raid" ? "敵がとても強い。機体の設計書が出やすく、強襲でしか出ない設計書もある" : "2機で一緒に戦う。試作なので、相棒はCPUが動かします";
-    $("gsR").innerHTML = rideRow(); $("gsM").hidden = false;
+    $("gsD").textContent = kind === "raid" ? (ROOM.on && ROOM.v.phase === "final" ? "この出撃は、もう終わっています" : "敵がとても強い。機体の設計書が出やすく、強襲でしか出ない設計書もある") : "2機で一緒に戦う。試作なので、相棒はCPUが動かします";
+    $("gsR").innerHTML = rideRow(); $("gsM").hidden = kind === "raid" && !!ROOM.io; // 相棒(CPU)をえらぶ一覧は、アプリの中の試作だけ。外の画面の中では、相棒は本物の友だち
     $("gsMates").innerHTML = others.map((i) => `<button type="button" data-i="${i}" class="${i === S.mate ? "on" : ""}" aria-pressed="${i === S.mate}"><img alt="" src="${imgs[i]}"><span>${PLANES[i].name}</span><small>友情技 ${LINKSK[PLANES[i].link].name}</small></button>`).join("");
-    $("gsB").innerHTML = kind === "raid" ? `<button type="button" class="go" data-go="r2">ふたりで挑む</button><button type="button" class="go alt" data-go="r1">ひとりで挑む</button>` : `<button type="button" class="go" data-go="co">出撃</button>`;
+    $("gsB").innerHTML = kind !== "raid" ? `<button type="button" class="go" data-go="co">出撃</button>` : ROOM.on ? roomBtns() : ROOM.io ? `<button type="button" class="go" data-go="r1">ひとりで挑む</button><button type="button" class="go alt" data-inv="1">友だちを誘う<small>リンクを送って、2人で挑む</small></button>` : `<button type="button" class="go" data-go="r2">ふたりで挑む</button><button type="button" class="go alt" data-go="r1">ひとりで挑む</button>`;
   }
-  { const q = $("gsP"), on = ROOM.on && !pick && kind === "stage"; q.hidden = !on; if (on) q.innerHTML = roomPeer(); }
-  { const y = $("gsY"); y.hidden = $("gsM").hidden && !(ROOM.on && !pick && kind === "stage"); y.querySelectorAll("button").forEach((b) => { const on = (b.dataset.y === "r") === !!S.yuR; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+  { const q = $("gsP"); q.hidden = !rs; if (rs) q.innerHTML = roomPeer(); }
+  { const y = $("gsY"); y.hidden = $("gsM").hidden && !rs; y.querySelectorAll("button").forEach((b) => { const on = (b.dataset.y === "r") === !!S.yuR; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
   if (!pick && kind === "stage") dropUI(stgFix()); else $("gsS").hidden = true;
   $("gmSheet").hidden = false; sheetFit();
 }
@@ -5129,10 +5158,14 @@ function upPart() {
 $("gmSnd").onclick = () => { sndSet(!AU.on); auInit(); SE("tap"); }; sndSet(AU.on);
 $("gmArt").innerHTML = document.querySelector("#openShoot .art").innerHTML; $("gmArt").querySelector("svg").setAttribute("preserveAspectRatio", "xMidYMid slice");
 $("openShoot").onclick = showMenu; $("toHome").onclick = showList; $("toHome").setAttribute("aria-label", "機体一覧に戻る");
-$("gmBack").onclick = $("gmOther").onclick = () => { if (ROOM.io) { SE("tap"); try { ROOM.io.leave(); } catch {} } else showHome(true); }; // 部屋の中では、部屋のゲームえらびへ出る
+$("gmBack").onclick = $("gmOther").onclick = () => { if (ROOM.io) { SE("tap"); try { if (!ROOM.on) ROOM.io.home(); else if (roomOut()) { roomQuit(); ROOM.io.home(); } else ROOM.io.leave(); } catch {} } else showHome(true); }; // 外の画面の中では、外のゲームえらびへ(部屋の中なら、2人で)
 $("gmHangar").onclick = showList; $("gmKobo").onclick = showKobo; $("koBack").onclick = showMenu;
-$("gmGo").onclick = () => { if (ROOM.on && !ROOM.v.host) return sheetOpen("stage"); stageList(); $("stg").hidden = false; }; $("gmRaid").onclick = () => sheetOpen("raid");
-$("stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) { if (e.target.id === "stg") $("stg").hidden = true; return; } if (b.id === "stX") $("stg").hidden = true; else if (b.dataset.st) { S.stage = +b.dataset.st; if (ROOM.on) { const k = S.stage; roomAct({ t: "stage", k }, (v) => v.phase !== "prep" || v.stage === k); } sheetOpen("stage"); } };
+$("gmGo").onclick = () => { if (ROOM.on && (!ROOM.v.host || ROOM.v.phase !== "prep")) return sheetOpen(roomKind()); stageList(); $("stg").hidden = false; }; // 部屋の中で面をえらべるのは、作った人が支度をしている間だけ
+$("gmRaid").onclick = () => { const v = ROOM.on && ROOM.v; // 部屋の中: 作った人が強襲を押すと、部屋が強襲になる(呼ばれた人は、今の支度の画面が開く)
+  if (v && (!v.host || v.phase !== "prep")) return sheetOpen(roomKind());
+  if (v && raidNow().on && !v.raid) { const k = S.stage; roomAct({ t: "stage", k, raid: true }, (x) => x.phase !== "prep" || !!x.raid); }
+  sheetOpen("raid"); };
+$("stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) { if (e.target.id === "stg") $("stg").hidden = true; return; } if (b.id === "stX") $("stg").hidden = true; else if (b.dataset.st) { S.stage = +b.dataset.st; if (ROOM.on) { const k = S.stage; roomAct({ t: "stage", k, raid: false }, (v) => v.phase !== "prep" || (v.stage === k && !v.raid)); } sheetOpen("stage"); } };
 $("gmSheet").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) { if (e.target.id === "gmSheet") { $("gmSheet").hidden = true; if (ROOM.on && ROOM.v.rdy[0]) roomReady(false); } return; }
   if (b.id === "gsX") { if ($("gmSheet").dataset.kind === "co" && $("gsL").hidden) sheetOpen("stage"); else { $("gmSheet").hidden = true; if (ROOM.on && ROOM.v.rdy[0]) roomReady(false); } } // 協力の画面を閉じると、面の画面へ戻る
@@ -5144,9 +5177,11 @@ $("gmSheet").onclick = (e) => {
   else if (b.dataset.rd) { SE("tap"); roomReady(b.dataset.rd === "1"); }
   else if (b.dataset.rs) { stageList(); $("stg").hidden = false; }
   else if (b.dataset.rn) { SE("tap"); roomNext(); }
-  else if (b.dataset.rl) { SE("tap"); if (ROOM.io) { try { ROOM.io.leave(); } catch {} } }
+  else if (b.dataset.rl) { SE("tap"); if (ROOM.io) { try { if (roomOut()) { roomQuit(); ROOM.io.home(); } else ROOM.io.leave(); } catch {} } } // 相手が部屋を出たあとは、こちらも部屋を出て、外のゲームえらびへ
+  else if (b.dataset.rq) { const now = performance.now(); SE("tap"); if (b.dataset.rq !== "2" && now - (ROOM.quitAt || -1e9) > 2500) { ROOM.quitAt = now; b.textContent = "もう一度押すと出る"; setTimeout(() => { if (b.isConnected) b.textContent = "部屋を出る"; }, 2500); } else roomQuit(); } // 押しまちがいで相手を置いていかないように、2回で出る
+  else if (b.dataset.inv) { SE("tap"); b.disabled = true; setTimeout(() => { b.disabled = false; }, 1500); roomWant({ stage: S.stage, raid: $("gmSheet").dataset.kind === "raid" }); try { ROOM.io.invite(); } catch {} } // 今えらんでいる面(強襲)で、友だちを誘う(外の画面が、すぐ招待の画面に替える)
   else if (b.dataset.co) sheetOpen("co");
-  else if (b.dataset.go) { if (ROOM.on) return sheetOpen("stage"); /* 部屋の中では、部屋の出撃だけ */ const g = b.dataset.go; startBattle(g === "co" || g === "r2", g === "r1" || g === "r2"); }
+  else if (b.dataset.go) { if (ROOM.on) return sheetOpen(roomKind()); /* 部屋の中では、部屋の出撃だけ */ const g = b.dataset.go; startBattle(g === "co" || g === "r2", g === "r1" || g === "r2"); }
 };
 { const bad = ruleCheck(); if (bad.length) ruleStop(bad); } // 全部の決まりを読み終えたら、何かを動かす前に、まず調べる
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
@@ -5201,7 +5236,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, upPart }; // 確認用
+window.__jet.T = { EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
