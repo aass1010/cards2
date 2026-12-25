@@ -104,7 +104,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #gmSheet .gsc{display:grid;gap:12px;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:3px solid #2b1d12;border-radius:22px 22px 0 0;background:#fff;justify-items:center;animation:up .2s ease}
 #gmSheet .gsh{justify-self:stretch;display:flex;align-items:center;justify-content:space-between}#gmSheet .gsh b{font-size:20px;font-weight:900}
 #gmSheet .gsh button{width:40px;height:40px;border:3px solid #2b1d12;border-radius:50%;background:#fff;font-weight:900}
-#gsD{justify-self:stretch;margin:0;font-size:14px;font-weight:800;line-height:1.5}
+#gsD{justify-self:stretch;margin:0;font-size:14px;font-weight:800;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:10px}#gsD>span{min-width:0}#gsD>em{flex:none;font-style:normal;font-size:12px;font-weight:900;line-height:1.3;padding:2px 9px;border:2px solid #2b1d12;border-radius:99px;background:#fff7d6;white-space:nowrap}
 #stg{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);align-items:end;background:rgba(43,29,18,.45)}#stg[hidden]{display:none}
 #stg .stc{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-height:calc(100% - env(safe-area-inset-top) - 14px);padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:3px solid #2b1d12;border-radius:22px 22px 0 0;background:#fff7d6;animation:up .2s ease}
 #stg .sth{display:flex;align-items:center;justify-content:space-between}#stg .sth b{font-size:20px;font-weight:900}#stg .sth button{width:40px;height:40px;border:3px solid #2b1d12;border-radius:50%;background:#fff;font-weight:900}
@@ -569,7 +569,7 @@ body.lt #lower{gap:calc(7px - 2px*var(--lt));padding-top:calc(4px - 2px*var(--lt
 #sc{position:absolute;right:14px;top:6px;font-size:24px;font-weight:900;color:#fff;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #bb{position:absolute;left:12px;right:12px;top:42px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}#bb[hidden]{display:none}
 #bb b{font-size:13px;color:#fff;background:var(--ink);border-radius:99px;padding:2px 10px}
-#bb div{height:14px;border:3px solid var(--ink);border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}#bhp{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3ea5,#ffd21a);transition:width .15s}
+#bb div{height:14px;border:3px solid var(--ink);border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}#bhp,#bhp2{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3ea5,#ffd21a);transition:width .15s}#bb:not(.tw) #bb2{display:none}#bb.tw{grid-template-columns:auto 1fr 1fr;gap:6px}#bb i.rv{background:#aab6c8;transition:none} /* tw: 2機1組の隊長(帯が2本)。rv: 倒れている間の、復活までの進み */
 #nw{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:9;padding:12px 20px;border-radius:14px;background:rgba(10,14,34,.86);color:#fff;font-size:17px;font-weight:900;white-space:nowrap;pointer-events:none}
 #tel{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(42px,13vw,64px);font-weight:900;color:var(--yel);text-shadow:0 0 4px var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink),0 6px 0 var(--ink);animation:telop 1.3s ease both}
 #tel.warn{color:#ff5a70}
@@ -593,7 +593,7 @@ body.lt #lower{gap:calc(7px - 2px*var(--lt));padding-top:calc(4px - 2px*var(--lt
   <div id="msg"></div>
   <div id="hud">
     <div id="fxt"></div><div id="hp"></div><div id="sc">0</div><button id="quit" type="button" aria-label="格納庫に戻る">✕</button><div id="eqh"></div><div id="stx" aria-hidden="true"></div>
-    <div id="bb" hidden><b>ギガント</b><div><i id="bhp"></i></div></div>
+    <div id="bb" hidden><b>ギガント</b><div><i id="bhp"></i></div><div id="bb2"><i id="bhp2"></i></div></div>
     <div id="tel"></div><div id="dn" aria-hidden="true"></div><div id="dp" aria-hidden="true"></div><div id="hurt"></div><div id="glint"></div>
     <div id="cotag" class="cot" hidden></div>
     <div id="nw" hidden>相手を待っています…</div>
@@ -2348,6 +2348,12 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
   EN.tsuna = { id: "tsuna", name: "ツナ", parts: [{ g: tn, f: (t, e) => M4.ry(t * 1.4 * (e.id % 2 ? 1 : -1)) }], life: .8, score: 400, hb: [[0, 0, .8]], muz: 0, se: { hit: "hit", die: "boomM" }, boom: 1, threat: 1,
     atk: { tether: {} }, fire() {},
     drop: { mat: [["tetsu", .3, [1, 1]], ["buhin", .12, [1, 1]]], bp: [.06, .1], bpN: [1, 1] } };
+  // 隊長「大ツナ」: 2機1組。線でつながったまま、左右に分かれて居すわる。3発の狙い撃ちを交互に。片方が下へ下りて横へ走り、線で空を払う(なぎ払い)
+  // 片方だけ倒しても、相棒が復活させる(TWIN.rev)。2機とも倒すと勝ち。life は1機ぶん
+  EN.tsunaL = { id: "tsunaL", name: "大ツナ", parts: [{ g: tn, f: (t, e) => M4.ry(t * .9 * (e.sd || 1)) }], sc: 2.3, life: 10, score: 2200, boss: 1, twin: 1, threat: 1, reach: 2.0, hb: [[0, 0, 1.8]], muz: 1.5, se: { hit: "hitB", die: "bossDie" }, boom: 1,
+    rage: { at: .5 }, atk: { tether: { w: .42 } },
+    fire(e, edt, B) { if (bossOff(e, B) || !flying() || e.dying || !e.arr || e.sw) return; const A = TWIN.shot; e.shoot -= edt * (e.mate ? 1 : A.alone); if (e.shoot <= 0) { e.shoot = A.every; shootAt(e, e.rage ? A.rageN : A.n, A.spread, A.sp); } },
+    drop: { mat: [["tetsu", 1, [2, 3]], ["buhin", .6, [1, 2]]], bp: [.6, .6], bpN: [1, 1] } };
   // ボス「ギガント」: 紫の空中要塞。光る心臓、自機をねらう2つの砲台
   const b = new Geo(), BP = L("#4a3478"), BD = L("#241a3a"), BY = L("#ffc21a"), Pb = [.45, .3, 0, 3];
   loft(b, [{ z: -2.6, w: 1.1, ht: .6, hb: .5, n: 3.5 }, { z: -1.4, w: 1.6, ht: .85, hb: .6, n: 3.5 }, { z: .4, w: 1.7, ht: .95, hb: .65, n: 3 }, { z: 1.9, w: 1.3, ht: .7, hb: .5, n: 3 }, { z: 2.7, w: .7, ht: .35, hb: .3, n: 2.6 }, { z: 3.1, w: 0, ht: 0, hb: 0 }],
@@ -2874,7 +2880,7 @@ function spawnAs(base, k1, k2, f) { const b0 = G.idB, n0 = G.idN, r0 = RS; G.idB
 const eidNext = () => (G.idB != null ? G.idB + G.idN++ : G.eid++);
 const kids = (e, f) => { e.kn = (e.kn || 0) + spawnAs(1e6 + e.id * 1000 + (e.kn || 0), e.id, (e.kb = (e.kb || 0) + 1), f); }; // 敵が、敵を出す(名札は「親の名札 + 何体目か」。2台で同じ順に出せば、同じ名札になる)
 const ENTER = { k: 3, max: 13 }; // 止まる敵の入り方: 遠いうちは速く(max まで)、近づくほどゆっくり(残りの距離 × k)。すっと入って、ブレーキをかけて止まる(当たるのに撃ってこない時間を、短くする)
-const MOVES = ["none", "down", "sine", "diag", "side", "stop", "boss", "lead", "arc", "dash", "flee", "ace", "wing"]; // 敵の動き方(戦闘の動かす所で読む物だけ。none は試験の的)
+const MOVES = ["none", "down", "sine", "diag", "side", "stop", "boss", "lead", "arc", "dash", "flee", "ace", "wing", "orbit", "twin"]; // 敵の動き方(戦闘の動かす所で読む物だけ。none は試験の的)
 function enemy(type, o) {
   EN[type] || ruleStop([`敵「${type}」が決まっていない`]); !o.mv || MOVES.includes(o.mv) || ruleStop([`敵「${type}」: 動き方「${o.mv}」は作られていない`]);
   const H = EN[type].hp * (G.hpK || 1) + (EN[type].hpIn || 0), e = Object.assign({ id: eidNext(), type, hp: H, hp0: H, t: 0, flash: 0, shoot: -1, roll: 0, sl: 0 }, EN[type].init ? EN[type].init() : {}, o);
@@ -2906,6 +2912,10 @@ function kabe(x, zs = 6.5, stay = 17) { const B = G.B; enemy("kabe", { x, z: B.z
 function hako(x, stay = 24) { const B = G.B; enemy("hako", { x, z: B.zT + 4, mv: "stop", zs: B.zT - 4.4, sp: 2.6, stay, up: 1 }); }
 function bomber(side, z = 2.8) { const B = G.B; enemy("bakuda", { x: -side * (B.wT + 2.6), z: B.zT - z, mv: "diag", vx: side * 3.3, sp: 0, yaw: (side * Math.PI) / 2 }); } // side: 進む向き(+1 で x の正の向きへ)
 function tether(x0, x1, o = {}) { const B = G.B; enemy("tsuna", { x: x0, z: B.zT + 2 + (o.dz0 || 0), mv: "down", sp: o.sp ?? 1.6, tl: 1 }); const a = lastE(); enemy("tsuna", { x: x1, z: B.zT + 2 + (o.dz1 || 0), mv: "down", sp: o.sp ?? 1.6 }); const b = lastE(); a.mate = b; b.mate = a; } // 2体1組。線は a が持つ
+// 回る組: 2体が、中心のまわりを回りながら下りてくる(線が、プロペラのように回る)。w: 回る速さ(符号で向き) / dz: 出る高さのずれ
+function tetherSpin(cx, r = 2.6, o = {}) { const B = G.B, cz = B.zT + r + 2 + (o.dz || 0); for (const k of [0, 1]) enemy("tsuna", { x: cx, z: cz, mv: "orbit", cx, cz, r, w: o.w ?? 1.1, a: (o.a ?? 0) + k * Math.PI, sp: o.sp ?? 1.5, tl: k ? 0 : 1 }); const b = lastE(), a = G.en[G.en.length - 2]; a.mate = b; b.mate = a; }
+// 横切る縦の線: 上と下の2体が、横から横へ流れる(上が少し先を行く、ななめの線)。下の1体は、出撃した時の高さを通る(少し下がれば、くぐれる)。side: 進む向き(+1 で x の正の向きへ)
+function tetherV(side, o = {}) { const B = G.B, vx = side * (o.vx ?? 2.3), x = -side * (B.wT + 2.2); enemy("tsuna", { x: x + side * (o.lead ?? 3), z: B.zT - (o.top ?? 7), mv: "diag", vx, sp: 0, tl: 1 }); const a = lastE(); enemy("tsuna", { x, z: B.zB + (o.low ?? 4.6), mv: "diag", vx, sp: 0 }); const b = lastE(); a.mate = b; b.mate = a; }
 // 2段・3段の列(そろった編隊)
 function block(n, rows, sp) { for (let r = 0; r < rows; r++) line(n - (r % 2), sp, r * 1.7); }
 // 横切る: 画面の上のほうを、横から横へ流れていく(少しずつ下がる)
@@ -2919,6 +2929,7 @@ const lead = (type) => [() => { tell("隊長接近!", "warn"); SE("alarm"); }, (
 // 機体ボス(その面の締めの相手): 倒すと勝ち。体力の帯が出る
 function ace(pid) { const B = G.B, id = "ace_" + pid; enemy(id, { x: 0, z: B.zT + 4.5, mv: "ace", zs: B.zT - 7.5 }); G.boss = G.en[G.en.length - 1]; $("bb").firstElementChild.textContent = EN[id].name; $("bb").hidden = false; }
 const aceLead = (pid) => [() => { tell("機体ボス接近!", "warn"); SE("alarm"); }, () => ace(pid)];
+const twinLead = [() => { tell("隊長接近!", "warn"); SE("alarm"); }, () => twins()]; // 2機1組の隊長(大ツナ)
 // ════ ステージ ════ 1つのレベルは10面。1面に、新しい仕掛けを1つ。waves がない面は、まだ作っていない(準備中)
 // ひとりも協力も、同じ面・同じ敵・同じ強さ(人数で敵を変えない)。体力は「敵の体力の決まり」(POW)で決まる。弾の数や速さは、最後の調整でまとめて決める
 // 面の設計: 面ごとに「難しさ(何を求める面か)」と「襲い方(敵がどう来るか)」を先に決めて、ザコの並びから変える。特別な敵を足すだけの面は作らない
@@ -2927,7 +2938,7 @@ const aceLead = (pid) => [() => { tell("機体ボス接近!", "warn"); SE("alarm
 //   3 バリア      難しさ: 火力を集める・倒す順番            襲い方: 固まって、ゆっくり押してくる。壁の後ろから撃つ  締め: 大カプセ
 //   4 変則の弾     難しさ: 弾の動きを読む                  襲い方: うねりながら入り、弾を置いていく             締め: 隊長
 //   5 機体ボス     難しさ: 1機との撃ち合い                 襲い方: 道中は短く、すぐに機体ボス                 締め: 機体ボス(敵のヨタカ。倒すと、ヨタカの設計書を落とす)
-//   6 つながった2機  難しさ: 2か所を同時に見る                襲い方: 左右に離れた2機が、組で来る                締め: 隊長(双子)
+//   6 つながった2機  難しさ: 2か所を同時に見る                襲い方: 左右に離れた2機が、組で来る(横一本・回る・横切る)  締め: 大ツナ(2機1組。片方だけ倒すと、相棒が復活させる)
 //   7 機雷と爆撃    難しさ: せまくなる空で道を選ぶ             襲い方: 機雷がただよい、上から丸い予告が落ちる         締め: 隊長
 //   8 修理役とバリア  難しさ: 奥の敵から倒す                  襲い方: バリアの群れの奥に、修理役                 締め: 隊長
 //   9 総まとめ     難しさ: 全部を同時に                   襲い方: 前・横・後ろから                      締め: 隊長
@@ -2961,6 +2972,19 @@ const WAVES5 = [ // 機体ボス: 道中は短く、すぐに1機との撃ち合
   [1.2, () => swoop(1, 6)], [4.2, () => swoop(-1, 6)], [7.4, () => { gun(-3.6); gun(3.6); }],
   [12.5, aceLead("hayabusa")[0]], [14.5, aceLead("hayabusa")[1]],
 ];
+const WAVES6 = [ // つながった2機: 左右に離れた2機が、組で来る。線は、どちらか片方を倒せば切れる。2か所を同時に見る面
+  // 主題: 横一本。どちらかの端を倒して、線を切る
+  [1.2, () => tether(-5, 5)], [6, () => { tether(-6, -.8, { dz1: 2.6 }); tether(.8, 6, { dz0: 2.6 }); }],
+  // ひねり1: 回る組(線がプロペラのように回る。回る向きを見て、入る場所を決める)
+  [12.5, () => { tell("ツナ：回る"); tetherSpin(0, 3.2); }], [18.5, () => { tetherSpin(-3.7, 2.4, { w: -1.3 }); tetherSpin(3.7, 2.4, { w: 1.3, dz: 2.5 }); swoop(1, 6, { cz: 2 }); }],
+  // ひねり2: 横切る縦の線(下をくぐるか、上の1体を先に落とす)。砲台が、くぐる所をねらう
+  [26.5, () => { tell("ツナ：横切る"); tetherV(1); }], [31.5, () => { tetherV(-1); gun(-4.4); }],
+  // 混ぜる: 線の後ろに砲台。線を切らないと、砲台に届かない
+  [38.5, () => { tether(-5.6, 5.6, { sp: 1.3 }); gun(-3); gun(3); }], [45.5, () => { tetherSpin(0, 4.2, { w: .8, sp: 1.2 }); darts([-5, 5]); }],
+  // ひと休み
+  [53, () => { swoop(1, 8, { cz: 2 }); swoop(-1, 8, { cz: 2 }); }],
+  [58.5, twinLead[0]], [60.5, twinLead[1]],
+];
 const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類ずつ見せてから、まぜる。名前を出すので「こいつは、こう来る」を覚えられる
   [1.2, () => swoop(1, 6)],
   [4.5, () => { tell("ヤジリ：突っ込む"); darts([-4, 0, 4]); }], [10.5, () => { darts([-5.6, -2.8, 0, 2.8, 5.6], { gap: .5 }); swoop(-1, 6, { cz: 2 }); }],
@@ -2976,7 +3000,7 @@ const STAGES = [ // hint: その面の難しさをひとことで(一覧のと�
   { n: 1, name: "基本の編隊", hint: "目が光ると撃つ。先に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
   { n: 3, name: "バリア", hint: "バリアを割って、本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
-  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵が、順に出る", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", boss: 1, hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
+  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵が、順に出る", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", boss: 1, hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す", waves: WAVES6, cast: ["drone", "gun", "yajiri", "tsuna", "tsunaL"] },
   { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ" }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す" }, { n: 9, name: "総まとめ", hint: "ここまでの全部が来る" },
   { n: 10, name: "巨大ボス", boss: 1, hint: "巨大な要塞との長い戦い", waves: WAVES, cast: ["drone", "gun", "boss"] },
 ];
@@ -2984,6 +3008,7 @@ const PROTO = { stages: false }; // 検査・確認の時だけ true にする: 
 const STAGE_N = STAGES.length, LV_OPEN = 1; // LV_OPEN: 開いているレベルの数(レベル2からは、10面と強さの決まりができてから開く)
 const stgOf = (k) => ({ lv: Math.floor((k - 1) / STAGE_N) + 1, n: ((k - 1) % STAGE_N) + 1 }); // 通し番号(1から) → レベルと面
 const stgName = (k) => { const q = stgOf(k); return `${q.lv}-${q.n}`; };
+const stgPow = (k) => POW.stage[stgOf(k).n - 1]; // その面の目安の火力(2人ぶん)。面の画面には、1機ぶん(半分)を出す
 // ── 面の開き方 ── 見えるのは「クリアした面」と「その次の面」だけ(最初から全部は見せない。クリアすると、次の面が現れる)
 //  ・まだ作っていない面は、一覧に出さず、とばして数える(1-5 の次が、作ってある 1-10 なら、1-5 をクリアすると 1-10 が現れる)
 //  ・S.clr は「ここまで全部クリア」の通し番号(友だちの面を一緒にクリアした時も、そこまで進んだ事になる)
@@ -2991,12 +3016,15 @@ const stgMade = (k) => Number.isInteger(k) && k >= 1 && k <= STAGE_N * LV_OPEN &
 const stgPrev = (k) => { for (let j = k - 1; j >= 1; j--) if (stgMade(j)) return j; return 0; };                              // 1つ前の、作ってある面(なければ 0)
 const stgNext = (k) => { for (let j = k + 1; j <= STAGE_N * LV_OPEN; j++) if (stgMade(j)) return j; return 0; };                // 1つ先の、作ってある面(なければ 0)
 const stgOpen = (k) => stgMade(k) && (PROTO.stages || S.clr >= stgPrev(k));                                                 // 開いている(見える)面: 作ってあって、1つ前の面までクリアしている
-const stgNew = () => { for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgOpen(k) && k > S.clr) return k; return 0; };      // 開いている中で、まだクリアしていない面(いちばん手前。なければ 0)
+const stgDone = (k) => k <= S.clr && !(S.todo || []).includes(k);                                                          // クリアした面(後から作られて、まだ遊んでいない面は、入らない)
+const stgList = () => { const l = []; for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgMade(k)) l.push(k); return l; };    // 作ってある面の一覧(記録に入れて、後から足された面を見分ける)
+const STG_BASE = [1, 2, 3, 4, 5, 10];                                                                                       // この決まりを入れる前から作ってあった面(前の記録には、面の一覧がない)
+const stgNew = () => { for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgOpen(k) && !stgDone(k)) return k; return 0; };      // 開いている中で、まだクリアしていない面(いちばん手前。なければ 0)
 // えらんでいる面を、えらべる面に直す。2人プレイ(部屋・通信)の間は、えらぶ人(親)の面のまま(自分がまだ開けていない面でも、いっしょに行ける)
 function stgFix() { if (!(ROOM.on || NET.on ? stgMade(S.stage) : stgOpen(S.stage))) { let k = STAGE_N * LV_OPEN; while (k > 1 && !stgOpen(k)) k--; S.stage = k; } return S.stage; }
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
 function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => (D.some((d) => d.plane) && PLANES[i].drop && PLANES[i].drop.solo > 0) || D.some((d) => d.planeId === PLANES[i].id)) }; } // 機体の設計書: ボスが落とす分(機体ごとの重み)と、機体ボスが落とす分(その機体)
-function stageClear(k) { const was = stgNew(); if (k > S.clr) S.clr = k; const j = stgNext(k); if (j && stgOpen(j) && !(ROOM.on || NET.on)) S.stage = j; const now = stgNew(); if (now && now !== was) S.popSt = now; /* 新しく現れた面(次に一覧を開いた時に、1回だけ目立たせる) */ save(); } // クリア: 次の面が現れる(協力でクリアしても、自分の記録に付く)
+function stageClear(k) { const was = stgNew(); if (k > S.clr) S.clr = k; if (S.todo && S.todo.includes(k)) S.todo = S.todo.filter((x) => x !== k); const j = stgNext(k); if (j && stgOpen(j) && !(ROOM.on || NET.on)) S.stage = j; const now = stgNew(); if (now && now !== was) S.popSt = now; /* 新しく現れた面(次に一覧を開いた時に、1回だけ目立たせる) */ save(); } // クリア: 次の面が現れる(協力でクリアしても、自分の記録に付く)
 
 // ════ 敵の部品 ════ 敵は「動き + 攻撃 + 守り」の組み合わせで作る。ここは攻撃(EATK)と守り(EDEF)の部品
 // 決まり: 2ダメージの攻撃(dmg が 2 以上)は、必ず予告(warn 秒)つき。予告なしの2ダメージは作らない(起動時に検査)
@@ -3023,7 +3051,8 @@ const did = (e) => { e.did = (e.did || 0) + 1; if (e.did === 1 && G.foe && midE(
 //   目安(POW.pair): 2機が、大きな的に当て続けた時の、1秒のダメージ(総合火力の2機ぶん)。パーツや覚醒で火力の大きさが変わったら、ここを変える(レベルが上がる時も、ここだけが上がる)
 //   画面にいる時間は、life より長くなる(ねらいが分かれる・よける・板やバリアにはじかれる)。中型で life の約3倍、隊長とボスで 1.2〜1.5倍(foecheck.js が測って、短すぎたら落ちる)
 //   mid: 中型の線引き(life がこれ以上で、ボスでない敵)。「攻撃を出す前に溶けていないか」を数えるのは、中型から上
-const POW = { pair: 800, mid: .6 };
+//   面ごとの目安(POW.stage): 1つのレベルの中でも、面が進むほど目安が上がる(機体やパーツを強くした分だけ、先が楽になる)。体力 = life × その面の目安。数字は仮(最後の調整でまとめて直す)
+const POW = { pair: 800, mid: .6, stage: [800, 800, 800, 800, 900, 1000, 1100, 1200, 1300, 1400] };
 for (const e of Object.values(EN)) { e.hp = Math.round(e.life * POW.pair); if ("lifeIn" in e) e.hpIn = Math.round(e.lifeIn * POW.pair); const b = e.def && e.def.barrier; if (b) b.hp = Math.round(b.life * POW.pair); }
 EATK.burst.hitE = Math.round(EATK.burst.lifeE * POW.pair);
 // ねらい撃ち: 数えるのは、画面の中にいる間だけ。撃つと決めたら(目が光ったら)、倒されない限り必ず撃つ。同じ形の敵は、みんな同じ間で撃つ(撃つ物・撃たない物を、出し方で分けない)
@@ -3114,7 +3143,7 @@ function dashStep(e, edt, B) {
 function burstAt(e, src) {
   const A = atkOf(e, "burst"); G.shake = Math.max(G.shake, .22); blastFx(e.x, e.z, A.r);
   if (!(G.muteT > 0)) for (let i = 0; i < A.n; i++) { const a = ((i + .5) / A.n) * Math.PI * 2; G.eb.push({ x: e.x, z: e.z, vx: Math.sin(a) * A.sp, vz: Math.cos(a) * A.sp }); }
-  for (const o of G.en) { if (o === e || o.dead || o.dying || !aimable(o, G.B)) continue; if (circles(o).some(([cx, cz, r]) => Math.hypot(cx - e.x, cz - e.z) - r < A.r)) hit(o, A.hitE, src, o.x, o.z, 2, "blast"); }
+  for (const o of G.en) { if (o === e || o.dead || o.dying || !aimable(o, G.B)) continue; if (circles(o).some(([cx, cz, r]) => Math.hypot(cx - e.x, cz - e.z) - r < A.r)) hit(o, A.hitE * (G.hpK || 1), src, o.x, o.z, 2, "blast"); } // 爆発が敵に与える分も、その面の目安に合わせる(機雷どうしの連鎖が、どの面でも同じに起きる)
 }
 const touchDie = (e, src) => { if (EN[e.type].atk && EN[e.type].atk.burst && !e.dead) { e.hp = 0; kill(e, src); } }; // 機体に触れた機雷は、その場で爆発する
 // 爆撃(バクダ): 横切りながら、機体の足もとへ爆弾を投げる。予告の円(赤い点滅) → 爆発。狙う相手は、1発ごとに交互
@@ -3132,12 +3161,70 @@ function bombsStep(dt) {
 // つなぐ線(ツナ): 組の相手(mate)との間に、光の線。触れると痛い。どちらかが倒れると線は切れて、残った方は引きあげる
 function tetherStep(e, dt, B) {
   const m = e.mate; if (!m) return;
+  if ((m.dead || m.dying) && EN[e.type].twin) { twinLost(e, m.x, m.z, m.sd); return; } // 大ツナ: 引きあげずに、相棒を復活させにかかる
   if (m.dead || m.dying) { e.mate = null; e.mv = "flee"; SE("shatter"); const dx = m.x - e.x, dz = m.z - e.z; for (let i = 0; i < 14; i++) { const k = Math.random(); spawn({ p: [e.x + dx * k, .7, e.z + dz * k], v: [rnd(-2, 2), rnd(.5, 2), rnd(-2, 2)], life: rnd(.25, .5), s0: .16, s1: .03, c0: [6, 2, 4.2], drag: 2 }); } return; }
   if (!e.tl || (e.z > B.zT + .5 && m.z > B.zT + .5)) return; // 線を持つのは、組の片方だけ。2体とも画面の外なら、まだ張らない
   const A = atkOf(e, "tether"), dx = m.x - e.x, dz = m.z - e.z, n = Math.max(2, Math.ceil(Math.hypot(dx, dz) / .55));
   for (let i = 1; i < n; i++) G.zones.push({ x: e.x + (dx * i) / n, z: e.z + (dz * i) / n, r: A.w + .3, t: 0 });
   if (!e.did) { did(e); did(m); } /* 線を張った(2体とも、見せ場を出せた) */
   e.th = (e.th || 0) | hazardHit((P, x, z) => { for (let i = 1; i < n; i++) if (hbHit(P, x, z, e.x + (dx * i) / n, e.z + (dz * i) / n, A.w)) return true; return false; }, A.dmg, e.th || 0); // 1本の線が当たるのは、1機に1回まで(通りすぎる間に、2回は当てない)
+}
+// ════ 隊長「大ツナ」(2機1組) ════ 線でつながった2機。片方だけ倒しても、相棒が生きていれば time 秒で復活させる(戻る体力は回数ごとに減り、回数を使い切ると戻らない)。2機とも倒すと勝ち
+//  ・左の1機は左半分、右の1機は右半分にいる(左右は入れかわらない。体力の帯も、左が左・右が右)。sd: どちら側か(x の向き。+1 が画面の左、-1 が画面の右)
+//  ・なぎ払い: 片方が、予告(通る道に赤い線) → 下の角へ下りる → 下を横へ走る → 元の位置へもどる → スキ。相棒との線が、ワイパーのように空を払う。左右で交互
+//  ・動きは時計だけで決まる(相手の位置を追わない)ので、通信の2台で同じ場所に来る。ねらい撃ちだけが、相手を見る
+//  ・復活した1機は、残った方が「出した敵」としてあつかう(名札は「親の名札 + 何体目か」)。通信で、片方の画面だけで復活しても、倒した合図の数(kn)で消せる
+const TWIN = { x: 4.4, z: 7.6, bob: .45,                                                  // 定位置: 左右の離れ・画面の上からの距離・ゆれ幅
+  shot: { every: 2.6, n: 3, rageN: 5, spread: .2, sp: 5.2, alone: 1.7 },                   // ねらい撃ち: every秒ごとに n 発(怒ると rageN 発)。ひとりの間は alone 倍の速さ
+  sweep: { first: 5.5, every: 10.5, rage: 1.3, warn: 1.1, down: .75, low: 2.9, lx: 5.9, run: 2.4, to: 1.0, hold: .45, up: 1.0, stun: 1.5 }, // なぎ払い: 最初まで・間隔(2機で1つの時計。怒ると rage 倍の速さ)・予告・下りる・高さ(下から)・下りる場所・走る秒・走り終わる場所(反対側へ)・止まる・もどる・スキ
+  rev: { time: 6, hp: [.5, .3, .15] } };                                                   // 復活: 相棒が倒れてから time 秒。戻る体力(元の体力の何割か)は回数ごとに減り、3回で終わり
+const twinLen = () => { const W = TWIN.sweep; return W.warn + W.down + W.run + W.hold + W.up; };
+function twinPathAt(e, s, u, B) { // なぎ払いの道: 始めてから u 秒の時の場所
+  const W = TWIN.sweep, zl = B.zB + W.low, a = [s.x0, s.z0 + .5], b = [e.sd * W.lx, zl], c = [-e.sd * W.to, zl], sm = (p) => p * p * (3 - 2 * p), L2 = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  let t = u - W.warn; if (t <= 0) return [s.x0, s.z0 + .5 * Math.sin((Math.max(0, u) / W.warn) * Math.PI / 2)]; // 予告: その場で、少し身を引く
+  if (t < W.down) return L2(a, b, (t / W.down) ** 2); t -= W.down;   // 下の角へ
+  if (t < W.run) return L2(b, c, sm(t / W.run)); t -= W.run;         // 下を横へ走る
+  if (t < W.hold) return c; t -= W.hold;                             // 止まる
+  return L2(c, [s.x0, s.z0], sm(Math.min(1, t / W.up)));            // 元の位置へ
+}
+function twinMove(e, edt, B) {
+  if (!e.arr) { e.z -= Math.min(ENTER.max, Math.max(2.4, (e.z - e.zs) * 1.6)) * edt; if (e.z <= e.zs + .02) { e.z = e.zs; e.arr = e.t; } return; }
+  if (e.sw) { const p = twinPathAt(e, e.sw, e.sw.u, B); e.x = p[0]; e.z = p[1]; return; }
+  const q = e.t - e.arr, k = Math.min(1, edt * 3.2); // 定位置へは、すっと寄る(復活した直後も、同じ決まりで定位置へ行く)
+  e.x += (e.sd * (TWIN.x + .5 * Math.sin(q * .8)) - e.x) * k; e.z += (e.zs + TWIN.bob * Math.sin(q * 1.1 + (e.sd > 0 ? 1.3 : 0)) - e.z) * k;
+}
+function twinLost(m, x, z, sd) { // 相棒が倒れた: 線は切れて、残った方が復活させにかかる(回数が残っていれば)
+  const T = G.tw; m.mate = null; m.tl = 0; G.boss = m; if (T) T[sd > 0 ? "a" : "b"] = null;
+  m.rv = T && !T.end && T.rev < TWIN.rev.hp.length ? { t: TWIN.rev.time, x, z, sd } : null;
+}
+function twinDown(e) { // 大ツナが倒れた。true: まだ終わらない(相棒がいる) / false: 最後の1機(ふつうの隊長と同じに倒れて、勝ち)
+  const T = G.tw, m = e.mate && !e.mate.dead && !e.mate.dying ? e.mate : null;
+  if (!m || G.twEnd) { if (m) { m.dead = 1; boom(m.x, m.z, 1); } if (T) { T.end = 1; if (T.sn) e.sn = T.sn; } G.boss = e; return false; } // twEnd: 相手のスマホから「勝ち」が届いた
+  e.dead = 1; boom(e.x, e.z, 1); SE("boomM"); G.shake = Math.max(G.shake, .5); twinLost(m, e.x, e.z, e.sd); if (m.rv) tell("復活させるな!", "warn"); return true;
+}
+function twinRevive(e) { // 残った方が、相棒を復活させる(倒れた場所に、体力を減らして戻す)
+  const r = e.rv, T = G.tw, k = TWIN.rev.hp[T.rev++]; e.rv = null;
+  kids(e, () => enemy("tsunaL", { x: r.x, z: r.z, mv: "twin", sd: r.sd, zs: e.zs, t: e.t, arr: e.arr, shoot: TWIN.shot.every * .5, from: e.id }));
+  const n = lastE(); n.hp = n.hp0 * k; n.mate = e; e.mate = n; e.tl = 1; T[r.sd > 0 ? "a" : "b"] = n; T.cd = Math.max(T.cd, TWIN.sweep.first * .6);
+  SE("alarm"); tell("復活!", "warn"); G.shake = Math.max(G.shake, .3); spawn({ p: [r.x, .6, r.z], v: [0, 0, 0], life: .45, s0: 1.2, s1: 4.6, c0: [5, 1.6, 3.6], k: 2 });
+}
+function twinStep(e, adt, B) { // なぎ払いの進行と、復活の秒読み
+  const W = TWIN.sweep, T = G.tw; if (!e.arr || !T || T.end) return; if (!T.sn && e.sn) T.sn = e.sn;
+  const s = e.sw;
+  if (s) { const u0 = s.u; s.u += adt; if (u0 < W.warn && s.u >= W.warn) { did(e); SE("whoosh"); }
+    for (const d of [0, .35, .7, 1.05]) { const p = twinPathAt(e, s, s.u + d, B); G.zones.push({ x: p[0], z: p[1], r: 2.1, t: d }); const m = e.mate; if (m && d) for (let i = 1; i < 6; i++) G.zones.push({ x: lerp(p[0], m.x, i / 6), z: lerp(p[1], m.z, i / 6), r: .9, t: d }); } // 相棒がよける: 体と線が、これから通る所
+    if (s.u < W.warn + W.down + W.run + W.hold) G.away = { x: -e.sd * (W.to + 3.6) }; // 相棒は、走り終わる場所の向こう側へ
+    if (s.u >= twinLen()) { e.sw = null; e.stun = W.stun; }
+    return; }
+  if (e.rv) { e.rv.t -= adt; const k = 1 - Math.max(0, e.rv.t) / TWIN.rev.time; if (adt > 0 && Math.random() < adt * (10 + 50 * k)) { const a = rnd(0, 6.283), d = rnd(1.6, 3.2); spawn({ p: [e.rv.x + Math.sin(a) * d, .7, e.rv.z + Math.cos(a) * d], v: [-Math.sin(a) * d * 2.6, 0, -Math.cos(a) * d * 2.6], life: .36, s0: .1 + .1 * k, s1: .03, c0: [5, 1.6, 3.6] }); } /* 光の粒が、倒れた場所へ集まる(進むほど多く) */ if (e.rv.t <= 0) twinRevive(e); return; }
+  const m = e.mate; if (!m || m.dead || m.dying || !m.arr || m.sw || !e.tl) return; // 順番を決めるのは、線を持つ方(2機で1つの時計)。片方がなぎ払いの間は、進めない
+  T.cd -= adt * (e.rage || m.rage ? W.rage : 1); if (T.cd > 0) return;
+  T.cd = W.every; T.turn = -T.turn; const x = e.sd === T.turn ? e : m; if (x.stun > 0) { T.cd = .3; T.turn = -T.turn; return; } /* スキの間は、少し待つ */ x.sw = { u: 0, x0: x.x, z0: x.z }; SE("warn");
+}
+function twins() { // 2機を、左右に分けて出す(線は、画面の左の1機が持つ)。a: 画面の左の1機 / b: 右の1機
+  const B = G.B, zs = B.zT - TWIN.z; for (const sd of [1, -1]) enemy("tsunaL", { x: sd * TWIN.x, z: B.zT + 4.5 + (sd < 0 ? .8 : 0), mv: "twin", sd, zs, tl: sd > 0 ? 1 : 0, shoot: 1.2 + (sd < 0 ? TWIN.shot.every / 2 : 0) });
+  const b = lastE(), a = G.en[G.en.length - 2]; a.mate = b; b.mate = a; G.tw = { a, b, rev: 0, cd: TWIN.sweep.first, turn: -1, sn: 0, end: 0 }; /* turn: 次になぎ払いをする側(最初は、画面の左の1機) */ G.boss = a;
+  $("bb").firstElementChild.textContent = EN.tsunaL.name; $("bb").classList.add("tw"); $("bb").hidden = false;
 }
 // 敵を出す(ハコ): 止まってから、every秒ごとに左右の扉から出す。怒ると、間隔が短くなり、rage の敵もまぜる
 function hatchStep(e, edt, B) {
@@ -3168,7 +3255,7 @@ const aceAt = (e, B) => { const q = e.t - e.arr, A = Math.max(0, Math.min(4.4, B
 function roleStep(e, adt, edt, dt, B) {
   const D = EN[e.type], A = D.atk || {}, F = D.def || {}; if (e.dying || e.dead) return;
   if (F.plate) plateStep(e, dt); if (e.quiet) return;
-  if (A.bomb) bombStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B); if (A.aim1) aimStep(e, adt, B);
+  if (A.bomb) bombStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B); if (A.aim1) aimStep(e, adt, B); if (D.twin) twinStep(e, adt, B);
 }
 // 役目の部品の見た目: 突進の線(狙う間は細い線 → 決めたら赤い点滅)・つなぐ線
 function roleFx(D, e, t, B) {
@@ -3180,6 +3267,13 @@ function roleFx(D, e, t, B) {
   const m = e.tl && e.mate;
   if (m && !m.dead && !m.dying && !(e.z > B.zT + .5 && m.z > B.zT + .5)) { const a = [e.x, .7, e.z], b = [m.x, .7, m.z], d = V.sub(b, a), len = Math.hypot(d[0], d[2]), c = V.mul(V.add(a, b), .5), fk = .85 + .15 * Math.sin(t * 47 + e.id);
     D.along(FXK.ray, c, V.norm(d), len, .5, hotA(ECOL), fk, deepB(ECOL), 1, len, 2); /* 色で覆ってから光らせる(白い雲の上でも、線が消えない) */ streak(c, d, len, .75, V.mul([3.4, .5, 1.8], .25 * fk)); for (const q of [a, b]) quad(q, V.mul(R, .55), V.mul(Up, .55), [5, 1.6, 3.6, 0]); }
+  if (e.sw && e.sw.u < TWIN.sweep.warn + TWIN.sweep.down) { // なぎ払いの予告: これから通る道(下りる → 横へ走る)に、赤い線。予告の間は点滅が速くなり、下り始めたら点いたまま
+    const W = TWIN.sweep, zl = B.zB + W.low, pts = [[e.sw.x0, e.sw.z0 + .5], [e.sd * W.lx, zl], [-e.sd * W.to, zl]], k = Math.min(1, e.sw.u / W.warn), bl = k < 1 ? .55 + .45 * Math.sin(t * (14 + 30 * k)) : 1;
+    for (let i = 0; i < 2; i++) { const p0 = pts[i], p1 = pts[i + 1], dir = V.norm([p1[0] - p0[0], 0, p1[1] - p0[1]]), len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), c = [(p0[0] + p1[0]) / 2, .35, (p0[1] + p1[1]) / 2];
+      D.along(FXK.spark, c, dir, len, .16, WCOL[0], (.5 + .5 * k) * (.6 + .4 * bl), WCOL[1], 1); streak(c, dir, len, .55, V.mul([3.2, .35, .25], (.45 + .5 * k) * bl)); streak(c, dir, len, .11, V.mul([6, 1.2, .7], .6 + .4 * bl)); } }
+  if (e.rv) { // 復活の線(仮の見た目): 残った方から、相棒の倒れた場所へ。進むほど太く、明るく
+    const k = 1 - Math.max(0, e.rv.t) / TWIN.rev.time, a = [e.x, .7, e.z], b = [e.rv.x, .7, e.rv.z], d = V.sub(b, a), len = Math.hypot(d[0], d[2]), c = V.mul(V.add(a, b), .5), fk = .7 + .3 * Math.sin(t * 22);
+    if (len > .2) streak(c, V.norm(d), len, .12 + .22 * k, V.mul([3.4, .5, 1.8], (.25 + .6 * k) * fk)); quad(b, V.mul(R, .35 + .45 * k), V.mul(Up, .35 + .45 * k), V.mul([5, 1.6, 3.6, 0], .35 + .65 * k)); }
 }
 // 爆撃の予告の円(赤い点滅が、だんだん速くなる)。飛んでいく爆弾そのものは、形として描く
 function hazardFx(D, t) {
@@ -3308,7 +3402,7 @@ function netEvent(m) {
   else if (m.n === "L") { const mine = !!m.b && meOn() && G.t - NET.lkAt[0] > 1.5, theirs = G.t - NET.lkAt[1] > 1.5; if (!mine && !theirs) return; // もう映してある
     if (theirs) { p.lk = 1; p.lkOn = true; } fireLink(P, mine, theirs, m.pw); if (mine) NET.lkAt[0] = G.t; if (theirs) NET.lkAt[1] = G.t; }
   else if (m.n === "end") { if (m.d > (NET.peerDmg || 0)) NET.peerDmg = m.d; if (G.result || G.end) return; NET.sentEnd = true;
-    if (m.r === "win" && G.boss && !G.boss.dead && !G.boss.dying) { G.boss.hp = 0; kill(G.boss, "partner"); } else { G.result = m.r; G.end = 1.2; } }
+    if (m.r === "win" && G.boss && !G.boss.dead && !G.boss.dying) { G.twEnd = 1; G.boss.hp = 0; kill(G.boss, "partner"); } else { G.result = m.r; G.end = 1.2; } }
 }
 // 自分の友情技を出す(オンにしている自分が、相手に触れた時)。相手もオンなら、相手の技も一緒に映す
 function netLink(P) { const b = p2On(); fireLink(P, true, b, NET.peer.pw); NET.lkAt[0] = G.t; if (b) NET.lkAt[1] = G.t; netEv("L", { b: b ? 1 : 0, pw: Math.round(totalFire(P, S.lo[S.plane], G.awk)) }); }
@@ -3344,9 +3438,9 @@ function gStart(co = false) {
   G.stg = S.raid ? 0 : G.rep || stgFix(); G.rep = 0; G.wv = G.stg ? STAGES[stgOf(G.stg).n - 1].waves : WAVES; G.lanes = []; G.zones = []; G.bombs = []; G.wo = 0; G.gt = 0; G.gs = 0; // 遊ぶ面(強襲は別枠。「もう1回」は同じ面)
   Object.assign(G, { on: true, t: 0, wi: 0, en: [], pb: [], eb: [], hp: hpOf(P), max: hpOf(P), awk: awkOf(P), skp: skP(P), lkp: lkP(P), mdmg: dmgOf(P), mbp: bprops({ pr: mainPr(P) }), buffK: 1, inv: 0, score: 0, alive: true, shot: .6, shake: 0, bank: 0, boss: null, end: 0, result: "", telT: 0, B: bounds(W / H), cd: { gun: .8, beam: 2.6, shield: 1.5, missile: 1.2 }, beamT: 0, shT: 0, shMax: 3, ms: [], mslR: 1, dr: null, dmgBy: {}, dn: [], bossAcc: [0, 0], bossT: [0, 0], bossAt: [[0, 0], [0, 0]], foe: [0, 0], bossSec: 0, moonT: undefined, revived: 0, skst: {}, q: [], arcs: [], abs: 0, refl: 0, eid: 0, beamD: 1, beamP: 0 }); $("dn").innerHTML = ""; wpnInit(P);
   G.x = 0; G.z = G.B.zB + 4.5; S.ps = []; S.scroll = 0; G.seed = NET.on && co ? NET.seed : (Math.random() * 0x7fffffff) | 0; G.idB = null; G.idN = 0; G.gn = 0; // seed: 面の種(通信中は、2台で同じ)
-  $("bb").hidden = true; $("end").hidden = true; hud(); G.telW = 0;
+  $("bb").hidden = true; $("bb").classList.remove("tw"); $("end").hidden = true; hud(); G.telW = 0;
   // 協力モード: 相棒を横に並べる
-  Object.assign(G, { hitN: 0, downN: 0, payN: 0, co, p2: null, lk: 0, lkOn: false, lkA: 9, lkN: { me: 0, p2: 0 }, wreck: null, out: false, buffT: 0, barT: 0, safeT: 0, slowAllT: 0, muteT: 0, cutT: 0, tether: null, links: 0, rescues: 0, telW: 0, god2: 0 });
+  Object.assign(G, { hitN: 0, downN: 0, payN: 0, co, p2: null, lk: 0, lkOn: false, lkA: 9, lkN: { me: 0, p2: 0 }, wreck: null, out: false, buffT: 0, barT: 0, safeT: 0, slowAllT: 0, muteT: 0, cutT: 0, tether: null, links: 0, rescues: 0, telW: 0, god2: 0, tw: null, twEnd: 0 });
   if (co) { const j = S.mate, Q = PLANES[j]; G.p2 = { j, P: Q, x: G.x + 4.4, z: G.z + .4, hp: hpOf(Q), max: hpOf(Q), awk: awkOf(Q), skp: skP(Q), lkp: lkP(Q), mdmg: dmgOf(Q), mbp: bprops({ pr: mainPr(Q) }), inv: 1, shot: .7, bank: 0, lk: 0, lkOn: false, lkA: 9, buffT: 0, down: null, out: false, st: {} }; }
   if (NET.on && co) netInit(); else if (NET.on) netEnd(); // 通信の出撃: 相手の機体を置く
   $("yu").hidden = !co; $("yu").classList.toggle("rt", !!S.yuR);
@@ -3398,7 +3492,7 @@ function bodyHit(e, d, src, x, z, show, kind) { // 本体にダメージを入�
   if (isBoss(e)) bossNum(src, dealt, x, z); else if (show) dnum(x, z, d, PEER_SRC.has(src) ? DN.peer : show);
   if (e.hp <= 0) kill(e, src);
 }
-function kill(e, src) { if (NET.on && G.co && !PEER_SRC.has(src)) { NET.dead.push(e.kn ? [e.id, e.kn] : e.id); NET.killed.set(e.id, G.t); } /* 自分が倒した: 相手にも知らせる */ const u = src === "partner" || src === "plink" ? G.p2 : ME; if (u && u.skp && u.skp.kill) u.skp.kill(u, u.skp, e); /* 固有技: 自分の攻撃で倒した(相棒の攻撃なら相棒) */ lootKill(e); SE(EN[e.type].se.die); G.score += EN[e.type].score; hud(); if (isBoss(e)) { e.dying = 1.6; G.eb = []; if (e === G.boss) G.bossSec = e.sn ? G.t - e.sn : 0; } else { e.dead = 1; boom(e.x, e.z, EN[e.type].boom); if (EN[e.type].atk && EN[e.type].atk.burst) burstAt(e, src); } }
+function kill(e, src) { if (NET.on && G.co && !PEER_SRC.has(src)) { NET.dead.push(e.kn || EN[e.type].twin ? [e.id, e.kn || 0] : e.id); NET.killed.set(e.id, G.t); } /* 大ツナ: 出した数が0でも付ける(片方の画面だけで復活した1機を、消せるように) */ /* 自分が倒した: 相手にも知らせる */ const u = src === "partner" || src === "plink" ? G.p2 : ME; if (u && u.skp && u.skp.kill) u.skp.kill(u, u.skp, e); /* 固有技: 自分の攻撃で倒した(相棒の攻撃なら相棒) */ if (EN[e.type].twin && twinDown(e)) { hud(); return; } /* 大ツナ: 相棒がいる間は、倒れても終わらない(落とし物・得点は、最後の1機の時だけ) */ lootKill(e); SE(EN[e.type].se.die); G.score += EN[e.type].score; hud(); if (isBoss(e)) { e.dying = 1.6; G.eb = []; if (e === G.boss) G.bossSec = e.sn ? G.t - e.sn : 0; } else { e.dead = 1; boom(e.x, e.z, EN[e.type].boom); if (EN[e.type].atk && EN[e.type].atk.burst) burstAt(e, src); } }
 const angD = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const aimable = (e, B) => !e.dead && !e.dying && (isBoss(e) ? !bossOff(e, B) && !(e.dv && e.dv.ph >= 2 && !inView(e, B)) : e.z < B.zT - .5); // 急降下で画面の外にいる間は、ねらえない
 const muzW = (P, id) => { const M = planeM(S.t); return P.eq[id].sides.map((sd) => xf(M4.mul(M, sideM(P, sd, S.t)), sd.muz)); };
@@ -3644,6 +3738,7 @@ function cpuMove(dt, P) {
     else { gx = G.x + side * 4.2; gz = G.z + .8; }
     // 自分の列はプレイヤーにまかせて、横に少し離れる(弾がまとまらない・重ならない)
     if (G.alive && Math.abs(gx - G.x) < CPU.sep) gx = G.x + side * CPU.sep; }
+  if (G.away && mode !== "rescue") { gx = G.away.x; gz = Math.min(gz, B.zB + 5); } // 大きく払う攻撃の間は、払われない側へ(助けに行く時だけは、助ける方を先に)
   { const wl = B.w(gz) - 1.2; gx = Math.max(-wl, Math.min(wl, gx)); gz = Math.max(zLo, Math.min(zHi, gz)); }
   // 2. 候補の場所を採点して、いちばんよい所へ
   const ek = G.slowAllT > 0 ? RULE.moonK : 1, RB = Q.hbR, reach = CPU.sp * CPU.look, cand = [[p.x, p.z]];
@@ -3788,7 +3883,7 @@ function gStep(dt, P) {
   { const cs = G.pb.filter((b) => b.cut && !b.dead); if (cs.length && G.eb.length) { const n0 = G.eb.length; G.eb = G.eb.filter((q) => { for (const b of cs) if (Math.abs(b.x - q.x) < RULE.cutR && Math.abs(b.z - q.z) < RULE.cutR + Math.abs(b.vz) * dt * .5) { spark([q.x, q.z], [4, 6, 4], 2, .1); return false; } return true; }); if (G.st && G.eb.length < n0) G.st.cut = (G.st.cut || 0) + n0 - G.eb.length; } } // 風切り: 突き抜ける主砲に触れた敵の弾は、消える
   G.pb = G.pb.filter((b) => { const keep = b.z < B.zT + 4 && b.z > B.zB - 3 && Math.abs(b.x) < B.wT + 4 && !b.dead; if (!keep && G.st) G.st.ph.push([b.src, b.pl0, b.hit.size]); return keep; });
   // 敵(スローがかかった敵は、動きも攻撃も遅くなる)
-  G.lanes = []; G.zones = []; bombsStep(dt); // 大技の来る帯と、弾ではない攻撃の来る円(相棒がよけるのに使う)
+  G.lanes = []; G.zones = []; G.away = null; bombsStep(dt); // 大技の来る帯と、弾ではない攻撃の来る円(相棒がよけるのに使う)。away: 今は、ここへ逃げる(大きく払う攻撃)
   for (const e of G.en) {
     const sk = (e.sl > 0 ? (isBoss(e) ? RULE.slowBoss : RULE.slowK) : 1) * (G.slowAllT > 0 ? RULE.moonK : 1), adt = dt * sk * (G.ek || 1), edt = e.stun > 0 || (e.bb && e.bb.ph) ? 0 : adt; // 大技の予告・発射・スキの間は、動かず撃たない
     if (e.stun > 0) { e.stun -= dt; if (Math.sin(G.t * 34) > .2) e.flash = .03; if (Math.random() < dt * 22) spark([e.x + rnd(-.9, .9), e.z + rnd(-.9, .9)], [6, 4.6, 1.6], 1, .15); }
@@ -3808,6 +3903,8 @@ function gStep(dt, P) {
       else if (e.dv && e.dv.ph) { /* 得意技(急降下)の間は、diveStep が動かす */ }
       else { const x0 = e.x, tg = aceAt(e, B); e.x = tg[0]; e.z = tg[1]; if (edt > 0) e.roll = Math.max(-.5, Math.min(.5, ((e.x - x0) / edt) * .1)); } }
     else if (e.mv === "wing") { const pa = G.en.find((x) => x.id === e.par); if (!pa || pa.dead || pa.dying || e.t > e.stay) e.mv = "flee"; else { const k = Math.min(1, edt * 5); e.x += (pa.x + e.sd * ACE.drone.off[0] - e.x) * k; e.z += (pa.z - ACE.drone.off[1] - e.z) * k; } } // 子機: 親の両わきについていく。stay 秒たつか、親が倒れたら、引きあげる
+    else if (e.mv === "orbit") { e.a += e.w * edt; e.cz -= e.sp * edt; e.x = e.cx + e.r * Math.cos(e.a); e.z = e.cz + e.r * Math.sin(e.a); if (e.cz < B.zB - 2) e.dead = 1; } // 回る組: 中心のまわりを回りながら、中心ごと下りてくる(2体とも、同じ時に画面の外へ)
+    else if (e.mv === "twin") twinMove(e, edt, B); // 隊長「大ツナ」: 定位置でゆれる / なぎ払いの道を進む
     else if (e.mv === "boss") {
       if (!e.arr) { e.z -= 2.4 * edt; if (e.z <= e.zs) { e.z = e.zs; e.arr = e.t; } }
       else e.x = Math.sin((e.t - e.arr) * .45) * Math.max(0, Math.min(1.8, B.wT - 4.6));
@@ -3880,7 +3977,8 @@ function gStep(dt, P) {
   }
   if (NET.on && G.co) for (const e of G.en) if (e.dead || !(e.z > B.zB - 4 && Math.abs(e.x) < B.wT + 9)) NET.gone.add(e.id);
   G.en = G.en.filter((e) => !e.dead && (e.z > B.zB - 4 || (e.dv && e.dv.ph)) && Math.abs(e.x) < B.wT + 9); // 画面の下へ抜けた敵は片づける(急降下の途中の機体ボスは、上からもどるので残す)
-  if (G.boss) { $("bhp").style.width = Math.max(0, (G.boss.hp / (G.boss.hp0 || EN.boss.hp)) * 100) + "%"; $("bb").classList.toggle("bar", !!(G.boss.bar && G.boss.bar.hp > 0)); if (G.boss.dead) $("bb").hidden = true; }
+  if (G.tw && !G.tw.end) { const T = G.tw; for (const [x, o, id] of [[T.a, T.b, "bhp"], [T.b, T.a, "bhp2"]]) { const rv = !x && o && o.rv; $(id).style.width = (x ? Math.max(0, x.hp / x.hp0) : rv ? 1 - o.rv.t / TWIN.rev.time : 0) * 100 + "%"; $(id).classList.toggle("rv", !x); } }
+  else if (G.boss) { $("bhp").style.width = Math.max(0, (G.boss.hp / (G.boss.hp0 || EN.boss.hp)) * 100) + "%"; $("bhp").classList.remove("rv"); $("bb").classList.toggle("bar", !!(G.boss.bar && G.boss.bar.hp > 0)); if (G.boss.dead) $("bb").hidden = true; }
   if (G.co && G.p2) coStep(dt, P);
   for (const i of [0, 1]) { G.bossT[i] -= dt; if (G.bossAcc[i] > 0 && G.bossT[i] <= 0) { dnum(G.bossAt[i][0] + rnd(-1.3, 1.3), G.bossAt[i][1] + rnd(-.5, .5), G.bossAcc[i], i ? DN.peerBoss : DN.meBoss); G.bossAcc[i] = 0; G.bossT[i] = .35; G.bossT[1 - i] = Math.max(G.bossT[1 - i], .17); } } // 自分の数字と友だちの数字は、半拍ずらして出す(重ならない)
   if (G.alive) G.skp?.tick?.(ME, dt, G.skp); // 固有技(ずっと)
@@ -4057,7 +4155,7 @@ $("eq").addEventListener("click", (e) => { const b = e.target.closest("button");
 $("m0").onclick = () => setMode("show"); $("m1").onclick = () => setMode("play");
 $("endQ").onclick = () => { const q = $("endQ"), now = performance.now(); SE("tap"); if (now - (ROOM.quitAt || -1e9) > 2500) { ROOM.quitAt = now; q.textContent = "もう一度押すと出る"; setTimeout(() => { if (ROOM.on && !q.disabled) q.textContent = "部屋を出る"; }, 2500); } else roomQuit(); }; // 押しまちがいで相手を置いていかないように、2回で出る
 $("again").onclick = () => { if (ROOM.on && NET.on) { if (roomOut()) { SE("tap"); return roomQuit(); } return roomNext(); } SE(S.raid ? "raid" : "start"); fadeGo(() => { G.over = false; eqUI(); G.rep = G.stg; gStart(G.co); }, { c: S.raid ? "#1d0309" : "#000" }); }; $("back").onclick = () => { if (ROOM.on && NET.on && G.over) { SE("tap"); if (roomOut()) { roomQuit(); try { ROOM.io.home(); } catch {} } else try { ROOM.io.leave(); } catch {} } else leaveBattle(); }; $("quit").onclick = leaveBattle;
-S.mate = START[1] ?? PLANES.findIndex((_, i) => i !== START[0]); S.co = false; S.coins = 20; S.clr = 0; S.stage = 1; /* clr: クリアした面の通し番号(ここまで全部クリア) / stage: 選んでいる面 */ // 相棒は、はじめに乗る機体とは別の機体
+S.mate = START[1] ?? PLANES.findIndex((_, i) => i !== START[0]); S.co = false; S.coins = 20; S.clr = 0; S.todo = []; S.stage = 1; /* clr: クリアした面の通し番号(ここまで全部クリア) / todo: その中で、まだクリアしていない面(記録を取った後に、新しく作られた面) / stage: 選んでいる面 */ // 相棒は、はじめに乗る機体とは別の機体
 function showHome(on) { $("home").hidden = !on; S.hold = on ? 1 : 0; if (on) { pickClose(); $("hcoin").textContent = S.coins; } else { S.last = 0; caption(); panel(false); } }
 $("openShoot").onclick = () => showHome(false); $("toHome").onclick = () => showHome(true); // コインは試作の見本(本番はふたりであそぼのコインを使う)
 $("contB").onclick = () => { payRevive($("cont").dataset.who); contUI(); };
@@ -4407,7 +4505,7 @@ const LOOK_WHEN = { muz: "撃つ瞬間", fly: "飛んでいる姿", hit: "当た
 const SIZES = ["小", "中", "大"];
 const PLANE_KEYS = ["name", "stars", "light", "id", "starter", "cost", "drop", "rank", "skill", "link", "mounts", "paint", "hb", "art", "desc", "stage", "build", "glows", "emit", "main", "ac", "rate", "hp", "dmg", "awk", "foe", // 書く物(foe: 機体ボスになる機体だけ)
   "fire", "hbR", "parts", "eq", "dr"]; // 起動時に作られる物
-const EN_KEYS = ["id", "name", "ace", "parts", "sc", "atk", "def", "rage", "life", "lifeIn", "hp", "hpIn", "score", "hb", "muz", "se", "boom", "fire", "drop", "threat", "boss", "reach", "init"];
+const EN_KEYS = ["id", "name", "ace", "parts", "sc", "atk", "def", "rage", "life", "lifeIn", "hp", "hpIn", "score", "hb", "muz", "se", "boom", "fire", "drop", "threat", "boss", "twin", "reach", "init"];
 function ruleCheck() {
   const bad = [], need = (c, msg) => { if (!c) bad.push(msg); }, num = (v) => typeof v === "number" && Number.isFinite(v);
   // 覚醒で強くなる技: 今ある数字の項目を違う数字で書いてあるか。その数字が説明の文に出ているか(出ていないと、覚醒しても何が変わったか分からない)
@@ -4493,11 +4591,11 @@ function ruleCheck() {
   for (const [k, a] of Object.entries(EATK)) need(!(a.dmg >= 2) || (num(a.warn) && a.warn >= .8), `敵の攻撃「${k}」: 2ダメージの攻撃は、必ず予告つき(0.8秒以上)。予告なしの2ダメージは作らない`);
   need(EATK.bomb.warn >= .8 && EATK.dash.warn >= .4 && EATK.dive.warn >= .8, "弾ではない攻撃(爆撃・突進・急降下)は、必ず予告つき(爆撃と急降下は0.8秒以上、突進は0.4秒以上)");
   need(EATK.aim1.first > EATK.aim1.warn && EATK.aim1.warn >= .3 && EATK.aim1.near >= 3, "ねらい撃ち: 目が光る間(warn)は0.3秒以上、撃ち始め(first)はそれより長く、近すぎる相手(near 3より近い)には撃たない");
-  for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); }
+  for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss || e.twin, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); if (e.twin) need(!!e.boss && !!(e.atk && e.atk.tether) && !!e.rage, `敵「${id}」: 2機1組の隊長(twin)は、隊長(boss)で、つなぐ線(tether)と怒り(rage)を持つ`); }
   for (const pid of ACE.list) { const P = PLANES[PIDX[pid]], e = EN["ace_" + pid]; need(!!P && !!e, `機体ボス「${pid}」: 機体の表にない`); if (!P || !e) continue;
     need(Object.keys(P.foe || {}).every((f) => f in e.atk) && (!e.atk.dive || e.atk.dive.w > 0), `機体ボス「${pid}」: 得意技(foe)が、敵の攻撃に入っていない`);
     need(!!e.atk.bomb === !!P.mounts.missile && !!e.atk.bigbeam === !!P.mounts.beam && !!e.def.barrier === !!P.mounts.shield && !!EN["wing_" + pid] === !!P.mounts.drone, `機体ボス「${pid}」: 攻撃は、その機体の取り付け口がある種類だけ(ミサイル → 爆撃 / ビーム砲 → 大ビーム / シールド → バリア / ドローン → 子機)`); }
-  STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); need([...(q.hint || "")].length <= 13, `ステージ「${q.name}」: ひとことが長い(一覧のとびらに1行で入るのは、13文字まで。書体が変わって字が太っても切れない長さ)`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない");
+  STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); need([...(q.hint || "")].length <= 13, `ステージ「${q.name}」: ひとことが長い(一覧のとびらに1行で入るのは、13文字まで。書体が変わって字が太っても切れない長さ)`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない"); need(Array.isArray(POW.stage) && POW.stage.length === STAGES.length && POW.stage.every((v, i) => num(v) && v >= POW.pair && (!i || v >= POW.stage[i - 1])), "面ごとの目安の火力(POW.stage)は、面の数だけ並べる。レベルの目安(POW.pair)以上で、先の面ほど大きく");
   // 固有技・友情技(説明の文は数字から作る)
   for (const [id, k] of Object.entries(SK)) {
     need(k.name && typeof k.d === "function", `固有技「${id}」: 名前か説明がない`);
@@ -4877,7 +4975,7 @@ function protoGive() { let ch = false;
   if (ch) save(); return ch; }
 function record() {
     const parts = Object.values(INV).flat();
-    return ({ v: 2, pv: 2, t: SAVE_T, sid: SAVE_SID, coins: S.coins, clr: S.clr, own: PLANES.filter((_, i) => S.own[i]).map((P) => P.id), ride: PLANES[S.ride].id, bp: S.bp.map(bpOut), mat: Object.fromEntries(MAT.map((m, i) => [m.id, S.mat[i]])), nid: S.nid, gift: S.gift, awk: Object.fromEntries(PLANES.map((P, i) => [P.id, S.awk[i] | 0]).filter(([, n]) => n)),
+    return ({ v: 2, pv: 2, t: SAVE_T, sid: SAVE_SID, coins: S.coins, clr: S.clr, todo: S.todo || [], stg: stgList(), own: PLANES.filter((_, i) => S.own[i]).map((P) => P.id), ride: PLANES[S.ride].id, bp: S.bp.map(bpOut), mat: Object.fromEntries(MAT.map((m, i) => [m.id, S.mat[i]])), nid: S.nid, gift: S.gift, awk: Object.fromEntries(PLANES.map((P, i) => [P.id, S.awk[i] | 0]).filter(([, n]) => n)),
       made: parts.filter((p) => p.made).map(({ id, k, r, a0, ex, t }) => ({ id, k, tid: TPL[k].list[t].id, r, a0, ex })), lv: Object.fromEntries(parts.filter((p) => p.lv).map((p) => [p.id, p.lv])),
       lo: Object.fromEntries(PLANES.map((P, i) => [P.id, S.lo[i]])) });
 }
@@ -4903,6 +5001,7 @@ function load(d0) { // d0: 保管場所から来た記録(無ければ、この�
     if (!d0) HAD_LOCAL = true; SAVE_T = +d.t || 0; if (typeof d.sid === "string" && d.sid) SAVE_SID = d.sid;
     if (Number.isFinite(d.coins)) S.coins = Math.max(0, d.coins | 0);
     if (Number.isInteger(d.clr) && d.clr >= 0) S.clr = d.clr; S.stage = S.clr + 1;
+    { const known = Array.isArray(d.stg) ? d.stg : STG_BASE, td = Array.isArray(d.todo) ? d.todo.filter((k) => Number.isInteger(k)) : []; for (const k of stgList()) if (!known.includes(k) && !td.includes(k)) td.push(k); S.todo = td.filter((k) => stgMade(k) && k <= S.clr).sort((a, b) => a - b); } // 記録を取った後に作られた面は、まだクリアしていない
     if (Array.isArray(d.own)) S.own = PLANES.map((P) => !!P.starter || d.own.includes(P.id)); // 新しく足した機体は持っていないだけ。持っている機体は消えない
     S.gift = Array.isArray(d.gift) ? d.gift.filter((x) => typeof x === "string") : []; // 前の記録には印がないので、読んだあとで1回だけ配る
     if (d.awk && typeof d.awk === "object") for (const [id, n] of Object.entries(d.awk)) { const i = PIDX[id]; if (i != null && S.own[i]) S.awk[i] = Math.max(0, Math.min(AWK.max, n | 0)); } // 覚醒の回数(名札で読む。前の記録にはないので0のまま)
@@ -5127,7 +5226,7 @@ function craftFx(b, made) {
 function raidNow(now = Date.now()) { const k = Math.floor((now - RAID.t0) / RAID.cycle), s = RAID.t0 + k * RAID.cycle; return now - s < RAID.open ? { on: true, left: s + RAID.open - now } : { on: false, next: s + RAID.cycle }; }
 const hm = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}` : `${m}分`; };
 const clock = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : 1; G.ek = G.raid ? RAID.speedK : 1; $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; { const q = $("endQ"), rm = ROOM.on && NET.on; $("end").classList.toggle("rm", rm); q.hidden = !rm; q.disabled = false; q.textContent = "部屋を出る"; $("again").disabled = false; $("again").textContent = "もう1回"; } lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
+function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : G.stg ? stgPow(G.stg) / POW.pair : 1; /* 体力の倍率: 強襲は強襲の倍率、面はその面の目安 */ G.ek = G.raid ? RAID.speedK : 1; $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; { const q = $("endQ"), rm = ROOM.on && NET.on; $("end").classList.toggle("rm", rm); q.hidden = !rm; q.disabled = false; q.textContent = "部屋を出る"; $("again").disabled = false; $("again").textContent = "もう1回"; } lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
 
 // ── 画面: 一覧 → メニュー → 格納庫・工房・出撃 ──
 function ownUI() {
@@ -5223,7 +5322,7 @@ const PAPER_I = (c) => `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><
 function stageList() { // 面の一覧: 縦に並ぶ鉄のとびら。押すと、その面の画面が開く
   const lv = stgOf(stgFix()).lv, base = (lv - 1) * STAGE_N; $("stT").textContent = `挑戦　レベル${lv}`;
   const nw = stgNew(), pop = S.popSt; S.popSt = 0; // 見えるのは、クリアした面と、その次の面だけ。まだ開いていない面・作っていない面は出さない
-  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = k <= S.clr, tag = cl ? "クリア" : k === nw ? "NEW" : ""; const face = FOE_IMG[q.cast[q.cast.length - 1]] || ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}${q.boss ? " bs" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${tag}</em></button>`; }).join("");
+  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = stgDone(k), tag = cl ? "クリア" : k === nw ? "NEW" : ""; const face = FOE_IMG[q.cast[q.cast.length - 1]] || ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}${q.boss ? " bs" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${tag}</em></button>`; }).join("");
 }
 function dropUI(k) { const d = stgDrops(k), e = $("gsS"); // 落ちる物(確率は出さない)
   e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
@@ -5232,7 +5331,7 @@ function sheetOpen(kind, pick) {
   $("gmSheet").dataset.kind = kind; const rs = ROOM.on && !pick && (kind === "stage" || (kind === "raid" && (r.on || !!ROOM.v.raid))); /* 部屋の支度の画面か */ $("gmSheet").classList.toggle("rm", rs); $("gsL").hidden = !pick; $("gsD").hidden = !!pick; $("gsR").innerHTML = "";
   if (pick) { $("gsT").textContent = "機体をえらぶ"; $("gsL").innerHTML = planeCards(S.ride); $("gsM").hidden = true; $("gsB").innerHTML = `<button type="button" class="go alt" data-back="1">もどる</button>`; }
   else if (kind === "raid" && !r.on && !(ROOM.on && ROOM.v.raid)) { $("gsT").textContent = "強襲はお休み中"; $("gsD").textContent = `次に開くのは${clock(r.next)}。開くと、みんなに同じ時間に知らせが出ます`; $("gsM").hidden = true; $("gsB").innerHTML = ""; }
-  else if (kind === "stage") { const k = stgFix(), q = STAGES[stgOf(k).n - 1]; $("gsT").textContent = `${stgName(k)}　${q.name}`; $("gsD").textContent = ROOM.on && ROOM.v.phase === "final" ? "この出撃は、もう終わっています" : q.hint; $("gsR").innerHTML = rideRow(); $("gsM").hidden = true; $("gsB").innerHTML = ROOM.on ? roomBtns() : ROOM.io ? `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-inv="1">友だちを誘う<small>リンクを送って、2人で挑む</small></button>` : `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-co="1">友だちを誘う<small>試作：相棒はCPU</small></button>`; }
+  else if (kind === "stage") { const k = stgFix(), q = STAGES[stgOf(k).n - 1]; $("gsT").textContent = `${stgName(k)}　${q.name}`; if (ROOM.on && ROOM.v.phase === "final") $("gsD").textContent = "この出撃は、もう終わっています"; else $("gsD").innerHTML = `<span>${q.hint}</span><em>目安の火力 ${Math.round(stgPow(k) / 2)}</em>`; /* 目安は1機ぶん(下の「総合火力」と比べられる) */ $("gsR").innerHTML = rideRow(); $("gsM").hidden = true; $("gsB").innerHTML = ROOM.on ? roomBtns() : ROOM.io ? `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-inv="1">友だちを誘う<small>リンクを送って、2人で挑む</small></button>` : `<button type="button" class="go" data-go="solo">ひとりで挑戦</button><button type="button" class="go alt" data-co="1">友だちを誘う<small>試作：相棒はCPU</small></button>`; }
   else {
     $("gsT").textContent = kind === "raid" ? "強襲　ギガント改" : `友だちと協力　${stgName(stgFix())}`;
     $("gsD").textContent = kind === "raid" ? (ROOM.on && ROOM.v.phase === "final" ? "この出撃は、もう終わっています" : "敵がとても強い。機体の設計書が出やすく、強襲でしか出ない設計書もある") : "2機で一緒に戦う。試作なので、相棒はCPUが動かします";
@@ -5476,7 +5575,7 @@ async function cloudFlush() {
 document.addEventListener("visibilitychange", () => { if (document.hidden) cloudFlush(); }); // 画面を閉じる・切り替える時は、待たずに控えを取る
 { let tm = 0; $("gmCloud").onclick = () => { SE("tap"); const e = $("gmCloudT"); e.textContent = CL_TXT[CL.st]; e.hidden = false; clearTimeout(tm); tm = setTimeout(() => (e.hidden = true), 3400); }; }
 // 開く時の流れ(記録を読む → 試作の配布)。保管場所の記録に入れ替える時も、まっさらに戻してから同じ流れを通す
-const SAVE_KEYS = ["coins", "clr", "own", "awk", "mat", "bp", "nid", "gift", "lo", "ride"];
+const SAVE_KEYS = ["coins", "clr", "todo", "own", "awk", "mat", "bp", "nid", "gift", "lo", "ride"];
 const BOOT0 = JSON.stringify({ S: Object.fromEntries(SAVE_KEYS.map((k) => [k, S[k]])), INV }); // 記録を読む前の、まっさらな状態
 function recBoot(rec) { BOOTING = true; load(rec); if (!SAVE_SID) SAVE_SID = newSid(); giftOnce(); giftPlanes(); giftPlanes(GIFT3, GIFT3_IDS); protoGive(); BOOTING = false; S.plane = S.ride; eqSync(); caption(); panel(false); ownUI(); }
 function adopt(rec) {
@@ -5487,7 +5586,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgNew, stgNext, FOE_IMG, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
