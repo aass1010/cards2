@@ -108,13 +108,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stg{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);align-items:end;background:rgba(43,29,18,.45)}#stg[hidden]{display:none}
 #stg .stc{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-height:calc(100% - env(safe-area-inset-top) - 14px);padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:3px solid #2b1d12;border-radius:22px 22px 0 0;background:#fff7d6;animation:up .2s ease}
 #stg .sth{display:flex;align-items:center;justify-content:space-between}#stg .sth b{font-size:20px;font-weight:900}#stg .sth button{width:40px;height:40px;border:3px solid #2b1d12;border-radius:50%;background:#fff;font-weight:900}
-#stgL{flex:1 1 auto;min-height:0;display:grid;gap:8px;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 5px}#stg .sth{flex:none}
-#stgL button{display:grid;grid-template-columns:62px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:56px;padding:6px 8px;border:3px solid #2b1d12;border-radius:14px;background:#fff;color:#2b1d12;text-align:left;box-shadow:0 3px 0 rgba(43,29,18,.3)}
-#stgL button>b{display:grid;place-items:center;height:38px;border-radius:9px;background:#2b1d12;color:#fff;font-size:19px;font-weight:900}
-#stgL button>span{display:grid;min-width:0;line-height:1.25}#stgL strong{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stgL small{font-size:11.5px;font-weight:800;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stgL button>em{justify-self:end;font-style:normal;font-size:11.5px;font-weight:900;padding:2px 7px;border:2px solid #2b1d12;border-radius:99px;background:#ffd21a;white-space:nowrap}#stgL button>em:empty{visibility:hidden}
+#stgL{flex:1 1 auto;min-height:0;display:grid;gap:12px;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:10px 5px}#stg .sth{flex:none}
+/* 面の入り口 = 鉄のとびら(ボルトを打った鉄の板・番号の板・その面の最後に出る相手の丸窓)。見分けは3つだけで、1つの見た目に意味は1つ:
+   番号の板が黄色 = クリアした面(まだの面は黒い板) / 赤い枠と赤い札 = 次の面(NEW) / とびらが暗い鉄 = ボスの面 */
+#stgL button{--bolt:#5d6a80;--door:linear-gradient(180deg,#f6f8fb 0,#dbe3ee 49%,#c2cedd 50%,#d3dce8 100%);position:relative;display:grid;grid-template-columns:70px minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:68px;padding:7px 9px 7px 8px;border:3px solid #2b1d12;border-radius:10px;color:#2b1d12;text-align:left;box-shadow:0 4px 0 #2b1d12;background:radial-gradient(circle at 7px 7px,var(--bolt) 0 2.3px,transparent 3px),radial-gradient(circle at calc(100% - 7px) 7px,var(--bolt) 0 2.3px,transparent 3px),radial-gradient(circle at 7px calc(100% - 7px),var(--bolt) 0 2.3px,transparent 3px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),var(--bolt) 0 2.3px,transparent 3px),var(--door)}
+#stgL button.bs{--bolt:#aab6c8;--door:linear-gradient(180deg,#5b6779 0,#454f5f 49%,#363f4d 50%,#414b5a 100%);color:#fff}
+#stgL button.new{box-shadow:0 4px 0 #2b1d12,0 0 0 4px #e2203a,0 4px 0 4px #e2203a}
+#stgL button>b{display:grid;place-items:center;box-sizing:border-box;height:52px;margin-left:6px;border:3px solid #2b1d12;border-radius:7px;background:#15181e;color:#fff;font-size:23px;font-weight:900;box-shadow:inset 0 0 0 2px #8e9db3}
+#stgL button.cl>b{background:#ffd21a;color:#2b1d12;box-shadow:inset 0 -4px 0 rgba(43,29,18,.16)}
+#stgL button>span{display:grid;min-width:0;line-height:1.25}#stgL strong{font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stgL small{font-size:11px;font-weight:800;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stgL .fc{display:block;box-sizing:border-box;width:52px;height:52px;justify-self:end;border:3px solid #2b1d12;border-radius:50%;overflow:hidden;background:#1a1016;box-shadow:0 0 0 3px #93a2b8}#stgL .fc img{display:block;width:128%;height:128%;margin:-14%;object-fit:cover}
+#stgL button>em{position:absolute;right:-7px;top:-11px;font-style:normal;font-size:11.5px;font-weight:900;padding:2px 8px;border:2px solid #2b1d12;border-radius:99px;background:#ffd21a;color:#2b1d12;white-space:nowrap}#stgL button>em:empty{display:none}
 #stgL button.new>em{background:#e2203a;color:#fff}#stgL button.pop{animation:stpop .7s ease both}@keyframes stpop{0%{opacity:0;transform:translateY(-14px) scale(.96)}55%{opacity:1;transform:translateY(0) scale(1.03)}100%{transform:none}}
-#stgL button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(43,29,18,.3)}
+#stgL button:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d12}#stgL button.new:active{box-shadow:0 1px 0 #2b1d12,0 0 0 4px #e2203a,0 1px 0 4px #e2203a}
+@media (max-width:374px){#stg .stc{padding-left:12px;padding-right:12px}#stgL button{grid-template-columns:64px minmax(0,1fr) 50px;gap:7px}#stgL button>b{margin-left:4px;font-size:22px}#stgL .fc{width:50px;height:50px}} /* 幅のせまい画面: 余白と板を少しつめて、ひとことを1行に入れる */
 #gsS{justify-self:stretch;display:grid;gap:6px;padding:8px 10px;border:3px solid #2b1d12;border-radius:16px;background:#fff}#gsS[hidden]{display:none}#gsS>span{font-size:11.5px;font-weight:800;opacity:.75}
 #gsS .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#gsS .dg i{display:flex;align-items:center;gap:6px;min-width:0;font-style:normal;font-size:14px;font-weight:900;white-space:nowrap}
 #gsS .dpl{display:flex;gap:4px}#gsS .dpl img{flex:1 1 0;min-width:0;max-width:38px;height:26px;object-fit:cover;border-radius:5px;border:2px solid #2b1d12}
@@ -2965,13 +2972,13 @@ const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類
   [92, () => { kabe(-3.6, 6.8); hako(3.8); mines([[0, 0], [-6, 2]]); }], [98, () => bomber(1)], [104, () => { tether(-5, 5, { sp: 1.9 }); darts([-3, 3]); }],
   [112, lead("hakoL")[0]], [114, lead("hakoL")[1]],
 ];
-const STAGES = [ // hint: その面の難しさをひとことで(一覧の札で、印と重ならないよう15文字まで) / cast: 出てくる敵(落ちる物の一覧は、ここから作る。実際に出る敵と合っているかは検査で確かめる)
-  { n: 1, name: "基本の編隊", hint: "目が光ると撃つ。その前に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
+const STAGES = [ // hint: その面の難しさをひとことで(一覧のとびらに1行で入るよう、13文字まで。起動時に確かめる) / boss: ボスの面(とびらが暗い鉄になる) / cast: 出てくる敵(落ちる物の一覧は、ここから作る。実際に出る敵と合っているかは検査で確かめる)
+  { n: 1, name: "基本の編隊", hint: "目が光ると撃つ。先に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
-  { n: 3, name: "バリア", hint: "バリアを割ってから本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
-  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
+  { n: 3, name: "バリア", hint: "バリアを割って、本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
+  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵が、順に出る", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", boss: 1, hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
   { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ" }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す" }, { n: 9, name: "総まとめ", hint: "ここまでの全部が来る" },
-  { n: 10, name: "巨大ボス", hint: "巨大な要塞との長い戦い", waves: WAVES, cast: ["drone", "gun", "boss"] },
+  { n: 10, name: "巨大ボス", boss: 1, hint: "巨大な要塞との長い戦い", waves: WAVES, cast: ["drone", "gun", "boss"] },
 ];
 const PROTO = { stages: false }; // 検査・確認の時だけ true にする: 作ってある面を、最初から全部開ける。置く物は false(クリアした面と、その次の面だけが見える)
 const STAGE_N = STAGES.length, LV_OPEN = 1; // LV_OPEN: 開いているレベルの数(レベル2からは、10面と強さの決まりができてから開く)
@@ -4026,10 +4033,18 @@ function toggleEq(k) {
 function setMode(m) { S.mode = m; S.ps = []; G.on = false; G.over = false; document.body.classList.toggle("play", m === "play"); $("end").hidden = true; fit(); caption(); if (m === "play") { eqUI(); gStart(S.co); } else { panel(false); setTimeout(cloudAdopt, 0); } }
 
 // 選ぶボタンの絵は、同じ仕組みで1枚ずつ描いて写す
+// 面の入り口の丸窓に出す絵(敵の名札 → 絵)。暗い赤の背景で、機体の絵と見分ける
+const FOE_IMG = {}, FOE_PX = 192, FOE_STAGE = { top: L("#15121c"), bot: L("#4d2433"), glow: [.26, .08, .12], floor: L("#120e14"), ring: L("#ff5a7a"), rainbow: 0, stars: 0, lc: [2.8, 2.7, 2.7], rim: [1.1, .5, .6], envT: L("#c9cfdb"), envB: L("#3a2630"), gnd: L("#0e0b10"), exp: 1.08, bloom: .8 };
 function thumbs() {
   const keep = [S.plane, S.yaw, S.pitch, S.t], sz = Math.min(720, Math.round(240 * Math.min(3, Math.max(2, window.devicePixelRatio || 2)))), out = [];
   cv.width = sz; cv.height = sz; targets(sz, sz);
   PLANES.forEach((P, i) => { S.plane = i; S.yaw = .75; S.pitch = .32; S.t = 1.2; render(P, sz, sz, { thumb: 1, dpr: 1 }); out.push(cv.toDataURL("image/png")); });
+  // 面ごとの「最後に出てくる相手」(cast の最後)を1枚ずつ。丸窓は小さいので、小さく写して持つ
+  const pc = document.createElement("canvas"); pc.width = pc.height = FOE_PX; const p2 = pc.getContext("2d");
+  for (const q of STAGES) { if (!q.waves) continue; const id = q.cast[q.cast.length - 1], D = EN[id]; if (!D || id in FOE_IMG) continue;
+    try { const e = Object.assign({ t: 0, x: 0, z: 0 }, D.init ? D.init() : {}), reach = D.reach || Math.max(...D.hb.map(([x, z, r]) => Math.hypot(x, z) + r)), k = D.ace ? 1 : (2.05 * (D.sc || 1)) / reach;
+      S.yaw = .7; S.pitch = .42; S.t = 1.2; render({ parts: D.parts.map((p) => ({ m: p.m, f: (t) => M4.mul(M4.sc(k, k, k), p.f(t, e)) })), stage: FOE_STAGE }, sz, sz, { thumb: 1, dpr: 1 });
+      p2.fillStyle = "#1a1016"; p2.fillRect(0, 0, FOE_PX, FOE_PX); p2.drawImage(cv, 0, 0, FOE_PX, FOE_PX); FOE_IMG[id] = pc.toDataURL("image/jpeg", .9); } catch (err) { FOE_IMG[id] = ""; } }
   [S.plane, S.yaw, S.pitch, S.t] = keep; W = H = 0;
   return out;
 }
@@ -4482,7 +4497,7 @@ function ruleCheck() {
   for (const pid of ACE.list) { const P = PLANES[PIDX[pid]], e = EN["ace_" + pid]; need(!!P && !!e, `機体ボス「${pid}」: 機体の表にない`); if (!P || !e) continue;
     need(Object.keys(P.foe || {}).every((f) => f in e.atk) && (!e.atk.dive || e.atk.dive.w > 0), `機体ボス「${pid}」: 得意技(foe)が、敵の攻撃に入っていない`);
     need(!!e.atk.bomb === !!P.mounts.missile && !!e.atk.bigbeam === !!P.mounts.beam && !!e.def.barrier === !!P.mounts.shield && !!EN["wing_" + pid] === !!P.mounts.drone, `機体ボス「${pid}」: 攻撃は、その機体の取り付け口がある種類だけ(ミサイル → 爆撃 / ビーム砲 → 大ビーム / シールド → バリア / ドローン → 子機)`); }
-  STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない");
+  STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); need([...(q.hint || "")].length <= 13, `ステージ「${q.name}」: ひとことが長い(一覧のとびらに1行で入るのは、13文字まで。書体が変わって字が太っても切れない長さ)`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない");
   // 固有技・友情技(説明の文は数字から作る)
   for (const [id, k] of Object.entries(SK)) {
     need(k.name && typeof k.d === "function", `固有技「${id}」: 名前か説明がない`);
@@ -5205,10 +5220,10 @@ function sheetFit() { // 出撃前の画面が上にはみ出す時は、相棒�
   const lim = 10 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0), over = c.getBoundingClientRect().height - ($("gmSheet").getBoundingClientRect().height - lim); if (over > 0) { m.style.maxHeight = Math.max(130, m.getBoundingClientRect().height - over) + "px"; const on = m.querySelector("button.on"); if (on) on.scrollIntoView({ block: "nearest" }); }
 }
 const PAPER_I = (c) => `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2h8l3.5 3.5V18h-11.5z" fill="#fffaf0" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 8.5h5.5M7.5 11.5h5.5M7.5 14.5h3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-function stageList() { // 面の一覧: 縦に並ぶ横長の札。押すと、その面の画面が開く
+function stageList() { // 面の一覧: 縦に並ぶ鉄のとびら。押すと、その面の画面が開く
   const lv = stgOf(stgFix()).lv, base = (lv - 1) * STAGE_N; $("stT").textContent = `挑戦　レベル${lv}`;
   const nw = stgNew(), pop = S.popSt; S.popSt = 0; // 見えるのは、クリアした面と、その次の面だけ。まだ開いていない面・作っていない面は出さない
-  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = k <= S.clr, tag = cl ? "クリア" : k === nw ? "NEW" : ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><em>${tag}</em></button>`; }).join("");
+  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = k <= S.clr, tag = cl ? "クリア" : k === nw ? "NEW" : ""; const face = FOE_IMG[q.cast[q.cast.length - 1]] || ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}${q.boss ? " bs" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${tag}</em></button>`; }).join("");
 }
 function dropUI(k) { const d = stgDrops(k), e = $("gsS"); // 落ちる物(確率は出さない)
   e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
@@ -5472,7 +5487,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgNew, stgNext, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgNew, stgNext, FOE_IMG, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
