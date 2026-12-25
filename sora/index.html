@@ -113,7 +113,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stgL button>b{display:grid;place-items:center;height:38px;border-radius:9px;background:#2b1d12;color:#fff;font-size:19px;font-weight:900}
 #stgL button>span{display:grid;min-width:0;line-height:1.25}#stgL strong{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stgL small{font-size:11.5px;font-weight:800;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stgL button>em{justify-self:end;font-style:normal;font-size:11.5px;font-weight:900;padding:2px 7px;border:2px solid #2b1d12;border-radius:99px;background:#ffd21a;white-space:nowrap}#stgL button>em:empty{visibility:hidden}
-#stgL button:disabled{opacity:.45;box-shadow:none}#stgL button.soon{border-style:dashed}#stgL button.soon>em{background:#fff;border-style:dashed}
+#stgL button.new>em{background:#e2203a;color:#fff}#stgL button.pop{animation:stpop .7s ease both}@keyframes stpop{0%{opacity:0;transform:translateY(-14px) scale(.96)}55%{opacity:1;transform:translateY(0) scale(1.03)}100%{transform:none}}
 #stgL button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(43,29,18,.3)}
 #gsS{justify-self:stretch;display:grid;gap:6px;padding:8px 10px;border:3px solid #2b1d12;border-radius:16px;background:#fff}#gsS[hidden]{display:none}#gsS>span{font-size:11.5px;font-weight:800;opacity:.75}
 #gsS .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#gsS .dg i{display:flex;align-items:center;gap:6px;min-width:0;font-style:normal;font-size:14px;font-weight:900;white-space:nowrap}
@@ -2965,23 +2965,31 @@ const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類
   [92, () => { kabe(-3.6, 6.8); hako(3.8); mines([[0, 0], [-6, 2]]); }], [98, () => bomber(1)], [104, () => { tether(-5, 5, { sp: 1.9 }); darts([-3, 3]); }],
   [112, lead("hakoL")[0]], [114, lead("hakoL")[1]],
 ];
-const STAGES = [ // hint: その面の難しさをひとことで / cast: 出てくる敵(落ちる物の一覧は、ここから作る。実際に出る敵と合っているかは検査で確かめる)
-  { n: 1, name: "基本の編隊", hint: "ザコは目が光ると撃つ。その前に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
+const STAGES = [ // hint: その面の難しさをひとことで(一覧の札で、印と重ならないよう15文字まで) / cast: 出てくる敵(落ちる物の一覧は、ここから作る。実際に出る敵と合っているかは検査で確かめる)
+  { n: 1, name: "基本の編隊", hint: "目が光ると撃つ。その前に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
   { n: 3, name: "バリア", hint: "バリアを割ってから本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
-  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "敵のエース。赤い帯は急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
+  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
   { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ" }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す" }, { n: 9, name: "総まとめ", hint: "ここまでの全部が来る" },
   { n: 10, name: "巨大ボス", hint: "巨大な要塞との長い戦い", waves: WAVES, cast: ["drone", "gun", "boss"] },
 ];
-const PROTO = { stages: true }; // 試作の間だけ: 作ってある面を、最初から全部開ける(本家に渡す時に false にする)
+const PROTO = { stages: false }; // 検査・確認の時だけ true にする: 作ってある面を、最初から全部開ける。置く物は false(クリアした面と、その次の面だけが見える)
 const STAGE_N = STAGES.length, LV_OPEN = 1; // LV_OPEN: 開いているレベルの数(レベル2からは、10面と強さの決まりができてから開く)
 const stgOf = (k) => ({ lv: Math.floor((k - 1) / STAGE_N) + 1, n: ((k - 1) % STAGE_N) + 1 }); // 通し番号(1から) → レベルと面
 const stgName = (k) => { const q = stgOf(k); return `${q.lv}-${q.n}`; };
-const stgOpen = (k) => Number.isInteger(k) && k >= 1 && (PROTO.stages || k <= S.clr + 1) && k <= STAGE_N * LV_OPEN && !!STAGES[stgOf(k).n - 1].waves; // 1つ前までクリアしていて、作ってある面
-function stgFix() { if (!stgOpen(S.stage)) { let k = Math.min(S.clr + 1, STAGE_N * LV_OPEN); while (k > 1 && !stgOpen(k)) k--; S.stage = k; } return S.stage; }
+// ── 面の開き方 ── 見えるのは「クリアした面」と「その次の面」だけ(最初から全部は見せない。クリアすると、次の面が現れる)
+//  ・まだ作っていない面は、一覧に出さず、とばして数える(1-5 の次が、作ってある 1-10 なら、1-5 をクリアすると 1-10 が現れる)
+//  ・S.clr は「ここまで全部クリア」の通し番号(友だちの面を一緒にクリアした時も、そこまで進んだ事になる)
+const stgMade = (k) => Number.isInteger(k) && k >= 1 && k <= STAGE_N * LV_OPEN && !!STAGES[stgOf(k).n - 1].waves;          // 作ってある面
+const stgPrev = (k) => { for (let j = k - 1; j >= 1; j--) if (stgMade(j)) return j; return 0; };                              // 1つ前の、作ってある面(なければ 0)
+const stgNext = (k) => { for (let j = k + 1; j <= STAGE_N * LV_OPEN; j++) if (stgMade(j)) return j; return 0; };                // 1つ先の、作ってある面(なければ 0)
+const stgOpen = (k) => stgMade(k) && (PROTO.stages || S.clr >= stgPrev(k));                                                 // 開いている(見える)面: 作ってあって、1つ前の面までクリアしている
+const stgNew = () => { for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgOpen(k) && k > S.clr) return k; return 0; };      // 開いている中で、まだクリアしていない面(いちばん手前。なければ 0)
+// えらんでいる面を、えらべる面に直す。2人プレイ(部屋・通信)の間は、えらぶ人(親)の面のまま(自分がまだ開けていない面でも、いっしょに行ける)
+function stgFix() { if (!(ROOM.on || NET.on ? stgMade(S.stage) : stgOpen(S.stage))) { let k = STAGE_N * LV_OPEN; while (k > 1 && !stgOpen(k)) k--; S.stage = k; } return S.stage; }
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
 function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => (D.some((d) => d.plane) && PLANES[i].drop && PLANES[i].drop.solo > 0) || D.some((d) => d.planeId === PLANES[i].id)) }; } // 機体の設計書: ボスが落とす分(機体ごとの重み)と、機体ボスが落とす分(その機体)
-function stageClear(k) { if (k > S.clr) S.clr = k; if (stgOpen(k + 1)) S.stage = k + 1; save(); } // クリア: 次の面が開く(協力でクリアしても、自分の記録に付く)
+function stageClear(k) { const was = stgNew(); if (k > S.clr) S.clr = k; const j = stgNext(k); if (j && stgOpen(j) && !(ROOM.on || NET.on)) S.stage = j; const now = stgNew(); if (now && now !== was) S.popSt = now; /* 新しく現れた面(次に一覧を開いた時に、1回だけ目立たせる) */ save(); } // クリア: 次の面が現れる(協力でクリアしても、自分の記録に付く)
 
 // ════ 敵の部品 ════ 敵は「動き + 攻撃 + 守り」の組み合わせで作る。ここは攻撃(EATK)と守り(EDEF)の部品
 // 決まり: 2ダメージの攻撃(dmg が 2 以上)は、必ず予告(warn 秒)つき。予告なしの2ダメージは作らない(起動時に検査)
@@ -5161,12 +5169,12 @@ function roomGot(v, off = 0, fresh = false) { // fresh: 外の画面が、ほか
   if (v.out && v.out[0]) roomAct({ t: "back" }, (x) => !(x.out && x.out[0])); // 「部屋を出る」で出たあと、招待のリンクから入り直した: 相手の画面の「部屋を出ました」を消す
   if (v.phase === "play") { if (!p || p.phase !== "play" || p.start !== v.start) roomGo(v); return; }
   clearTimeout(ROOM.tm);
-  if (v.phase === "final") { if (S.mode === "play" && G.on) { if (NET.on && !G.over && !G.result) { G.result = v.res === "win" ? "win" : "lose"; G.end = .6; } return roomEnd(); } S.stage = stgOpen(v.stage) ? v.stage : 1; if (!p) showMenu(); sheetOpen(roomKind()); return; } // 結果の画面にいる時は、そのボタンを新しくする。いない時(開き直した)は、支度の画面の形で出す
+  if (v.phase === "final") { if (S.mode === "play" && G.on) { if (NET.on && !G.over && !G.result) { G.result = v.res === "win" ? "win" : "lose"; G.end = .6; } return roomEnd(); } S.stage = stgMade(v.stage) ? v.stage : 1; if (!p) showMenu(); sheetOpen(roomKind()); return; } // 結果の画面にいる時は、そのボタンを新しくする。いない時(開き直した)は、支度の画面の形で出す
   if (v.phase !== "prep") return;
   if (S.mode === "play") { rvClear(); netEnd(); setMode("show"); }     // 結果の画面から、支度へもどる
   if (v.host && ROOM.want) { const w = ROOM.want, raid = !!w.raid && raidNow().on; roomWant(null); // 誘う時にえらんだ面(強襲)を、部屋に伝える。自分の画面は、返事を待たずにその面にしておく(1-1が一瞬見えないように)
     if (stgOpen(w.stage) && (v.stage !== w.stage || !!v.raid !== raid)) { v.stage = w.stage; v.raid = raid; roomAct({ t: "stage", k: w.stage, raid }, (x) => x.phase !== "prep" || (x.stage === w.stage && !!x.raid === raid)); } }
-  S.stage = stgOpen(v.stage) ? v.stage : 1; roomRaidFix();
+  S.stage = stgMade(v.stage) ? v.stage : 1; roomRaidFix();
   if (!p || p.phase !== "prep" || fresh) { showMenu(); sheetOpen(roomKind()); }      // 部屋に入った・もう1回・ほかの画面(ゲームえらびなど)からもどった: 支度の画面を出す
   else if (!$("gmSheet").hidden && ["stage", "raid"].includes($("gmSheet").dataset.kind) && $("gsL").hidden) sheetOpen(roomKind()); // 開いている時だけ、中身を新しくする(格納庫にいる人を引きもどさない)
 }
@@ -5199,7 +5207,8 @@ function sheetFit() { // 出撃前の画面が上にはみ出す時は、相棒�
 const PAPER_I = (c) => `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2h8l3.5 3.5V18h-11.5z" fill="#fffaf0" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 8.5h5.5M7.5 11.5h5.5M7.5 14.5h3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 function stageList() { // 面の一覧: 縦に並ぶ横長の札。押すと、その面の画面が開く
   const lv = stgOf(stgFix()).lv, base = (lv - 1) * STAGE_N; $("stT").textContent = `挑戦　レベル${lv}`;
-  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1, op = stgOpen(k), tag = !q.waves ? "準備中" : k <= S.clr ? "クリア" : ""; return `<button type="button" data-st="${k}" class="${q.waves ? "" : "soon"}"${op ? "" : " disabled"}><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><em>${tag}</em></button>`; }).join("");
+  const nw = stgNew(), pop = S.popSt; S.popSt = 0; // 見えるのは、クリアした面と、その次の面だけ。まだ開いていない面・作っていない面は出さない
+  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = k <= S.clr, tag = cl ? "クリア" : k === nw ? "NEW" : ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><em>${tag}</em></button>`; }).join("");
 }
 function dropUI(k) { const d = stgDrops(k), e = $("gsS"); // 落ちる物(確率は出さない)
   e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
@@ -5463,7 +5472,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgNew, stgNext, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
