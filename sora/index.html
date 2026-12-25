@@ -585,7 +585,7 @@ body.lt #lower{gap:calc(7px - 2px*var(--lt));padding-top:calc(4px - 2px*var(--lt
   <div id="awT" hidden></div>
   <div id="msg"></div>
   <div id="hud">
-    <div id="hp"></div><div id="sc">0</div><button id="quit" type="button" aria-label="格納庫に戻る">✕</button><div id="eqh"></div>
+    <div id="fxt"></div><div id="hp"></div><div id="sc">0</div><button id="quit" type="button" aria-label="格納庫に戻る">✕</button><div id="eqh"></div><div id="stx" aria-hidden="true"></div>
     <div id="bb" hidden><b>ギガント</b><div><i id="bhp"></i></div></div>
     <div id="tel"></div><div id="dn" aria-hidden="true"></div><div id="dp" aria-hidden="true"></div><div id="hurt"></div><div id="glint"></div>
     <div id="cotag" class="cot" hidden></div>
@@ -850,6 +850,12 @@ body.play #stage{position:fixed;inset:0;z-index:30;height:auto;touch-action:none
 #cont span{font-size:11.5px;font-weight:700;color:var(--mu)}
 #tel.link{color:#fff;text-shadow:0 0 12px rgba(120,200,255,.9),0 2px 0 rgba(0,0,0,.6)}
 #dn .k5{font-size:15px;color:#fff;padding:2px 8px;background:rgba(21,24,30,.75);-webkit-text-stroke:0}
+#dn .k8{font-size:12.5px;color:#15181e;padding:3px 9px;background:#fff;-webkit-text-stroke:0}
+#fxt{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(120% 90% at 50% 62%,rgba(30,60,150,.10) 30%,rgba(12,24,84,.5) 100%);mix-blend-mode:multiply}
+#stx{position:absolute;left:10px;top:calc(44px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:4px 6px;max-width:calc(100% - 72px);pointer-events:none;transition:top .2s}
+#stx.r2{top:calc(72px + env(safe-area-inset-top))}#stx.b{top:calc(80px + env(safe-area-inset-top))}#stx.b.r2{top:calc(108px + env(safe-area-inset-top))}
+#stx .sx{display:grid;grid-template-columns:16px auto 46px;align-items:center;gap:6px;padding:3px 10px 3px 7px;background:rgba(21,24,30,.8);color:#f3f6fa;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);font-weight:900;font-size:12px;line-height:1.1;white-space:nowrap}
+#stx svg{width:16px;height:16px;display:block}#stx i{height:6px;background:rgba(255,255,255,.2);overflow:hidden;display:block}#stx u{display:block;height:100%;width:calc(var(--f,0) * 100%);background:#57e08c}
 </style>
 <div id="awx" hidden></div>
 <div id="eq" hidden></div>
@@ -1914,8 +1920,10 @@ void main(){
     float r=abs(d.x)/max(pow(max(1.-s,0.),.7)*.6,1e-3); a=1.-smoothstep(.6,1.,r); c=mix(B,A,1.-smoothstep(.1,.7,s+r*.3)); add=B*exp(-dot(d,d)*4.)*.15;
   } else if(k<8.5){ // ためる光: 吸いこまれる渦と芯。p1=たまり具合
     float r=length(d), g=atan(d.y,d.x), sw=nz(vec2(g*1.6+r*5.+uT*7.,r*3.+uT*9.)); float cr=.16+.22*p1; float f=smoothstep(.55,.8,sw)*(1.-smoothstep(.5,1.,r))*smoothstep(cr*.8,cr*1.5,r); a=max(1.-smoothstep(cr*.85,cr,r),f*.8); c=mix(B,A,1.-smoothstep(cr*.35,cr*.95,r)); add=B*exp(-r*r*7.)*(.2+.35*p1);
-  } else { // 弾の前の衝撃波(薄い白い弧)
-    vec2 q=vec2(d.x,d.y); float m=abs(q.y-.72+q.x*q.x*1.25), e=m/(.05+.03*abs(q.x)); a=(1.-smoothstep(.2,1.,e))*(1.-smoothstep(.35,.92,abs(q.x)))*.8; c=mix(B,A,.7); }
+  } else if(k<9.5){ // 弾の前の衝撃波(薄い白い弧)
+    vec2 q=vec2(d.x,d.y); float m=abs(q.y-.72+q.x*q.x*1.25), e=m/(.05+.03*abs(q.x)); a=(1.-smoothstep(.2,1.,e))*(1.-smoothstep(.35,.92,abs(q.x)))*.8; c=mix(B,A,.7);
+  } else { // しるし(山形 = 強くなる。覚醒のしるしと同じ形)。ふちは色、芯は白に近い
+    float m=abs(d.y-(.46-abs(d.x)*1.05))*.69, th=.17; a=(1.-smoothstep(th,th+.05,m))*(1.-smoothstep(.8,.9,abs(d.x))); c=mix(B,A,1.-smoothstep(.02,th*.75,m)); add=B*exp(-m*m*26.)*.3*(1.-smoothstep(.75,1.,abs(d.x))); }
   a=clamp(a,0.,1.)*al; o=vec4((c*a+add*al)/uEnc,a); }`;
 const FS_BRIGHT = `#version 300 es
 precision highp float; in vec2 vUv; uniform sampler2D uS; uniform float uEnc, uTh; out vec4 o;
@@ -2396,7 +2404,7 @@ function alongM(p, d) { const z = V.norm(d), up = Math.abs(z[1]) > .95 ? [1, 0, 
 // 武器の見た目は種類(キャノン・ドローン…)では決めない。型ごとに look を書き、「撃つ瞬間 muz・飛んでいる姿 fly・当たった瞬間 hit」を、下の部品を組み合わせて設計する。
 // 新しい武器に合う部品がなければ、ここに1つ足して、その型の look に書くだけ(戦闘や描画の側は触らない)。見て自然かどうかは、決まりではなく実際の画面で決める
 //   mesh/at = 本体(縁取りつき)  glow = 炎や光(D は描く道具)  tick = 飛びながら残していく物(煙)  fx = その瞬間に出す物。need = その部品に書く色
-const FXK = { plume: 0, bolt: 1, smoke: 2, flash: 3, fire: 4, ring: 5, ray: 6, spark: 7, charge: 8, bow: 9 }; // 描き方の番号(FS_FX の中と同じ順)
+const FXK = { plume: 0, bolt: 1, smoke: 2, flash: 3, fire: 4, ring: 5, ray: 6, spark: 7, charge: 8, bow: 9, mark: 10 }; // 描き方の番号(FS_FX の中と同じ順)
 // 表の色から、炎の色(濃い)と芯の色(白に近い)を作る。明るくしすぎると何色でも白く飛ぶので、明るさはここで決める
 const hueOf = (c) => { const m = Math.max(...c) || 1; return c.map((v) => v / m); };
 const deepB = (c) => hueOf(c).map((v) => Math.pow(v, 1.75) * 1.7), hotA = (c) => { const h = hueOf(c), w = h[0] > h[2] ? [1, .93, .7] : [.86, .95, 1]; return h.map((v, i) => lerp(v, w[i], .8) * 4); };
@@ -2700,6 +2708,11 @@ function render(P, W, H, opt = {}) {
           quad(md, V.mul(R, .3 + near * .35), V.mul(Up, .3 + near * .35), [...V.mul([1, 1, 1], 1.1 * f), 0]); } }
       for (const w of [G.wreck, p.down]) if (w) { const f = w.t / RESCUE.time, c = w.on ? [1.2, 4.4, 1.6] : [4, 1, .8]; quad([w.x, .3, w.z], [RESCUE.r * (.55 + .45 * f), 0, 0], [0, 0, RESCUE.r * (.55 + .45 * f)], [...V.mul(c, .9), 2]); if (w.g > 0) quad([w.x, .35, w.z], V.mul(R, RESCUE.r * w.g * .8), V.mul(Up, RESCUE.r * w.g * .8), [.5, 1.8, .6, 0]); }
       if (G.barT > 0) { const f = Math.min(1, G.barT * 3); if (G.alive) bubble([G.x, .5, G.z], 1.9, f); if (p2Up()) bubble([p.x, .5, p.z], 1.9, f); }
+      // かかっている技を、効いている機体の体で見せる(札は stxHud)。山形 = 強くなる(機体の色)。切れる1秒前から点滅
+      for (const [o, X, tt, on] of [[G, P, G.buffT, G.alive], [p, Q, p.buffT, p2Up()]]) { if (!(tt > 0) || !on) continue; const c6 = V.mul(L(X.ac), 6), fade = Math.min(1, tt * 2) * (tt < 1 ? (Math.sin(t * 30) > 0 ? 1 : .4) : 1), r = X.hbR || 1.6;
+        quad([o.x, .1, o.z], [r * 1.5, 0, 0], [0, 0, r * 1.5], [...V.mul(L(X.ac), .2 * fade), 0]);
+        for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const h = (t * .8 + i / 3) % 1, a = Math.sin(Math.min(1, h * 1.2) * Math.PI) * fade; fx(FXK.mark, [o.x + sd * (r * .78 + .15), .82, o.z - 1.25 + h * 2.9], [.46, 0, 0], [0, 0, .46], hotA(c6), a, deepB(c6), 0, 0, 0); } }
+      if (G.safeT > 0) { const f = Math.min(1, G.safeT * 3) * (G.safeT < .6 ? (Math.sin(t * 30) > 0 ? 1 : .4) : 1); for (const [o, on] of [[G, G.alive], [p, p2Up()]]) { if (!on) continue; for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 + t * 1.6, r = 1.55 + .12 * Math.sin(t * 9 + i); face(FXK.fire, [o.x + Math.sin(a) * r, .7, o.z + Math.cos(a) * r], .62, hotA([6, 2.4, .4]), .75 * f, deepB([6, 2.4, .4]), i * 1.7, (t * 1.3 + i * .21) % 1, 0); } } } // 無敵(炎の翼): 炎の色の膜
     }
     if (game && showMe && G.cd) {
       if (S.eq.beam && WP.beam) { const ms = eqW("beam"), wb = WP.beam; if (G.beamT > 0) { const f = Math.min(1, (G.beamD - G.beamT) * 10, G.beamT * 8) * (.88 + .12 * Math.sin(t * 70)); for (const r of beamRays(P, wb, ms)) { const dir = [Math.sin(r.a), 0, Math.cos(r.a)]; beamDraw(r.m, (G.B.zT + 4 - r.m[2]) / dir[2], f, dir, wb.fx.w, wb.pr, wb.fx.look, r.sw); } } else if (G.cd.beam < .7) for (const a of ms) charge(a, (1 - G.cd.beam / .7) * wb.fx.w, wb.fx.look); }
@@ -2717,10 +2730,12 @@ function render(P, W, H, opt = {}) {
     if (game) {
       for (const a of G.arcs) { const f = 1 - a.t / .22; let p = [a.a[0], .8, a.a[1]]; for (let i = 1; i <= 4; i++) { const k = i / 4, j = i < 4 ? Math.sin(a.s + i * 2.3 + t * 40) * .45 : 0, q = [lerp(a.a[0], a.b[0], k) + j, .8, lerp(a.a[1], a.b[1], k) - j * .5], d = V.sub(q, p), l = Math.hypot(d[0], d[2]) || .01; streak(V.mul(V.add(p, q), .5), d, l, .3 * f, V.mul(PCOL.連鎖, .55 * f)); streak(V.mul(V.add(p, q), .5), d, l, .1 * f, V.mul(PCOL.連鎖, 1.4 * f)); streak(V.mul(V.add(p, q), .5), d, l, .035 * f, [6 * f, 6 * f, 6 * f]); p = q; } }
       // スローの敵は、輪で囲まず(バリアに見えるので)、本体を青白く冷えた色にする。氷のかけらは戦闘の中で散らす
-      for (const b of G.pb) { if (b.lk) lookGlow(D, b, [b.x, b.y, b.z], [b.vx, 0, b.vz]); else streak([b.x, b.y, b.z], [b.vx, 0, b.vz], b.len, b.w, b.c); }
+      for (const b of G.pb) { const up = (PEER_SRC.has(b.src) ? G.p2 && G.p2.buffT > 0 : G.buffT > 0) ? 1 : 0; /* 攻撃力アップの間は、その機体の弾が太く明るい */ if (b.lk) lookGlow(D, b, [b.x, b.y, b.z], [b.vx, 0, b.vz]); else { streak([b.x, b.y, b.z], [b.vx, 0, b.vz], b.len * (up ? 1.25 : 1), b.w * (up ? 1.55 : 1), up ? V.mul(b.c, 1.35) : b.c); if (up) streak([b.x, b.y, b.z], [b.vx, 0, b.vz], b.len * 1.6, b.w * 2.6, V.mul(b.c, .28)); } }
       for (const e of G.en) if (!e.dead) enemyFx(D, e, t, G.B); hazardFx(D, t);
+      if (G.muteT > 0) { const f = Math.min(1, G.muteT * 2.5); for (const e of G.en) { if (e.dead || e.dying || !aimable(e, G.B)) continue; const k = EN[e.type].sc || 1, r0 = radOf(e), mz = (EN[e.type].muz || 0) * k * .55, nn = isBoss(e) ? 9 : r0 > 1 ? 6 : 3; // 目くらまし: 撃てない間、敵が煙に巻かれ続ける
+          for (let i = 0; i < nn; i++) { const h = (t * .55 + i / nn + (e.id % 7) * .13) % 1, a = i * 2.4 + e.id, rr = r0 * (.25 + .35 * ((i * .618) % 1)); face(FXK.smoke, [e.x + Math.sin(a) * rr + Math.sin(t * .8 + i) * .12, 1 + h * .5, e.z - mz + Math.cos(a) * rr * .6 - h * .25], r0 * (.7 + .45 * h), [.2, .17, .24], 1 * f * Math.sin(Math.min(1, h * 1.25 + .1) * Math.PI), [.03, .025, .045], i * 3.1 + e.id, h, 0); } } }
       for (const e of G.en) { const A = EN[e.type].ace; if (!A || e.dead) continue; const X = PLANES[PIDX[A]], k = EN[e.type].sc, M = chain(M4.tr(e.x, 0, e.z), M4.ry(Math.PI), M4.rz(e.roll || 0), M4.sc(k, k, k)); for (const g of X.glows(t)) { const c = xf(M, g.p), col = [...g.c, g.k]; if (g.k === 2) quad(c, V.mul(xf(M, g.ax, 0), g.s), V.mul(xf(M, g.ay, 0), g.s), col); else quad(c, V.mul(R, g.s * k), V.mul(Up, g.s * k), col); } } // 機体ボス: 機体の噴射の光
-      for (const b of G.eb) quad([b.x, .4, b.z], V.mul(R, .62), V.mul(Up, .62), [1.6, .25, 1.0, 0]);
+      for (const b of G.eb) quad([b.x, .4, b.z], V.mul(R, .62), V.mul(Up, .62), G.slowAllT > 0 ? [.55, .9, 2.2, 0] : [1.6, .25, 1.0, 0]); // 月影でおそくなっている間は、弾も青白い
     }
     const nA = n;
     for (const [c, r, f] of late) { quad(c, V.mul(R, r), V.mul(Up, r), [...V.mul(pc.beam, (game ? .55 : .42) * f), 3]); }
@@ -3386,7 +3401,7 @@ const spark = (p, c, n = 1, s = .1) => { for (let i = 0; i < n; i++) spawn({ p: 
 //  連携技: 2機とも準備ができると光る輪が出る。輪どうしが触れると、2機の連携技が同時に出る
 //  救助: やられた機体は残骸になる。残骸に重なっていると救助ゲージがたまり、満タンで復活。離れると減る
 // ════════════════════════════════════════════════════════════════
-const LINK = { r: 2.6 };                                   // 友情技: 輪が触れる距離(たまるまでの秒数は技ごと。LINKSK の cd)
+const LINK = { r: 2.6, show: 1.8, tagZ: 4.2, tagGap: 50 };                                  // 友情技: 輪が触れる距離(たまるまでの秒数は技ごと。LINKSK の cd)
 const RESCUE = { fill: 2, drain: 1, r: 1.9, time: 15, hpK: .5, inv: 2.2 };    // 救助: 満タンまで2秒、離れると1秒で1本分減る、助けられる時間15秒、復活したら体力半分・2.2秒無敵(コインの復活も同じ)
 const COIN = 5;                                            // 救助が間に合わず戦えなくなった機体は、5コインで戻ってこられる(残骸は救助でしか起こせない)
 const canPay = () => (S.coins || 0) >= COIN;
@@ -3419,36 +3434,36 @@ function aimP(fx, fz) { const c = []; if (G.alive) c.push([G.x, G.z]); if (p2Up(
 const both = (f) => { if (G.alive) f(G.x, G.z, "me"); if (p2Up()) f(G.p2.x, G.p2.z, "p2"); };
 // 機体ごとの友情技(固有技とは別)。自分よりペア全体の得になる技。名前と説明は格納庫・相棒えらびにもそのまま出る
 // 威力は、その機体の総合火力に合わせて決まる(強化や強い機体でも、技だけ弱いまま、にならない)
-// 友情技: 数字は項目に書き、説明(d)と動き(f)の両方がその数字を読む。good は、相棒(CPU)が「今使うといい」と思う時(名前で分かれ道を作らない)
+// 友情技: 数字は項目に書き、説明(d)・出た瞬間のひとこと(t)・動き(f)が、その数字を読む。good は、相棒(CPU)が「今使うといい」と思う時(名前で分かれ道を作らない)
 const LINKSK = {
-  ouen: { name: "応援", cd: 12, dur: 6, k: 1.5, aw: { dur: 8 }, d: (s) => `2機とも${s.dur}秒間、全部の攻撃力が${s.k}倍`, good: ({ boss, en }) => boss || en.length >= 3,
+  ouen: { name: "応援", t: (s) => `2機の攻撃力 ${s.k}倍・${s.dur}秒`, cd: 12, dur: 6, k: 1.5, aw: { dur: 8 }, d: (s) => `2機とも${s.dur}秒間、全部の攻撃力が${s.k}倍`, good: ({ boss, en }) => boss || en.length >= 3,
     f(x, z, pw, who, s) { G.buffT = G.p2.buffT = s.dur; G.buffK = s.k; both((x, z) => { for (let i = 0; i < 22; i++) spawn({ p: [x + rnd(-1, 1), .6, z + rnd(-1, 1)], v: [rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5)], life: rnd(.5, .9), s0: .16, s1: .03, c0: [6, 4.4, 1], drag: 1.5 }); }); } },
-  issei: { name: "一斉ロックオン", cd: 14, n: 12, pow: 2, aw: { pow: 3 }, d: (s) => `ミサイル${s.n}本が敵を追う。威力は総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 3,
+  issei: { name: "一斉ロックオン", t: (s) => `追いかけるミサイル ${s.n}本`, cd: 14, n: 12, pow: 2, aw: { pow: 3 }, d: (s) => `ミサイル${s.n}本が敵を追う。威力は総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 3,
     f(x, z, pw, who, s) { const dm = Math.max(1, Math.round((pw * s.pow) / s.n)); for (let i = 0; i < s.n; i++) { const a = (i / s.n) * Math.PI * 2; G.ms.push({ x, z, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6 + 3, life: 3.2, sp: 15, s: .8, lk: LINK_MSL, dmg: dm, home: 3, src: who === "me" ? "link" : "plink", kind: "core", c: [2.4, 3.6, 6] }); } } },
-  honoo: { name: "炎の翼", cd: 22, heal: 1, safe: 2, r: 5.5, pow: 1, aw: { safe: 3 }, d: (s) => `2機とも体力+${s.heal}・${s.safe}秒無敵。まわりに総合火力${s.pow}秒分`,
+  honoo: { name: "炎の翼", t: (s) => `体力+${s.heal}・無敵${s.safe}秒・まわりに炎`, cd: 22, heal: 1, safe: 2, r: 5.5, pow: 1, aw: { safe: 3 }, d: (s) => `2機とも体力+${s.heal}・${s.safe}秒無敵。まわりに総合火力${s.pow}秒分`,
     good: ({ boss, en, p, s }) => { const mx = (G.x + p.x) / 2, mz = (G.z + p.z) / 2; return G.hp <= Math.ceil(G.max / 2) || p.hp <= Math.ceil(p.max / 2) || boss || en.filter((e) => Math.hypot(e.x - mx, e.z - mz) < s.r + .5).length >= 2; },
     f(x, z, pw, who, s) { both((qx, qz, who) => { if (who === "me") { G.hp = Math.min(G.max, G.hp + s.heal); hud(); } else G.p2.hp = Math.min(G.p2.max, G.p2.hp + s.heal); }); G.safeT = Math.max(G.safeT, s.safe);
     for (const e of G.en) if (aimable(e, G.B) && Math.hypot(e.x - x, e.z - z) < s.r) hit(e, Math.max(1, Math.round(pw * s.pow)), who === "me" ? "link" : "plink", e.x, e.z, 2, "core");
     spawn({ p: [x, .4, z], v: [0, 0, 0], life: .55, s0: 1, s1: s.r, c0: [6, 2.4, .4], c1: [1, .2, 0], k: 2 }); for (let i = 0; i < 40; i++) { const a = rnd(0, 6.283); spawn({ p: [x, .6, z], v: [Math.sin(a) * rnd(4, 9), rnd(.5, 2), Math.cos(a) * rnd(4, 9)], life: rnd(.4, .7), s0: .3, s1: .05, c0: [6, 3, .6], c1: [1, .2, 0], drag: 2 }); } } },
-  tsukikage: { name: "月影", cd: 18, dur: 5, aw: { dur: 7 }, d: (s) => `${s.dur}秒間、敵も敵の弾も${pctTxt(RULE.moonK)}の速さになる`, good: ({ boss }) => boss || G.eb.length >= 10,
+  tsukikage: { name: "月影", t: (s) => `敵と弾が${pctTxt(RULE.moonK)}の速さ・${s.dur}秒`, cd: 18, dur: 5, aw: { dur: 7 }, d: (s) => `${s.dur}秒間、敵も敵の弾も${pctTxt(RULE.moonK)}の速さになる`, good: ({ boss }) => boss || G.eb.length >= 10,
     f(x, z, pw, who, s) { G.slowAllT = s.dur; SE("slow");
     spawn({ p: [x, .4, z], v: [0, 0, 0], life: .9, s0: 1, s1: 16, c0: [.9, 1.6, 3.2], k: 2 }); for (const e of G.en) if (!e.dead) spark([e.x, e.z], [1.4, 2.6, 6], 4, .14); } }, // 敵の動き・攻撃・弾が遅くなる(固有技「月の光」は弾を消す、こちらは遅くする)
-  orikaeshi: { name: "折り返し", cd: 14, pow: .2, aw: { pow: .3 }, d: (s) => `画面の敵の弾をすべて撃ち返す。1発の威力は総合火力の${s.pow}秒分`, good: () => G.eb.length >= 8,
+  orikaeshi: { name: "折り返し", t: (s) => `敵の弾を撃ち返す`, cd: 14, pow: .2, aw: { pow: .3 }, d: (s) => `画面の敵の弾をすべて撃ち返す。1発の威力は総合火力の${s.pow}秒分`, good: () => G.eb.length >= 8,
     f(x, z, pw, who, s) { const dm = Math.max(1, Math.round(pw * s.pow)), src = who === "me" ? "link" : "plink"; SE("reflect"); // 弾が多い場面ほど強い(弾を消すだけの「月の光」とちがい、攻撃に変える)
       for (const b of G.eb) { const l = Math.hypot(b.vx, b.vz) || 1; spark([b.x, b.z], [5, 4.6, 3.6], 3, .14); shot({ x: b.x, z: b.z, vx: (-b.vx / l) * 14, vz: (-b.vz / l) * 14, c: [5, 4.6, 3.6], w: .2, len: .9, r: .3, dmg: dm, src, kind: "reflect" }); }
       G.eb = []; spawn({ p: [x, .4, z], v: [0, 0, 0], life: .7, s0: 1, s1: 14, c0: [2.2, 2.1, 1.7], k: 2 }); } },
-  kyumei: { name: "救命", cd: 20, heal: 2, aw: { heal: 3 }, d: (s) => `2機とも体力+${s.heal}`, good: ({ p }) => G.hp <= 1 || p.hp <= 1 || G.max - G.hp + (p.max - p.hp) >= 2,
+  kyumei: { name: "救命", t: (s) => `2機の体力 +${s.heal}`, cd: 20, heal: 2, aw: { heal: 3 }, d: (s) => `2機とも体力+${s.heal}`, good: ({ p }) => G.hp <= 1 || p.hp <= 1 || G.max - G.hp + (p.max - p.hp) >= 2,
     f(x, z, pw, who, s) { both((qx, qz, w) => healU(w === "me" ? ME : G.p2, s.heal)); SE("heal"); spawn({ p: [x, .4, z], v: [0, 0, 0], life: .7, s0: 1, s1: 9, c0: [1, 4.4, 2.6], k: 2 }); } },
-  otodoke: { name: "おとどけ", cd: 16, n: 3, aw: { n: 5 }, d: (s) => `2機に、素材の小包が${s.n}つずつ届く`, good: ({ en }) => en.length >= 1 && G.eb.length < 6, // 戦いの役には立たない。落ち着いた時に使う
+  otodoke: { name: "おとどけ", t: (s) => `素材の小包 ${s.n}つずつ`, cd: 16, n: 3, aw: { n: 5 }, d: (s) => `2機に、素材の小包が${s.n}つずつ届く`, good: ({ en }) => en.length >= 1 && G.eb.length < 6, // 戦いの役には立たない。落ち着いた時に使う
     f(x, z, pw, who, s) { SE("pick"); spawn({ p: [x, .4, z], v: [0, 0, 0], life: .6, s0: 1, s1: 8, c0: [5, 2.6, 1], k: 2 }); if (!G.loot) return; // 試験の時は、落とし物を数えない
       for (const w of G.co && G.p2 ? ["me", "p2"] : ["me"]) for (let i = 0; i < s.n; i++) G.drops.push({ x: x + rnd(-1.4, 1.4), z: z + rnd(-.4, 1.2), vx: rnd(-3.5, 3.5), vz: rnd(1, 4.5), who: w, g: ["m", pickW(PARCEL_W) - 1, 1], t: 0 }); } },
-  buchinuki: { name: "ぶち抜き", cd: 16, pow: 2.5, aw: { pow: 3.5 }, d: (s) => `前へまっすぐ、敵をすべて貫く大きな砲弾。威力は総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 3,
+  buchinuki: { name: "ぶち抜き", t: (s) => `敵を貫く大きな砲弾`, cd: 16, pow: 2.5, aw: { pow: 3.5 }, d: (s) => `前へまっすぐ、敵をすべて貫く大きな砲弾。威力は総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 3,
     f(x, z, pw, who, s) { SE("bigboom"); puffFx(FXK.ring, [x, .5, z], [0, 0, 0], .4, .6, 3.4, hotA([6, 4.6, 1.4]), deepB([6, 4.6, 1.4]), { al: .8 });
       shot({ x, z: z + .6, vx: 0, vz: 24, c: [6, 4.6, 1.4], w: .55, len: 2, r: .95, dmg: Math.max(1, Math.round(pw * s.pow)), src: who === "me" ? "link" : "plink", kind: "core", pl: 99 }); } },
-  mekuramashi: { name: "目くらまし", cd: 18, dur: 4, aw: { dur: 6 }, d: (s) => `${s.dur}秒間、敵が弾を撃てなくなる`, good: ({ boss, en }) => boss || en.length >= 3 || G.eb.length >= 8,
+  mekuramashi: { name: "目くらまし", t: (s) => `敵は撃てない・${s.dur}秒`, cd: 18, dur: 4, aw: { dur: 6 }, d: (s) => `${s.dur}秒間、敵が弾を撃てなくなる`, good: ({ boss, en }) => boss || en.length >= 3 || G.eb.length >= 8,
     f(x, z, pw, who, s) { G.muteT = s.dur; SE("slow"); spawn({ p: [x, .4, z], v: [0, 0, 0], life: .8, s0: 1, s1: 15, c0: [2.2, .5, 1.8], k: 2 });
       for (const e of G.en) if (!e.dead) for (let i = 0; i < 3; i++) puffFx(FXK.smoke, [e.x + rnd(-.4, .4), .9, e.z + rnd(-.4, .4)], [rnd(-.6, .6), .5, rnd(-.6, .6)], rnd(.7, 1.1), .45, 1.1, [.55, .2, .5], [.2, .06, .2]); } },
-  raitai: { name: "雷の帯", cd: 20, dur: 5, pow: 1, aw: { dur: 7 }, d: (s) => `${s.dur}秒間、2機の間に雷の帯。触れた敵に毎秒、総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 2,
+  raitai: { name: "雷の帯", t: (s) => `2機の間に雷の帯・${s.dur}秒`, cd: 20, dur: 5, pow: 1, aw: { dur: 7 }, d: (s) => `${s.dur}秒間、2機の間に雷の帯。触れた敵に毎秒、総合火力の${s.pow}秒分`, good: ({ boss, en }) => boss || en.length >= 2,
     f(x, z, pw, who, s) { G.tether = { t: s.dur, pw: pw * s.pow, src: who === "me" ? "link" : "plink", acc: 0, va: 1 }; SE("beam", .6); } },
 };
 const pctTxt = (k) => (k === .5 ? "半分" : `${Math.round(k * 100)}%`); // 割合の言い方
@@ -3464,7 +3479,7 @@ function fireLink(P, a = meOn(), b = p2On(), pw2) { // a・b: どちらの技を
   for (let i = 0; i < 26; i++) { const a = rnd(0, 6.283); spawn({ p: [mx, .7, mz], v: [Math.sin(a) * rnd(3, 7), rnd(.5, 2), Math.cos(a) * rnd(3, 7)], life: rnd(.3, .55), s0: .2, s1: .03, c0: V.mul(L(i % 2 ? P.ac : Q.ac), 4), drag: 2 }); }
   // 威力のもと: 自分は今の装備の総合火力、相棒(試作のCPU)は主砲だけで撃つので主砲の火力
   const pw = { me: totalFire(P, S.lo[S.plane], G.awk), p2: pw2 ?? mainFire(Q, p.awk) }; G.lastLinkPow = pw;
-  for (const [pl, x, z, w, go, who] of [[P, G.x, G.z, pw.me, a, "me"], [Q, p.x, p.z, pw.p2, b, "p2"]]) { const sk = who === "me" ? G.lkp : p.lkp; if (!go) continue; sk.f(x, z, w, who, sk); G.dn.push({ x, z: Math.max(G.z, p.z) + (W && who === "p2" ? 4.6 : 3), v: sk.name, t: 0, k: 5 }); }
+  for (const [pl, x, z, w, go, who] of [[P, G.x, G.z, pw.me, a, "me"], [Q, p.x, p.z, pw.p2, b, "p2"]]) { const sk = who === "me" ? G.lkp : p.lkp; if (!go) continue; sk.f(x, z, w, who, sk); const g = {}, zz = Math.max(G.z, p.z) + LINK.tagZ, up = W && who === "p2" ? -LINK.tagGap : 0; G.dn.push({ x, z: zz, v: sk.name, t: 0, k: 5, life: LINK.show, dy: up - 23, g }, { x, z: zz, v: sk.t(sk), t: 0, k: 8, life: LINK.show, dy: up, g }); } // 名前の札 + その下に効果をひとこと(g: 2行で1組)。相棒の名札より上に置き、2人同時の時は、相棒の分を画面の上で1組ぶん上へずらす(画面の大きさで重ならないように、ずらす量は画面の長さで決める)
   if (G.st) G.st.links = (G.st.links || 0) + 1;
 }
 function p2Hurt(n = 1) {
@@ -3554,13 +3569,11 @@ function coStep(dt, P) {
     const { vx } = NET.on ? netMove(dt) : cpuMove(dt, P); // 通信中は、届いた位置で動かす
     p.bank += (Math.max(-.7, Math.min(.7, -vx * .07)) - p.bank) * Math.min(1, dt * 6);
     p.shot -= dt; if (p.shot <= 0 && G.t > .6) { p.shot += Q.rate * skRate(p); const out = [], dd = p.mdmg * (p.buffT > 0 ? G.buffK : 1) * skDmg(p); Q.fire(S.t, p2M(), out); for (const b of out) shot({ x: b.p[0], y: b.p[1], z: b.p[2], vx: b.v[0], vz: b.v[2], c: b.c, lk: b.lk, w: b.w, len: b.len, dmg: dd, src: "partner", kind: "core", ...p.mbp }); }
-    if (p.buffT > 0 && Math.random() < dt * 12) spark([p.x, p.z], [6, 4.4, 1], 1, .12);
     p.skp.tick?.(p, dt, p.skp); // 相棒の固有技(自分と同じ口)
     if (p.skp.graze && p.inv <= 0) grazeStep(p, Q);
     if (!NET.on && p.inv <= 0 && !(G.safeT > 0) && !G.god2 && (G.eb.some((b) => hbHit(Q, p.x, p.z, b.x, b.z, EB_R)) || G.en.some((e) => !e.dead && !e.dying && circles(e).some(([cx, cz, r]) => hbHit(Q, p.x, p.z, cx, cz, r * .75))))) p2Hurt();
     if (!NET.on) { const e = G.en.find((e) => !e.dead && !e.dying && EN[e.type].atk && EN[e.type].atk.burst && circles(e).some(([cx, cz, r]) => hbHit(Q, p.x, p.z, cx, cz, r * .75))); if (e) touchDie(e, "partner"); } // 通信中: 相手が当たったかは、相手のスマホが決める
   }
-  if (G.buffT > 0 && G.alive && Math.random() < dt * 12) spark([G.x, G.z], [6, 4.4, 1], 1, .12);
   // 救助: 残骸に重なっているとゲージがたまり、離れると減る。時間切れだとその機体はこのステージで戦えない
   for (const who of ["me", "p2"]) {
     const w = who === "me" ? G.wreck : p.down; if (!w) continue;
@@ -3759,7 +3772,7 @@ function gStep(dt, P) {
   if (G.co && G.p2) coStep(dt, P);
   for (const i of [0, 1]) { G.bossT[i] -= dt; if (G.bossAcc[i] > 0 && G.bossT[i] <= 0) { dnum(G.bossAt[i][0] + rnd(-1.3, 1.3), G.bossAt[i][1] + rnd(-.5, .5), G.bossAcc[i], i ? DN.peerBoss : DN.meBoss); G.bossAcc[i] = 0; G.bossT[i] = .35; G.bossT[1 - i] = Math.max(G.bossT[1 - i], .17); } } // 自分の数字と友だちの数字は、半拍ずらして出す(重ならない)
   if (G.alive) G.skp?.tick?.(ME, dt, G.skp); // 固有技(ずっと)
-  for (const d of G.dn) d.t += dt; G.dn = G.dn.filter((d) => d.t < .85);
+  for (const d of G.dn) d.t += dt; G.dn = G.dn.filter((d) => d.t < (d.life || .85)); // life: 出しておく秒(友情技の札は長め)
   if (NET.on && G.co) netStep(dt);
   if (G.end > 0) { G.end -= dt; if (G.end <= 0) finish(); }
   eqHud();
@@ -3768,8 +3781,25 @@ function yuHud() { // 友情オンのボタン
   const el = $("yu"); if (!G.co || !G.p2) return; const can = meCan(), lit = meOn(), off = G.p2.out || G.out || !G.alive, st = lit ? "オン！ぶつかれ" : can ? "友情オン" : "";
   el.style.setProperty("--f", (G.lk || 0).toFixed(3)); el.classList.toggle("can", can && !lit); el.classList.toggle("lit", lit); el.classList.toggle("off", !!off); el.setAttribute("aria-pressed", lit); const b = el.lastElementChild; if (b.textContent !== st) b.textContent = st;
 }
+// ── かかっている技の札 ── 友情技のうち「しばらく続く物」は、左上(パーツのゲージの下)に「しるし + ひとこと + 残り時間」を出す。体の見た目(山形・煙・青い弾・炎の膜)と同じ時計を読む
+const STX_ICO = { atk: `<svg viewBox="0 0 16 16"><path d="M3 8.6l5-5 5 5M3 13.2l5-5 5 5" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  mute: `<svg viewBox="0 0 16 16"><path d="M1.5 8c1.6-2.6 3.8-4 6.5-4s4.9 1.4 6.5 4c-1.6 2.6-3.8 4-6.5 4s-4.9-1.4-6.5-4z" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  slow: `<svg viewBox="0 0 16 16"><path d="M11.6 13.4A6.2 6.2 0 1 1 9 2a5 5 0 0 0 2.6 11.4z" fill="currentColor"/></svg>`,
+  safe: `<svg viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4.2c0 3.2-2.2 5.6-5.5 6.8-3.3-1.2-5.5-3.6-5.5-6.8V3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>` };
+const STX = [ // k: しるし / t: 残りの秒 / tx: ひとこと(数字は、いま効いている数字をそのまま読む)
+  { k: "atk", t: () => G.buffT, tx: () => `攻撃${G.buffK}倍` },
+  { k: "mute", t: () => G.muteT, tx: () => "敵は撃てない" },
+  { k: "slow", t: () => G.slowAllT, tx: () => "敵がおそい" },
+  { k: "safe", t: () => G.safeT, tx: () => "無敵" },
+];
+function stxHud() { const el = $("stx"), top = (G.stxTop ||= {}); el.classList.toggle("b", !$("bb").hidden); el.classList.toggle("r2", $("eqh").children.length > 0);
+  for (const q of STX) { const cur = G.co ? q.t() : 0; let c = el.querySelector(`[data-k="${q.k}"]`);
+    if (!(cur > 0)) { top[q.k] = 0; if (c) c.remove(); continue; }
+    top[q.k] = Math.max(top[q.k] || 0, cur); if (!c) { c = document.createElement("div"); c.className = "sx"; c.dataset.k = q.k; c.innerHTML = STX_ICO[q.k] + "<b></b><i><u></u></i>"; el.appendChild(c); }
+    const tx = q.tx(); if (c.children[1].textContent !== tx) c.children[1].textContent = tx; c.style.setProperty("--f", (cur / top[q.k]).toFixed(3)); }
+  $("fxt").style.opacity = G.co && G.slowAllT > 0 ? Math.min(1, G.slowAllT * 2).toFixed(2) : 0; }
 function eqHud() {
-  yuHud();
+  yuHud(); stxHud();
   $("eqh").classList.toggle("b", !$("bb").hidden);
   for (const c of $("eqh").children) {
     const k = c.dataset.k, w = WP[k];
@@ -3784,9 +3814,10 @@ function dnDraw(m, cw, ch) {
     const d = G.dn[i]; if (!d) { s.style.opacity = 0; return; }
     const x = d.x, y = 1, z = d.z, cw4 = m[3] * x + m[7] * y + m[11] * z + m[15];
     const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / cw4 * .5 + .5) * cw, sy = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw4 * .5) * ch;
-    const a = d.t < .1 ? d.t / .1 : 1 - Math.max(0, d.t - .45) / .4, sc = d.t < .12 ? .6 + d.t * 4 : 1.08 - Math.min(.08, (d.t - .12) * .3);
+    const a = d.t < .1 ? d.t / .1 : 1 - Math.max(0, d.t - ((d.life || .85) - .4)) / .4, sc = d.t < .12 ? .6 + d.t * 4 : 1.08 - Math.min(.08, (d.t - .12) * .3);
     if (s.textContent !== String(d.v)) s.textContent = d.v; s.className = "k" + d.k;
-    s.style.opacity = a.toFixed(2); s.style.transform = `translate(${sx.toFixed(1)}px,${(sy - d.t * 34).toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(2)})`;
+    let px = sx; if (d.g) { d.hw ??= s.offsetWidth / 2; d.g.hw = Math.max(d.g.hw || 0, d.hw); px = Math.max(d.g.hw + 4, Math.min(cw - d.g.hw - 4, sx)); } // 札(2行で1組): 画面の外へはみ出さないように、組ごと内へ寄せる(2行の中心は、いつも同じ)
+    s.style.opacity = a.toFixed(2); s.style.transform = `translate(${px.toFixed(1)}px,${(sy - Math.min(d.t, .85) * 34 + (d.dy || 0)).toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(2)})`;
   });
 }
 const SRC = [["main", "主砲"], ["gun", "大砲"], ["missile", "ミサイル"], ["beam", "ビーム砲"], ["drone", "ドローン"], ["shield", "シールド"], ["partner", "相棒"], ["link", "友情技"]];
@@ -4350,7 +4381,7 @@ function ruleCheck() {
     if (k.missiles) need([k, awk1(k)].every((q) => Number.isInteger(k.missiles(q)) && k.missiles(q) % 2 === 0), `固有技「${id}」: 増えるミサイルの本数は、左右に同じ数ずつの偶数(覚醒した後も)`);
     awCheck(`固有技「${id}」`, k);
   }
-  for (const [id, k] of Object.entries(LINKSK)) { need(k.name && typeof k.d === "function" && typeof k.good === "function" && num(k.cd) && k.cd > 0 && typeof k.f === "function", `友情技「${id}」: 名前・説明(数字から作る)・相棒の使いどき(good)・たまる時間・動きのどれかがない`); awCheck(`友情技「${id}」`, k); }
+  for (const [id, k] of Object.entries(LINKSK)) { need(k.name && typeof k.d === "function" && typeof k.t === "function" && typeof k.good === "function" && num(k.cd) && k.cd > 0 && typeof k.f === "function", `友情技「${id}」: 名前・説明(数字から作る)・出た瞬間のひとこと(t)・相棒の使いどき(good)・たまる時間・動きのどれかがない`); awCheck(`友情技「${id}」`, k); }
   // 覚醒: 機体ごとに4回分。3回目に固有技・4回目に友情技が必ず入る。ほかは自由だが、使えるのは作ってある部品だけ
   for (const P of PLANES) { const nm = P.name, A = P.awk, KN = { skill: "固有技", link: "友情技" };
     if (!Array.isArray(A) || A.length !== AWK.max || A.some((st) => !st || typeof st !== "object")) { need(false, `機体「${nm}」: 覚醒で上がる物(awk)を、${AWK.max}回分書く`); continue; }
