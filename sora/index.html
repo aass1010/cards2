@@ -2133,7 +2133,7 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
 {
   const RD = L("#e8323f"), DK = L("#2a1a0e"), YL = L("#ffd21a"), GY = L("#59606e"), OR = L("#ff8a1f"), MG = L("#ff3ea5");
   const P = [.1, .4, 0, 0];
-  // ザコ「ガブ」: 赤い円盤に1つ目。まわりの黄色い灯りが回る
+  // ザコ「ガブ」: 赤い円盤に1つ目。まわりの黄色い灯りが回る。群れで来て、生き残りが1発ずつ狙って撃つ(目が光ったら撃つ合図。その前に倒せば撃たれない)
   const d = new Geo(), sc = new Geo();
   lathe(sc, [[0, -.26], [.45, -.22], [.82, -.07], [.9, 0], [.82, .07], [.48, .15], [0, .2]], (p) => (Math.abs(p[2]) < .035 ? DK : RD), P, { seg: 30 });
   d.add(sc, M4.rx(-Math.PI / 2));
@@ -2142,15 +2142,15 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
   ellip(d, [0, .25, .33], [.07, .07, .03], DK, [0, .3, 0, 0], { la: 6, lo: 12 });
   const ring = new Geo(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ellip(ring, [Math.cos(a) * .86, 0, Math.sin(a) * .86], [.07, .05, .07], YL, [0, .3, 2.2, 4], { la: 6, lo: 10 }); }
   EN.drone = { id: "drone", name: "ガブ", parts: [{ g: d }, { g: ring, f: (t) => M4.ry(t * 3) }], hp: 20, score: 100, hb: [[0, 0, .85]], muz: .6, se: { hit: "hit", die: "pop" }, boom: 0,
-    // 撃ち方: 決まった時間に1発、狙って撃つ
-    fire(e, edt, B) { if (e.shoot > 0 && e.t > e.shoot && e.z < B.zT - 1) { e.shoot = e.rep ? e.t + e.rep : -1; shootAt(e, 1, 0, 5); } },
+    // 撃ち方: どのガブも同じ「ねらい撃ち」(EATK.aim1)。出し方ごとに、撃つ・撃たないを決めない
+    atk: { aim1: {} }, fire() {},
     // 落とす物: 素材 [番号, 確率, 個数の幅] / パーツの設計書の確率 [ひとり・協力, 強襲]
     drop: { mat: [["tetsu", .08, [1, 1]]], bp: [.015, .03], bpN: [1, 1] } };
   // 隊長「大ガブ」: 大きなガブ。3方向の狙い撃ちと、子分(ガブ)を呼ぶ。怒ると(体力が半分)、回る弾もまき始める(狙い撃ち + まき弾)
   EN.droneL = { id: "droneL", name: "大ガブ", parts: [{ g: d }, { g: ring, f: (t) => M4.ry(t * 3) }], sc: 2.4, hp: 5600, score: 2000, boss: 1, threat: 1, reach: 2.4, hb: [[0, 0, 2.05]], muz: 1.4, se: { hit: "hitB", die: "bossDie" }, boom: 1, rage: { at: .5 },
     fire(e, edt, B) { if (bossOff(e, B) || !flying() || e.dying) return; e.shoot -= edt; if (e.shoot <= 0) { e.shoot = 1.6; shootAt(e, 3, .28, 5); }
       if (e.rage) { e.ang = (e.ang || 0) + edt * .9; e.sp2 = (e.sp2 ?? .8) - edt; if (e.sp2 <= 0) { e.sp2 = .36; ringShot(e, 3, e.ang, 3.4); } }
-      e.call = (e.call ?? 3.5) - edt; if (e.call <= 0 && e.arr) { e.call = 6; if (G.en.filter((x) => x.type === "drone" && !x.dead).length < 6) { SE("whoosh"); kids(e, () => { for (const sd of [-1, 1]) for (const j of [0, 1]) enemy("drone", { x: e.x + sd * (2.7 + j * 1.5), z: e.z - .4 + j * .9, mv: "down", sp: 4.2, shoot: j ? -1 : srnd(.5, 1.2) }); }); } } },
+      e.call = (e.call ?? 3.5) - edt; if (e.call <= 0 && e.arr) { e.call = 6; if (G.en.filter((x) => x.type === "drone" && !x.dead).length < 6) { SE("whoosh"); kids(e, () => { for (const sd of [-1, 1]) for (const j of [0, 1]) enemy("drone", { x: e.x + sd * (2.7 + j * 1.5), z: e.z - .4 + j * .9, mv: "down", sp: 4.2 }); }); } } },
     drop: { mat: [["tetsu", 1, [2, 3]], ["buhin", .6, [1, 2]]], bp: [.6, .6], bpN: [1, 1] } };
   // 中型「ガンボ」: 灰色の砲台機。両わきの砲から3方向に撃つ
   const g = new Geo(), GB = L("#4a5468"), GL = L("#2e3442"), Pm = [.5, .35, 0, 3];
@@ -2727,8 +2727,8 @@ function boom(x, z, big = 0) {
 }
 function tell(txt, cls = "") { if (NET.re) return; if (cls !== "warn" && G.telW > 0) return; if (cls === "warn") G.telW = 1.2; const e = $("tel"); e.textContent = txt; e.style.fontSize = txt.length > 5 ? `min(${(72 / txt.length).toFixed(1)}vw, 44px)` : ""; e.className = cls; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; G.telT = 1.4; }
 const WAVES = [
-  [1.4, () => line(5, 0)], [4.8, () => vee(5)], [8.2, () => sine(-1)], [8.8, () => sine(1)], [12.5, () => { gun(0); line(4, 1); }],
-  [17.5, () => { gun(-3); gun(3); }], [22, () => diag(1)], [23, () => diag(-1)], [26.5, () => { gun(0); sine(-1, 1); sine(1, 1); }],
+  [1.4, () => line(5)], [4.8, () => vee(5)], [8.2, () => sine(-1)], [8.8, () => sine(1)], [12.5, () => { gun(0); line(4); }],
+  [17.5, () => { gun(-3); gun(3); }], [22, () => diag(1)], [23, () => diag(-1)], [26.5, () => { gun(0); sine(-1); sine(1); }],
   [31.5, () => { tell("ボス接近!", "warn"); SE("alarm"); }], [33.5, () => boss()],
 ];
 // 敵まわりの乱数は、種から作る(2台で同じ面を出すため。見た目の粒は rnd のまま)
@@ -2747,9 +2747,9 @@ function enemy(type, o) {
   const H = EN[type].hp * (G.hpK || 1) + (EN[type].hpIn || 0), e = Object.assign({ id: eidNext(), type, hp: H, hp0: H, t: 0, flash: 0, shoot: -1, roll: 0, sl: 0 }, EN[type].init ? EN[type].init() : {}, o);
   G.en.push(e); barInit(e); if (NET.on && G.co) netBorn(e);
 }
-function line(n, sh, sp = 4.2, dz = 0) { const B = G.B, w = B.wT * .7; for (let i = 0; i < n; i++) enemy("drone", { x: lerp(-w, w, i / (n - 1)), z: B.zT + 2 + dz + (i % 2) * .9, mv: "down", sp, shoot: sh ? srnd(1, 2.4) : -1 }); }
-function vee(n, sp = 4.6, inv = 0) { const B = G.B, m = (n - 1) / 2; for (let i = 0; i < n; i++) { const k = i - m; enemy("drone", { x: k * 1.45, z: B.zT + 2 + (inv ? m - Math.abs(k) : Math.abs(k)) * 1.3, mv: "down", sp, shoot: k === 0 ? 1.3 : -1 }); } } // inv: 逆のV(両はしが先)
-function sine(side, sh) { const B = G.B; for (let i = 0; i < 4; i++) enemy("drone", { x0: side * B.wT * .42, x: side * B.wT * .42, z: B.zT + 2 + i * 1.7, mv: "sine", sp: 3.6, amp: 2.3, w: 1.7, ph: i * .7 + (side > 0 ? Math.PI : 0), shoot: sh && i % 2 ? rnd(1.2, 2) : -1 }); }
+function line(n, sp = 4.2, dz = 0) { const B = G.B, w = B.wT * .7; for (let i = 0; i < n; i++) enemy("drone", { x: lerp(-w, w, i / (n - 1)), z: B.zT + 2 + dz + (i % 2) * .9, mv: "down", sp }); }
+function vee(n, sp = 4.6, inv = 0) { const B = G.B, m = (n - 1) / 2; for (let i = 0; i < n; i++) { const k = i - m; enemy("drone", { x: k * 1.45, z: B.zT + 2 + (inv ? m - Math.abs(k) : Math.abs(k)) * 1.3, mv: "down", sp }); } } // inv: 逆のV(両はしが先)
+function sine(side) { const B = G.B; for (let i = 0; i < 4; i++) enemy("drone", { x0: side * B.wT * .42, x: side * B.wT * .42, z: B.zT + 2 + i * 1.7, mv: "sine", sp: 3.6, amp: 2.3, w: 1.7, ph: i * .7 + (side > 0 ? Math.PI : 0) }); }
 function diag(side) { const B = G.B; for (let i = 0; i < 5; i++) enemy("drone", { x: side * (B.wT + 1 + i * 1.1), z: B.zT + 1 + i * 1.1, mv: "diag", vx: -side * 2.6, sp: 3.4 }); }
 function gun(x) { const B = G.B; enemy("gun", { x, z: B.zT + 3, mv: "stop", zs: B.zT - 5, sp: 3.2, shoot: 1.4 }); }
 function boss() { const B = G.B; enemy("boss", { x: 0, z: B.zT + 6, mv: "boss", zs: B.zT - 10 }); G.boss = G.en[G.en.length - 1]; $("bb").hidden = false; }
@@ -2757,12 +2757,12 @@ function boss() { const B = G.B; enemy("boss", { x: 0, z: B.zT + 6, mv: "boss", 
 function ender(type) { const B = G.B; enemy(type, { x: 0, z: B.zT + 4.5, mv: "lead", zs: B.zT - 8, shoot: 1.4 }); G.boss = G.en[G.en.length - 1]; $("bb").firstElementChild.textContent = EN[type].name; $("bb").hidden = false; }
 function beamer(x, bf) { const B = G.B; enemy("beamer", { x, z: B.zT + 3, mv: "stop", zs: B.zT - 4.5, sp: 3.2, bf }); }
 function pods(n, sh) { const B = G.B, w = B.wT * .62; for (let i = 0; i < n; i++) enemy("pod", { x: n > 1 ? lerp(-w, w, i / (n - 1)) : 0, z: B.zT + 2 + (i % 2) * 1.1, mv: "down", sp: 2.5, shoot: sh ? srnd(1.2, 2.6) : -1 }); }
-// 流し作業のザコ: 弧をえがいて、列になって流れてくる(撃たない。倒す気持ちよさの役)。cz: 弧の中心の高さ(大きいほど、低い所まで下りてくる)
+// 流し作業のザコ: 弧をえがいて、列になって流れてくる(入り口で落とせば撃たれない。逃すと、1体ずつ順に撃ってくる)。cz: 弧の中心の高さ(大きいほど、低い所まで下りてくる)
 function swoop(side, n = 8, o = {}) { const B = G.B, cx = side * (o.cx ?? 1.5), cz = B.zT + 1 - (o.cz ?? 0), r = o.r ?? 9, w = -side * (o.w ?? .75), gap = (o.gap ?? .3) * Math.abs(w), a0 = side > 0 ? .2 : -Math.PI - .2, a1 = side > 0 ? -Math.PI - .2 : .2;
-  for (let i = 0; i < n; i++) { const a = a0 - Math.sign(w) * i * gap; enemy("drone", { x: cx + r * Math.cos(a), z: cz + r * Math.sin(a), mv: "arc", cx, cz, r, w, a, a1, shoot: -1 }); } }
+  for (let i = 0; i < n; i++) { const a = a0 - Math.sign(w) * i * gap; enemy("drone", { x: cx + r * Math.cos(a), z: cz + r * Math.sin(a), mv: "arc", cx, cz, r, w, a, a1 }); } }
 // 縦の列(貫通が活きる) / 密集(爆発・連鎖が活きる)
-function column(x, n) { const B = G.B; for (let i = 0; i < n; i++) enemy("drone", { x, z: B.zT + 2 + i * 1.5, mv: "down", sp: 5.2, shoot: -1 }); }
-function cluster(x, n) { const B = G.B; for (let i = 0; i < n; i++) { const r = Math.floor(i / 3), c = i % 3; enemy("drone", { x: x + (c - 1) * 1.5 + (r % 2 ? .75 : 0), z: B.zT + 2 + r * 1.35, mv: "down", sp: 2.6, shoot: i === 4 ? 1.5 : -1 }); } }
+function column(x, n) { const B = G.B; for (let i = 0; i < n; i++) enemy("drone", { x, z: B.zT + 2 + i * 1.5, mv: "down", sp: 5.2 }); }
+function cluster(x, n) { const B = G.B; for (let i = 0; i < n; i++) { const r = Math.floor(i / 3), c = i % 3; enemy("drone", { x: x + (c - 1) * 1.5 + (r % 2 ? .75 : 0), z: B.zT + 2 + r * 1.35, mv: "down", sp: 2.6 }); } }
 function spin(x) { const B = G.B; enemy("spin", { x, z: B.zT + 3, mv: "stop", zs: B.zT - 5.5, sp: 3.2, stay: 9, up: 1, ang: srnd(0, 6.28) }); }
 function gunL() { const B = G.B; enemy("gunL", { x: 0, z: B.zT + 4, mv: "stop", zs: B.zT - 6.5, sp: 4, stay: 16, up: 1, gate: 1, shoot: 1 }); } /* gate: いる間は、次の山場が来ない */
 // 役目のある敵の出し方
@@ -2774,12 +2774,12 @@ function hako(x, stay = 24) { const B = G.B; enemy("hako", { x, z: B.zT + 4, mv:
 function bomber(side, z = 2.8) { const B = G.B; enemy("bakuda", { x: -side * (B.wT + 2.6), z: B.zT - z, mv: "diag", vx: side * 3.3, sp: 0, yaw: (side * Math.PI) / 2 }); } // side: 進む向き(+1 で x の正の向きへ)
 function tether(x0, x1, o = {}) { const B = G.B; enemy("tsuna", { x: x0, z: B.zT + 2 + (o.dz0 || 0), mv: "down", sp: o.sp ?? 1.6, tl: 1 }); const a = lastE(); enemy("tsuna", { x: x1, z: B.zT + 2 + (o.dz1 || 0), mv: "down", sp: o.sp ?? 1.6 }); const b = lastE(); a.mate = b; b.mate = a; } // 2体1組。線は a が持つ
 // 2段・3段の列(そろった編隊)
-function block(n, rows, sp) { for (let r = 0; r < rows; r++) line(n - (r % 2), 0, sp, r * 1.7); }
+function block(n, rows, sp) { for (let r = 0; r < rows; r++) line(n - (r % 2), sp, r * 1.7); }
 // 横切る: 画面の上のほうを、横から横へ流れていく(少しずつ下がる)
-function sweepH(side, n, sh) { const B = G.B; for (let i = 0; i < n; i++) enemy("drone", { x: side * (B.wT + 1 + i * 1.6), z: B.zT - 3 - (i % 2) * 1.1, mv: "diag", vx: -side * 3.8, sp: .55, shoot: sh && i % 2 ? srnd(1.6, 3) : -1 }); }
-// 壁: バリア持ちが横にくっついて並び、ゆっくり押してくる。behind: 壁の後ろで、くり返し撃ってくるガブの数
+function sweepH(side, n) { const B = G.B; for (let i = 0; i < n; i++) enemy("drone", { x: side * (B.wT + 1 + i * 1.6), z: B.zT - 3 - (i % 2) * 1.1, mv: "diag", vx: -side * 3.8, sp: .55 }); }
+// 壁: バリア持ちが横にくっついて並び、ゆっくり押してくる。behind: 壁の後ろにいるガブの数(ゆっくり来るので、居座ってくり返し撃つ)
 function wall(n, behind = 0) { const B = G.B, sp = 1.7; for (let i = 0; i < n; i++) enemy("pod", { x: (i - (n - 1) / 2) * 2.15, z: B.zT + 2, mv: "down", sp, shoot: -1 });
-  for (let i = 0; i < behind; i++) enemy("drone", { x: behind > 1 ? lerp(-(n - 1) * .9, (n - 1) * .9, i / (behind - 1)) : 0, z: B.zT + 4.3, mv: "down", sp, shoot: srnd(1.6, 2.6), rep: 2.4 }); }
+  for (let i = 0; i < behind; i++) enemy("drone", { x: behind > 1 ? lerp(-(n - 1) * .9, (n - 1) * .9, i / (behind - 1)) : 0, z: B.zT + 4.3, mv: "down", sp }); }
 // 護衛: 砲台(ガンボ)の前に、バリア持ちが2体ならんで守る
 function escort(x) { const B = G.B; gun(x); for (const sd of [-1, 1]) enemy("pod", { x: x + sd * 1.15, z: B.zT + 1, mv: "stop", zs: B.zT - 7.1, sp: 3.2, shoot: -1 }); }
 const lead = (type) => [() => { tell("隊長接近!", "warn"); SE("alarm"); }, () => ender(type)];
@@ -2797,7 +2797,7 @@ const lead = (type) => [() => { tell("隊長接近!", "warn"); SE("alarm"); }, (
 //   9 総まとめ     難しさ: 全部を同時に                   襲い方: 前・横・後ろから                      締め: 隊長
 //  10 巨大ボス     難しさ: 長い戦い(部位・形の変化)           襲い方: 護衛を連れた巨大な要塞                   締め: ギガント
 const WAVES1 = [ // 1-1(見本): 敵を役目で組む。流れは 主題 → ひねり → 中ボス → 混ぜる → ひと休み → 隊長
-  // 主題: 流し作業のザコを、気持ちよく落とす
+  // 主題: 流し作業のザコを、気持ちよく落とす(入り口の正面で待てば、撃たれる前に落とせる)
   [1.2, () => swoop(1, 8)], [4.2, () => swoop(-1, 8)], [7.4, () => { swoop(1, 6, { cz: 3 }); swoop(-1, 6, { cz: 3 }); }],
   // ひねり1: 狙ってくる敵(動かす役)。動きながら撃つ。縦の列は、貫通があると一掃できる
   [11.5, () => { gun(0); column(-4.6, 5); column(4.6, 5); }],
@@ -2812,12 +2812,12 @@ const WAVES1 = [ // 1-1(見本): 敵を役目で組む。流れは 主題 → �
   [47, lead("droneL")[0]], [49, lead("droneL")[1]],
 ];
 const WAVES2 = [ // 予告の大ビーム: ザコは左右から横切る。砲台は横に並び、帯が順番に光るので、立つ場所を変え続ける
-  [1.4, () => sweepH(1, 5)], [4.4, () => beamer(0, .8)], [7.6, () => sweepH(-1, 5, 1)], [10.6, () => { beamer(-4.2, .6); beamer(4.2, 1.9); }],
+  [1.4, () => sweepH(1, 5)], [4.4, () => beamer(0, .8)], [7.6, () => sweepH(-1, 5)], [10.6, () => { beamer(-4.2, .6); beamer(4.2, 1.9); }],
   [15.4, () => { diag(1); diag(-1); }], [18.6, () => { beamer(-4.2, .6); beamer(0, 1.5); beamer(4.2, 2.4); }],
-  [24, () => { sweepH(1, 4, 1); sweepH(-1, 4, 1); }], [27.4, () => { beamer(-2.1, .7); beamer(2.1, .7); sweepH(1, 4); }],
+  [24, () => { sweepH(1, 4); sweepH(-1, 4); }], [27.4, () => { beamer(-2.1, .7); beamer(2.1, .7); sweepH(1, 4); }],
   [33, lead("beamL")[0]], [35, lead("beamL")[1]],
 ];
-const WAVES3 = [ // バリア: 固まって、ゆっくり押してくる。壁の後ろのガブと、守られた砲台が撃ってくる
+const WAVES3 = [ // バリア: 固まって、ゆっくり押してくる。壁の後ろのガブ(居座ってくり返し撃つ)と、守られた砲台が撃ってくる
   [1.4, () => wall(3)], [6.5, () => wall(4, 2)], [12.5, () => escort(0)], [18.5, () => wall(3, 2)], [22.5, () => { escort(-3.3); escort(3.3); }], [29, () => wall(5, 3)],
   [35, lead("podL")[0]], [37, lead("podL")[1]],
 ];
@@ -2833,7 +2833,7 @@ const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類
   [112, lead("hakoL")[0]], [114, lead("hakoL")[1]],
 ];
 const STAGES = [ // hint: その面の難しさをひとことで / cast: 出てくる敵(落ちる物の一覧は、ここから作る。実際に出る敵と合っているかは検査で確かめる)
-  { n: 1, name: "基本の編隊", hint: "ザコをなぎ払い、撃ってくる敵を先に倒す", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
+  { n: 1, name: "基本の編隊", hint: "ザコは目が光ると撃つ。その前に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
   { n: 3, name: "バリア", hint: "バリアを割ってから本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
   { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "機体どうしの撃ち合い" }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
@@ -2859,6 +2859,7 @@ const EATK = {
   bomb: { name: "爆撃", dmg: 1, warn: 1.15, r: 1.5, every: 1.0 },    // 予告の円(warn秒) → 爆発(r の中にいると dmg)
   tether: { name: "つなぐ線", dmg: 1, w: .3 },                       // 組の相手との間の線。w: 線の半分の太さ
   hatch: { name: "敵を出す", every: 2.8, n: 2, type: "drone", max: 8 }, // every秒ごとに、左右の扉から n 体。max: 自分が出した敵が、これより多い間は出さない
+  aim1: { name: "ねらい撃ち", first: 1.4, warn: .45, every: 3.2, sp: 5, near: 4.5 }, // ザコの1発: 画面に入って first 秒で1発、狙って撃つ(撃つ warn 秒前から、目が光る)。居座るなら every 秒ごと。near: 相手がこれより近い時は撃たない(目の前から撃たれて、よけられない弾を作らない)
 };
 const EDEF = {
   barrier: { name: "バリア", crack: 4 }, // 割れるまで本体は無傷。crack: ひびの本数(減った分だけ増える)
@@ -2866,6 +2867,16 @@ const EDEF = {
 };
 const STUN_K = 1.5; // スキ: 大技のあと動けない敵は、受けるダメージがこの倍
 const atkOf = (e, k) => ({ ...EATK[k], ...EN[e.type].atk[k] });
+// ねらい撃ち: 数えるのは、画面の中にいる間だけ。撃つと決めたら(目が光ったら)、倒されない限り必ず撃つ。同じ形の敵は、みんな同じ間で撃つ(撃つ物・撃たない物を、出し方で分けない)
+function aimStep(e, adt, B) {
+  const A = atkOf(e, "aim1"), s = (e.am ??= { t: A.first, on: 0 });
+  if (e.z > B.zT - .6 || e.z < B.zB || Math.abs(e.x) > B.w(e.z) + .3) return;
+  s.t -= adt;
+  if (!s.on) { if (s.t > A.warn) return; const tg = aimP(e.x, e.z);
+    if (!flying() || G.muteT > 0 || Math.hypot(tg[0] - e.x, tg[1] - e.z) < A.near || e.z < tg[1] + A.near * .5) { s.t = A.warn + .25; return; } // 近すぎる・相手より下にいる・目くらまし中: 見送って、少しあとにもう一度
+    s.on = 1; s.t = A.warn; }
+  else if (s.t <= 0) { s.on = 0; s.t = A.every; shootAt(e, 1, 0, A.sp); }
+}
 // 予告つきの大ビーム: 待つ → 予告(帯が光る) → 撃つ → 動けない(スキ)。弾ではないので、反射も消去もできない(シールドでは防げる)
 function beamStep(e, adt, B) {
   const A = atkOf(e, "bigbeam"), s = (e.bb ??= { ph: 0, t: e.bf ?? A.first ?? 2, xs: [0], x: e.x }); // bf: この1体だけ、最初の予告までの時間を変える(並んだ砲台を順に光らせる)
@@ -2961,7 +2972,7 @@ function hatchStep(e, edt, B) {
   if (G.en.filter((x) => x.from === e.id && !x.dead).length >= A.max) return; SE("whoosh"); e.hn = (e.hn || 0) + 1;
   const type = e.rage && A.rage && e.hn % 2 ? A.rage : A.type, k = EN[e.type].sc || 1, dash = !!(EN[type].atk && EN[type].atk.dash);
   kids(e, () => { for (let i = 0; i < A.n; i++) { const sd = i % 2 ? 1 : -1, x = e.x + sd * 1.35 * k, z = e.z - .2;
-    if (dash) enemy(type, { x, z, mv: "dash", zs: z - 1.6 - srand(), sp: 5, from: e.id }); else enemy(type, { x, z, mv: "diag", vx: sd * srnd(.7, 1.7), sp: 4.2, shoot: srnd(.5, 1.1), from: e.id });
+    if (dash) enemy(type, { x, z, mv: "dash", zs: z - 1.6 - srand(), sp: 5, from: e.id }); else enemy(type, { x, z, mv: "diag", vx: sd * srnd(.7, 1.7), sp: 4.2, from: e.id });
     spawn({ p: [x, .5, z], v: [0, 0, 0], life: .25, s0: .4, s1: 1.3, c0: [5, 4, 1.2], k: 2 }); } });
 }
 // 正面の板(カベ): 止まってから、閉じる(shut秒) → 開く(open秒) をくり返す。閉じている間は、貫通しない弾とミサイルをはじく(貫通・ビーム・巻きこみ・技は通る)
@@ -2983,11 +2994,12 @@ function rageStep(e, dt) {
 function roleStep(e, adt, edt, dt, B) {
   const D = EN[e.type], A = D.atk || {}, F = D.def || {}; if (e.dying || e.dead) return;
   if (F.plate) plateStep(e, dt); if (e.quiet) return;
-  if (A.bomb) bombStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B);
+  if (A.bomb) bombStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B); if (A.aim1) aimStep(e, adt, B);
 }
 // 役目の部品の見た目: 突進の線(狙う間は細い線 → 決めたら赤い点滅)・つなぐ線
 function roleFx(D, e, t, B) {
   const { quad, streak, R, Up } = D, s = e.ds;
+  if (e.am && e.am.on) { const A = atkOf(e, "aim1"), k = 1 - Math.max(0, e.am.t) / A.warn, r = (.3 + .5 * k) * (EN[e.type].sc || 1), f = (.5 + 1.1 * k) * (.85 + .15 * Math.sin(t * 46)); quad([e.x, .95, e.z - EN[e.type].muz * .55], V.mul(R, r), V.mul(Up, r), [1.6 * f, .25 * f, 1.0 * f, 0]); } // ねらい撃ちの予告: 目が、弾の色に光ってふくらむ
   if (s && (s.ph === 1 || s.ph === 2)) { const A = atkOf(e, "dash"), dir = [Math.sin(s.a), 0, Math.cos(s.a)], len = 36, m = [e.x + dir[0] * (len / 2 + 1.3), .35, e.z + dir[2] * (len / 2 + 1.3)];
     if (s.ph === 1) streak(m, dir, len, .07, [1.5, .28, .2]);
     else { const k = 1 - s.t / A.warn, bl = .55 + .45 * Math.sin(t * (14 + 30 * k)); D.along(FXK.spark, m, dir, len, .16, WCOL[0], (.5 + .5 * k) * (.6 + .4 * bl), WCOL[1], 1); streak(m, dir, len, .55, V.mul([3.2, .35, .25], (.45 + .5 * k) * bl)); streak(m, dir, len, .11, V.mul([6, 1.2, .7], .6 + .4 * bl)); } }
@@ -3246,7 +3258,8 @@ const swingAt = (t, s, ph) => { const sh = shotOf(t); return sh.swing ? s * sh.s
 const sweepA = (w, s) => swingAt(w.t, s, (G.beamD - G.beamT) / G.beamD);
 function mainShots(P, M, out) { const m = P.main; for (const q of m.muz) for (const a of SHOT[m.shot].dirs) out.push({ p: xf(M, [q[0] + Math.sin(a) * (m.fan || 0), q[1], q[2]]), v: [Math.sin(a) * m.sp, 0, Math.cos(a) * m.sp], c: m.c, w: m.w, len: m.len, lk: m.look }); }
 // 1回撃つときに、正面の大きな的へ当たり続ける弾の数(連射・ロックオン)
-const coreN = (P, k, pr, a = awkOf(P)) => Math.max(1, pr.連射 || 0) + (k === "missile" ? skMis(skP(P, a)) / 2 : 0);
+const renN = (pr) => 1 + (pr.連射 || 0); // 連射: 数字の分だけ、1回に撃つ数が増える(なし=1発、1=2発、2=3発)。1でも必ず効く
+const coreN = (P, k, pr, a = awkOf(P)) => renN(pr) + (k === "missile" ? skMis(skP(P, a)) / 2 : 0);
 // 火力の物差し「標準の的」: 正面・距離10・半径2.4(ボスくらい)。火力は、この的に実際に当たる分で数える
 const STD = { dz: 10, R: 2.4 };
 const muzLocal = (P, k, p) => { const M = POSE(); return (p ? eqSides(P, k, p) : P.eq[k].sides).map((sd) => xf(M4.mul(M, sideM(P, sd, 0)), sd.muz)); }; // p: そのパーツを付けた時の発射口(無ければ、いま付けている形)
@@ -3540,7 +3553,7 @@ function gStep(dt, P) {
   const Wg = WP.gun, Wm = WP.missile, Wb = WP.beam, Ws = WP.shield, Wd = WP.drone;
   if (G.alive) {
     if (Wg) { G.cd.gun -= dt; if (G.cd.gun <= 0 && G.t > .8) { G.cd.gun += 1 / Wg.rate; const f = Wg.fx, bp = bprops(Wg), dd = Wg.p.atk * dmul(P, "gun");
-      volley(Wg, Math.max(1, Wg.pr.連射 || 0), () => muzW(P, "gun").map((m) => [m, 0]), (m, a, kind) => { lookFx(shot({ x: m[0], y: m[1], z: m[2], vx: Math.sin(a) * f.sp, vz: Math.cos(a) * f.sp, c: P.paint.shell, pt: P.paint, lk: f.look, w0: f.w, len0: f.len, w: f.w, len: f.len * (bp.pl ? 1.5 : 1), r: f.r, num: f.num, dmg: dd, src: "gun", kind, ...bp }), "muz"); });
+      volley(Wg, renN(Wg.pr), () => muzW(P, "gun").map((m) => [m, 0]), (m, a, kind) => { lookFx(shot({ x: m[0], y: m[1], z: m[2], vx: Math.sin(a) * f.sp, vz: Math.cos(a) * f.sp, c: P.paint.shell, pt: P.paint, lk: f.look, w0: f.w, len0: f.len, w: f.w, len: f.len * (bp.pl ? 1.5 : 1), r: f.r, num: f.num, dmg: dd, src: "gun", kind, ...bp }), "muz"); });
       if (f.kick) G.shake = Math.max(G.shake, f.kick); } }
     if (Wb) { if (G.beamT > 0) { G.beamT -= dt; if (G.beamT <= 0) { G.cd.beam = Wb.t.charge + G.beamT; G.beamT = 0; } } else { G.cd.beam -= dt; if (G.cd.beam <= 0) { G.beamD = Wb.t.dur; G.beamT = G.beamD + G.cd.beam; G.beamP = RULE.beamPulse; SE("beam", G.beamD); } } }
     if (Ws) {
@@ -3552,7 +3565,7 @@ function gStep(dt, P) {
       } }
     }
     if (Wm) { G.mslR = Math.min(1, G.mslR + dt / .9); G.cd.missile -= dt;
-      if (G.cd.missile <= 0 && G.t > 1) { G.cd.missile += 1 / Wm.rate; G.mslR = 0; const f = Wm.fx, bp = bprops(Wm), dd = Wm.p.atk * dmul(P, "missile"), n = Math.max(1, Wm.pr.連射 || 0) + skMis(G.skp) / 2; // 固有技の増える本数は、左右に半分ずつ
+      if (G.cd.missile <= 0 && G.t > 1) { G.cd.missile += 1 / Wm.rate; G.mslR = 0; const f = Wm.fx, bp = bprops(Wm), dd = Wm.p.atk * dmul(P, "missile"), n = renN(Wm.pr) + skMis(G.skp) / 2; // 固有技の増える本数は、左右に半分ずつ
         for (let i = 0; i < n; i++) G.q.push({ at: G.t + i * .09, f: () => { const M = planeM(S.t); for (const sd of P.eq.missile.sides) { const r = sd.rk[i % sd.rk.length], q = xf(M4.mul(M, sideM(P, sd, S.t)), r), out = Math.sign(q[0] - G.x) || 1; SE("missile"); G.ms.push({ x: q[0], z: q[2], vx: out * (2.5 + Math.abs(r[0]) * 10), vz: 6, life: f.life, sp: f.sp, s: f.s, lk: f.look, dmg: dd, home: Wm.t.home, src: "missile", kind: "core", c: P.paint.shell, ...bp }); if (G.st) G.st.shots["missile:core"] = (G.st.shots["missile:core"] || 0) + 1; } } });
       } }
   }
@@ -3580,7 +3593,7 @@ function gStep(dt, P) {
       d.yaw += angD(tg ? Math.atan2(tg.x - d.x, tg.z - d.z) : 0, d.yaw) * Math.min(1, dt * 10);
       d.cd -= dt; if (!tg) d.cd = Math.max(d.cd, 0);
       if (tg && G.alive && d.cd <= 0) { d.cd += 1 / Wd.rate; const f = Wd.fx, bp = bprops(Wd), c = V.mul(P.paint.beam, .75), dd = Wd.p.atk * dmul(P, "drone");
-        volley(Wd, Math.max(1, Wd.pr.連射 || 0), () => DR.muz.map((q) => [[d.x + Math.sin(d.yaw) * .4 + Math.cos(d.yaw) * q[0] * 1.15, .9, d.z + Math.cos(d.yaw) * .4 - Math.sin(d.yaw) * q[0] * 1.15], d.yaw]), /* 砲口が2つなら、1回に2発 */ (p, a, kind) => lookFx(shot({ x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * f.sp, vz: Math.cos(a) * f.sp, c, lk: f.look, w0: f.w, len0: f.len, w: f.w, len: f.len * (bp.pl ? 1.5 : 1), r: f.r, dmg: dd, src: "drone", kind, ...bp }), "muz")); }
+        volley(Wd, renN(Wd.pr), () => DR.muz.map((q) => [[d.x + Math.sin(d.yaw) * .4 + Math.cos(d.yaw) * q[0] * 1.15, .9, d.z + Math.cos(d.yaw) * .4 - Math.sin(d.yaw) * q[0] * 1.15], d.yaw]), /* 砲口が2つなら、1回に2発 */ (p, a, kind) => lookFx(shot({ x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * f.sp, vz: Math.cos(a) * f.sp, c, lk: f.look, w0: f.w, len0: f.len, w: f.w, len: f.len * (bp.pl ? 1.5 : 1), r: f.r, dmg: dd, src: "drone", kind, ...bp }), "muz")); }
     }
   } else G.dr = null;
   const thinB = Math.min(1, 40 / (G.pb.length + 1));
@@ -3862,7 +3875,7 @@ const PROP = {
   爆発: { kinds: ["gun", "missile", "drone"], main: 1, d: (n) => `当たった敵とまわり（広さ${n}）に${pctTxt(RULE.blastK)}` },
   連鎖: { kinds: ["missile", "beam", "drone"], main: 1, d: (n) => `近くの敵へ${n}回、${pctTxt(RULE.chainK)}でうつる` },
   スロー: { kinds: ["gun", "missile", "beam", "drone"], main: 1, d: (n) => `${n}秒、敵が${Math.round((1 - RULE.slowK) * 100)}%遅くなる（ボスは${Math.round((1 - RULE.slowBoss) * 100)}%）` },
-  連射: { kinds: ["gun", "missile", "drone"], d: (n) => `1回に${n}発続けて撃つ` },
+  連射: { kinds: ["gun", "missile", "drone"], d: (n) => `1回に${n + 1}発続けて撃つ` }, // 数字は「増える数」(分裂と同じ。1でも効く)
   分裂: { kinds: ["gun", "missile", "drone"], d: (n) => `当たると${n + 1}本に分かれる（${pctTxt(RULE.split.k)}）` },
   反射: { kinds: ["shield"], d: (n) => `敵の弾を${n}発はね返す` },
   回復: { kinds: ["shield"], d: (n) => `張ると体力+${n}` },
@@ -3886,8 +3899,8 @@ const TPL = {
     { id: "sanren", name: "三連キャノン", fx: { sp: 17, w: .15, len: .8, r: .28, look: { muz: [["puff"]], fly: [["light"]], hit: [] } }, size: "小", rate: 1.5, atk: [14, 18], fix: [], pat: "3方向" },
     { id: "vji", name: "V字キャノン", fx: { sp: 16, w: .22, len: 1, r: .36, num: 1, look: { muz: [["puff"]], fly: [["wingedS"], ["jetS"]], hit: [["ring0"]] } }, size: "中", rate: 1.2, atk: [24, 30], fix: [], pat: "V字" }] },
   missile: { can: ["爆発", "連鎖", "スロー", "連射", "分裂"], list: [
-    { id: "tsuibi", name: "追尾ミサイル", fx: { sp: 14, s: 1, life: 2.8, look: { muz: [], fly: [["msl0"], ["smoke0"]], hit: [["burst0"]] } }, size: "中", rate: .5, atk: [18, 22], home: 2, fix: [["連射", 2]] },
-    { id: "kogata", name: "小型ミサイル群", fx: { sp: 16, s: .7, life: 2.4, look: { muz: [], fly: [["msl0"], ["smoke0"]], hit: [["burst0"]] } }, size: "小", rate: .67, atk: [8, 10], home: 2, fix: [["連射", 4]] },
+    { id: "tsuibi", name: "追尾ミサイル", fx: { sp: 14, s: 1, life: 2.8, look: { muz: [], fly: [["msl0"], ["smoke0"]], hit: [["burst0"]] } }, size: "中", rate: .5, atk: [18, 22], home: 2, fix: [["連射", 1]] },
+    { id: "kogata", name: "小型ミサイル群", fx: { sp: 16, s: .7, life: 2.4, look: { muz: [], fly: [["msl0"], ["smoke0"]], hit: [["burst0"]] } }, size: "小", rate: .67, atk: [8, 10], home: 2, fix: [["連射", 3]] },
     { id: "ogata", name: "大型ミサイル", fx: { sp: 10, s: 1.45, life: 3.4, look: { muz: [], fly: [["msl0"], ["smoke0"]], hit: [["burst0"]] } }, size: "大", rate: .33, atk: [54, 66], home: 1, fix: [["爆発", 2]] }] },
   beam: { can: ["スロー", "連鎖"], list: [
     { id: "shusoku", name: "収束ビーム", fx: { w: 1, look: { muz: [["charge0"]], fly: [["beam0"]], hit: [] } }, size: "中", charge: 4.2, dur: 1.3, atk: [140, 160], fix: [] },
@@ -3909,11 +3922,11 @@ const PROPK = Object.fromEntries(Object.entries(PROP).map(([nm, x]) => [nm, x.ki
 // 拾った個体(見本)。同じ名前でも、レア度・攻撃力・追加の性質が違う
 // [型の名札, レア度, 攻撃力, 追加の性質]  ★1〜2は追加なし、★3〜4は1つ、★5〜6は2つ
 const OWN = {
-  gun: [["bakuretsu", 3, 40, [["スロー", 1]], "gun0"], ["bakuretsu", 5, 43, [["貫通", 2], ["連射", 2]], "gun1"], ["sokusha", 2, 21, [], "gun2"], ["jyu", 1, 88, [], "gun3"], ["jyu", 4, 97, [["爆発", 1]], "gun4"], ["jyu", 6, 104, [["爆発", 3], ["スロー", 2]], "gun5"], ["sanren", 3, 16, [["分裂", 1]], "gun6"], ["vji", 2, 26, [], "gun7"], ["vji", 5, 29, [["分裂", 2], ["スロー", 1]], "gun8"]],
+  gun: [["bakuretsu", 3, 40, [["スロー", 1]], "gun0"], ["bakuretsu", 5, 43, [["貫通", 2], ["連射", 1]], "gun1"], ["sokusha", 2, 21, [], "gun2"], ["jyu", 1, 88, [], "gun3"], ["jyu", 4, 97, [["爆発", 1]], "gun4"], ["jyu", 6, 104, [["爆発", 3], ["スロー", 2]], "gun5"], ["sanren", 3, 16, [["分裂", 1]], "gun6"], ["vji", 2, 26, [], "gun7"], ["vji", 5, 29, [["分裂", 2], ["スロー", 1]], "gun8"]],
   missile: [["tsuibi", 3, 20, [["スロー", 1]], "missile0"], ["tsuibi", 1, 18, [], "missile1"], ["kogata", 4, 10, [["連鎖", 1]], "missile2"], ["ogata", 2, 57, [], "missile3"], ["ogata", 5, 64, [["連鎖", 2], ["スロー", 2]], "missile4"], ["tsuibi", 4, 21, [["分裂", 2]], "missile5"]],
   beam: [["shusoku", 3, 150, [["スロー", 1]], "beam0"], ["shusoku", 1, 141, [], "beam1"], ["rensha", 2, 86, [], "beam2"], ["gokubuto", 6, 276, [["スロー", 3], ["連鎖", 2]], "beam3"], ["nagi", 3, 162, [["連鎖", 1]], "beam4"]],
   shield: [["barrier", 3, 0, [["回復", 1]], "shield0"], ["hansha", 4, 0, [["吸収", 1]], "shield1"], ["kani", 1, 0, [], "shield2"], ["barrier", 6, 0, [["回復", 2], ["体当たり", 3]], "shield3"]],
-  drone: [["engo", 3, 7, [["連射", 2]], "drone0"], ["jusou", 4, 18, [["貫通", 1]], "drone1"], ["minarai", 1, 3, [], "drone2"], ["engo", 5, 8, [["スロー", 1], ["連鎖", 2]], "drone3"], ["jusou", 3, 17, [["分裂", 1]], "drone4"]],
+  drone: [["engo", 3, 7, [["連射", 1]], "drone0"], ["jusou", 4, 18, [["貫通", 1]], "drone1"], ["minarai", 1, 3, [], "drone2"], ["engo", 5, 8, [["スロー", 1], ["連鎖", 2]], "drone3"], ["jusou", 3, 17, [["分裂", 1]], "drone4"]],
 };
 const tIdx = (k, tid) => (TPL[k] ? TPL[k].list.findIndex((x) => x.id === tid) : -1); // 型の名札 → 今の並びの何番目か(記録には使わない)
 const INV = Object.fromEntries(Object.entries(OWN).map(([k, a]) => [k, a.map(([tid, r, atk, ex, id]) => ({ id, k, tid, t: tIdx(k, tid), r, atk, ex }))])); // 名札は表に書いた物(並び順から作らない。記録はこの名札で覚える)
@@ -4253,6 +4266,7 @@ function ruleCheck() {
   for (const [id, e] of Object.entries(EN)) { for (const k of Object.keys(e.atk || {})) need(k in EATK, `敵「${id}」: 攻撃の部品「${k}」は作られていない`); for (const k of Object.keys(e.def || {})) need(k in EDEF, `敵「${id}」: 守りの部品「${k}」は作られていない`); if (e.atk && e.atk.bigbeam) need(num(e.atk.bigbeam.every) && e.atk.bigbeam.every > 0, `敵「${id}」: 大ビームを撃つ間隔(every)がない`); if (e.def && e.def.barrier) need(num(e.def.barrier.hp) && e.def.barrier.hp > 0, `敵「${id}」: バリアの体力がない`); if ("sc" in e) need(num(e.sc) && e.sc > 0, `敵「${id}」: 大きさ(sc)は正の数`); }
   for (const [k, a] of Object.entries(EATK)) need(!(a.dmg >= 2) || (num(a.warn) && a.warn >= .8), `敵の攻撃「${k}」: 2ダメージの攻撃は、必ず予告つき(0.8秒以上)。予告なしの2ダメージは作らない`);
   need(EATK.bomb.warn >= .8 && EATK.dash.warn >= .4, "弾ではない攻撃(爆撃・突進)は、必ず予告つき(爆撃は0.8秒以上、突進は0.4秒以上)");
+  need(EATK.aim1.first > EATK.aim1.warn && EATK.aim1.warn >= .3 && EATK.aim1.near >= 3, "ねらい撃ち: 目が光る間(warn)は0.3秒以上、撃ち始め(first)はそれより長く、近すぎる相手(near 3より近い)には撃たない");
   for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); }
   STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない");
   // 固有技・友情技(説明の文は数字から作る)
@@ -4632,7 +4646,7 @@ function protoGive() { let ch = false;
   if (ch) save(); return ch; }
 function record() {
     const parts = Object.values(INV).flat();
-    return ({ v: 2, t: SAVE_T, sid: SAVE_SID, coins: S.coins, clr: S.clr, own: PLANES.filter((_, i) => S.own[i]).map((P) => P.id), ride: PLANES[S.ride].id, bp: S.bp.map(bpOut), mat: Object.fromEntries(MAT.map((m, i) => [m.id, S.mat[i]])), nid: S.nid, gift: S.gift, awk: Object.fromEntries(PLANES.map((P, i) => [P.id, S.awk[i] | 0]).filter(([, n]) => n)),
+    return ({ v: 2, pv: 2, t: SAVE_T, sid: SAVE_SID, coins: S.coins, clr: S.clr, own: PLANES.filter((_, i) => S.own[i]).map((P) => P.id), ride: PLANES[S.ride].id, bp: S.bp.map(bpOut), mat: Object.fromEntries(MAT.map((m, i) => [m.id, S.mat[i]])), nid: S.nid, gift: S.gift, awk: Object.fromEntries(PLANES.map((P, i) => [P.id, S.awk[i] | 0]).filter(([, n]) => n)),
       made: parts.filter((p) => p.made).map(({ id, k, r, a0, ex, t }) => ({ id, k, tid: TPL[k].list[t].id, r, a0, ex })), lv: Object.fromEntries(parts.filter((p) => p.lv).map((p) => [p.id, p.lv])),
       lo: Object.fromEntries(PLANES.map((P, i) => [P.id, S.lo[i]])) });
 }
@@ -4647,6 +4661,9 @@ function fromV1(d) {
     made: Array.isArray(d.made) ? d.made.map((m) => m && { ...m, tid: tid(m.k, m.t) }).filter(Boolean) : null,
     lo: Array.isArray(d.lo) ? Object.fromEntries(d.lo.map((lo, j) => [pid(j), lo]).filter(([k]) => k)) : null };
 }
+// 前の記録(pv がない)の「連射」は「1回に撃つ数」だった(1は、付けていないのと同じで、効いていなかった)。今は「増える数」(1で2発)。
+// 型に連射が決まっていないパーツの「その1個だけの連射」は、2以上なら1つ下げて、撃つ数を前と同じにする(1はそのまま = 効くようになる)。型に連射が決まっているパーツは、型の数字を1つ下げたので、そのままで同じ
+const exIn = (k, tid, ex, old) => { if (!Array.isArray(ex)) return []; const tp = TPL[k] && TPL[k].list[tIdx(k, tid)]; return !old || !tp || tp.fix.some(([nm]) => nm === "連射") ? ex : ex.map(([nm, n]) => (nm === "連射" && n >= 2 ? [nm, n - 1] : [nm, n])); };
 function load(d0) { // d0: 保管場所から来た記録(無ければ、このスマホの中の記録を読む)
   try {
     let d = d0 || JSON.parse(localStorage.getItem(SAVE) || "null");
@@ -4660,9 +4677,10 @@ function load(d0) { // d0: 保管場所から来た記録(無ければ、この�
     if (d.awk && typeof d.awk === "object") for (const [id, n] of Object.entries(d.awk)) { const i = PIDX[id]; if (i != null && S.own[i]) S.awk[i] = Math.max(0, Math.min(AWK.max, n | 0)); } // 覚醒の回数(名札で読む。前の記録にはないので0のまま)
     if (Array.isArray(d.mat) && d.mat.length === 3) S.mat = d.mat.map((n) => Math.max(0, n | 0)); // 前の記録: 鉄くず・部品・希少合金の並び
     else if (d.mat && typeof d.mat === "object") S.mat = MAT.map((m, i) => (Number.isFinite(d.mat[m.id]) ? Math.max(0, d.mat[m.id] | 0) : S.mat[i])); // 名札で読む(新しく足した素材は0のまま)
-    if (Array.isArray(d.bp)) S.bp = d.bp.map(bpIn).filter(Boolean);
+    const oldPr = !(d.pv >= 2); // 性質の数字が、前の意味のままの記録か
+    if (Array.isArray(d.bp)) { S.bp = d.bp.map(bpIn).filter(Boolean); for (const b of S.bp) if (b.kind === "part") b.ex = exIn(b.k, TPL[b.k].list[b.t].id, b.ex, oldPr); }
     if (Number.isFinite(d.nid)) S.nid = Math.max(S.nid, d.nid | 0);
-    for (const m of d.made || []) { const t = m && tIdx(m.k, m.tid); if (m && t >= 0 && !partOf(m.k, m.id)) INV[m.k].push({ id: m.id, k: m.k, tid: m.tid, t, r: m.r, a0: m.a0, atk: m.a0, ex: Array.isArray(m.ex) ? m.ex : [], lv: 0, made: 1 }); }
+    for (const m of d.made || []) { const t = m && tIdx(m.k, m.tid); if (m && t >= 0 && !partOf(m.k, m.id)) INV[m.k].push({ id: m.id, k: m.k, tid: m.tid, t, r: m.r, a0: m.a0, atk: m.a0, ex: exIn(m.k, m.tid, m.ex, oldPr), lv: 0, made: 1 }); }
     for (const [id, lv] of Object.entries(d.lv || {})) for (const k in INV) { const p = partOf(k, id); if (p) setLv(p, lv); }
     if (d.lo && typeof d.lo === "object") for (const [id, lo] of Object.entries(d.lo)) { const i = PIDX[id]; if (i == null || !lo || typeof lo !== "object") continue; for (const s of SLOTS) if (PLANES[i].eq[s.id] && s.id in lo && (lo[s.id] === null || partOf(s.id, lo[s.id]))) S.lo[i][s.id] = lo[s.id]; }
     if (d.ride && PIDX[d.ride] != null && S.own[PIDX[d.ride]]) S.ride = PIDX[d.ride];
@@ -5236,7 +5254,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
