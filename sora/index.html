@@ -2302,6 +2302,42 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
   { const bm = new Geo(); ellip(bm, [0, 0, 0], [.2, .2, .36], L("#1b1e28"), [.7, .35, 0, 0], { la: 8, lo: 12 }); ellip(bm, [0, 0, .32], [.11, .11, .1], L("#ff5a2a"), [0, .3, 2.6, 4], { la: 6, lo: 10 }); for (let i = 0; i < 4; i++) { const f = new Geo(); slab(f, [[.05, -.2], [.26, -.42], [.26, -.5], [.05, -.36]], 0, .03, L("#59606e"), [.5, .4, 0, 0]); bm.add(f, M4.rz((i / 4) * Math.PI * 2)); } BOMB_M = upload(bm); }
   for (const k in EN) EN[k].parts = EN[k].parts.map((p) => ({ m: upload(p.g), f: p.f || (() => M4.id()) }));
 }
+// ════ 機体ボス(敵の機体) ════ 持てる機体が、大きくなって敵として出る。倒すと、その機体の設計書を落とす(「あの機体がほしい」で、くり返し挑む相手)
+// 決まり: 攻撃は、その機体の作りから決まる(機体ごとに書き分けない。新しい機体も、list に名札を足すだけで機体ボスになる)
+//   主砲 = その機体の主砲と同じ並び・同じ向きの弾を、正面へ続けて撃つ(間隔のおそい主砲は、続けて撃つ数が少ない)
+//   取り付け口がある種類の攻撃だけを使う: 大砲 → ねらい撃ち / ミサイル → 爆撃(予告の円) / ビーム砲 → 予告つきの大ビーム / シールド → 張り直すバリア / ドローン → 子機
+//   動き: 定位置で、左右にゆれながら前後する(動きは時計だけで決まる。相手の位置を追わないので、通信の2台で同じに動く)
+//   怒り(体力が半分): 主砲・大砲・子機の間隔が短くなり、主砲がこちらを向く(怒ると、行動が1つ増える決まり)
+const ACE = { list: ["yotaka"], sc: 1.9, life: 20, rage: 1.35, aim: .55, flash: .045, // rage: 怒った時の速さの倍率 / aim: 怒った時に主砲を向けられる角度(左右) / flash: 当たった時の光り方(機体の色が白く飛ばないように、ほかのボスより弱く)
+  main: { every: 2.5, n: 6, gap: .13, sp: 7.5 },        // 主砲: every 秒ごとに、n 回続けて撃つ(n は、主砲の間隔が gap 秒の機体の数。おそい主砲は、その分だけ減る)
+  gun: { every: 3.6, n: 3, spread: .24, sp: 5.6, rep: 2 }, // 大砲: n 方向のねらい撃ちを rep 回
+  missile: { every: 2.6, first: 2.2 },                  // ミサイル: 爆撃(EATK.bomb)
+  beam: { every: 8, first: 4, w: 1.1 },                 // ビーム砲: 大ビーム(EATK.bigbeam)
+  shield: { life: 2.5, regen: 9 },                      // シールド: バリア(EDEF.barrier)
+  drone: { every: 11, first: 3, stay: 9, life: .3, off: [2.7, .9], sc: 1.8 }, // ドローン: 子機2機が両わきについて、ねらい撃ち。stay 秒で引きあげる(出す数を、その時の数で決めない: 通信で2台がずれるため)
+  drop: [.5, .7] };                                     // その機体の設計書を落とす確率 [ひとり・協力, 強襲](試作の数字。出やすさの調整は最後にまとめてする)
+function aceMake(pid) {
+  const P = PLANES[PIDX[pid]], k = ACE.sc, has = (sl) => !!P.mounts[sl], atk = {}, def = {};
+  if (has("missile")) atk.bomb = { every: ACE.missile.every, first: ACE.missile.first };
+  if (has("beam")) atk.bigbeam = { every: ACE.beam.every, first: ACE.beam.first, w: ACE.beam.w };
+  if (has("shield")) def.barrier = { life: ACE.shield.life, regen: ACE.shield.regen };
+  EN["ace_" + pid] = { id: "ace_" + pid, name: "敵機" + P.name, ace: pid, parts: P.parts, sc: k, life: ACE.life, score: 4000, boss: 1, threat: 1, reach: P.hbR * k,
+    hb: P.hb.map(([x, z, r]) => [-x * k, -z * k, r * k]), // 当たる所: 機体の当たる所を、大きさに合わせる(敵は下を向くので、前後と左右が逆)
+    muz: P.main.muz[0][2] * k, se: { hit: "hitB", die: "bossDie" }, boom: 1, rage: { at: .5 }, atk, def,
+    fire(e, edt, B) { aceFire(e, edt, B, P); },
+    drop: { mat: [["tetsu", 1, [2, 4]], ["buhin", 1, [1, 3]], ["gokin", .3, [1, 1]]], bp: [.8, .8], bpN: [1, 1], planeId: pid, planeP: ACE.drop } };
+  if (has("drone")) EN["wing_" + pid] = { id: "wing_" + pid, name: P.name + "の子機", parts: P.dr.engo.subs.map((u) => ({ m: u.m, f: u.f || (() => M4.id()) })), sc: ACE.drone.sc, life: ACE.drone.life, score: 200, hb: [[0, 0, .62]], muz: .55, se: { hit: "hit", die: "pop" }, boom: 0,
+    atk: { aim1: { first: 1.2, every: 2.4 } }, fire() {}, drop: { mat: [] } };
+}
+for (const id of ACE.list) aceMake(id);
+// 機体ボスの撃ち方: 主砲(その機体の並びのまま、正面へ)・大砲(ねらい撃ち)・子機を出す。ミサイル・ビーム・バリアは、敵の部品(atk・def)が進める
+function aceFire(e, edt, B, P) {
+  if (bossOff(e, B) || !flying() || e.dying) return; const dt = edt * (e.rage ? ACE.rage : 1), m = P.main, sc = ACE.sc, e0 = m.muz[0][2] * sc;
+  e.mt = (e.mt ?? 1.2) - dt; if (e.mt <= 0) { e.mt = ACE.main.every; e.mn = Math.max(2, Math.round(ACE.main.n * Math.min(1, ACE.main.gap / P.rate))); e.mg = 0; }
+  if (e.mn > 0) { e.mg -= edt; if (e.mg <= 0) { e.mg = Math.max(ACE.main.gap, P.rate); e.mn--; if (!(G.muteT > 0)) { did(e); const tg = aimP(e.x, e.z - e0), th = e.rage ? Math.max(-ACE.aim, Math.min(ACE.aim, Math.atan2(tg[0] - e.x, e.z - e0 - tg[1]))) : 0; /* 怒ると、主砲の向きごと、こちらへ向ける(左右 aim まで) */ for (const q of m.muz) for (const a of SHOT[m.shot].dirs) G.eb.push({ x: e.x - (q[0] + Math.sin(a) * (m.fan || 0)) * sc, z: e.z - q[2] * sc, vx: Math.sin(th - a) * ACE.main.sp, vz: -Math.cos(th - a) * ACE.main.sp }); } } }
+  if (P.mounts.gun) { e.gt = (e.gt ?? 2.4) - dt; if (e.gt <= 0) { e.gt = ACE.gun.every; e.gq = ACE.gun.rep; e.gw = 0; } if (e.gq > 0) { e.gw -= edt; if (e.gw <= 0) { e.gw = .32; e.gq--; shootAt(e, ACE.gun.n, ACE.gun.spread, ACE.gun.sp); } } }
+  if (P.mounts.drone && e.arr) { e.wt = (e.wt ?? ACE.drone.first) - dt; if (e.wt <= 0) { e.wt = ACE.drone.every; did(e); SE("whoosh"); kids(e, () => { for (const sd of [-1, 1]) enemy("wing_" + P.id, { x: e.x + sd * 1.2, z: e.z - .2, mv: "wing", par: e.id, sd, stay: ACE.drone.stay }); }); } }
+}
 // ── 弾の本体 ── 飛行機と同じ作り方(段ごとに削り出した筒+羽の板+金属・塗装・ガラスの質感)で、武器ごとに1つずつ設計する。z が前。長さ1・太さは R の倍率で書き、最後に大きさを掛ける
 const PMESH = new Map();
 const pmesh = (key, build) => { let m = PMESH.get(key); if (!m) { const g = new Geo(); build(g); PMESH.set(key, (m = upload(g))); } return m; };
@@ -2582,7 +2618,7 @@ function render(P, W, H, opt = {}) {
   }
   if (game && G.wreck) { const M2 = wreckM(G.wreck); P.parts.forEach((q) => draws.push({ m: q.m, M: M4.mul(M2, q.f(t)), fl: 0, sh: 1 })); }
   if (game) {
-    for (const e of G.en) { const D = EN[e.type], M = chain(M4.tr(e.x, e.y || 0, e.z), M4.ry(e.yaw ?? Math.PI), M4.rz(e.roll || 0), ...(D.sc ? [M4.sc(D.sc, D.sc, D.sc)] : [])); const fl = e.dying ? .45 : e.flash > 0 ? (isBoss(e) ? .1 : .3) : 0, cold = !e.dying ? Math.max(e.sl > 0 ? Math.min(1, e.sl * 3) * .8 : 0, G.slowAllT > 0 ? Math.min(1, G.slowAllT * 2) * .8 : 0) : 0; const hot = e.rage && !e.dying ? .58 + .2 * Math.sin(t * 8) : 0; D.parts.forEach((p) => draws.push({ m: p.m, M: M4.mul(M, p.f(t, e)), fl, cold, hot, sh: 1 })); } // 当たると一瞬うすく光る(白く塗りつぶさない)
+    for (const e of G.en) { const D = EN[e.type], M = chain(M4.tr(e.x, e.y || 0, e.z), M4.ry(e.yaw ?? Math.PI), M4.rz(e.roll || 0), ...(D.sc ? [M4.sc(D.sc, D.sc, D.sc)] : [])); const fl = e.dying ? .45 : e.flash > 0 ? (D.ace ? ACE.flash : isBoss(e) ? .1 : .3) : 0, cold = !e.dying ? Math.max(e.sl > 0 ? Math.min(1, e.sl * 3) * .8 : 0, G.slowAllT > 0 ? Math.min(1, G.slowAllT * 2) * .8 : 0) : 0; const hot = e.rage && !e.dying ? .58 + .2 * Math.sin(t * 8) : 0; D.parts.forEach((p) => draws.push({ m: p.m, M: M4.mul(M, p.f(t, e)), fl, cold, hot, sh: 1 })); } // 当たると一瞬うすく光る(白く塗りつぶさない)
     for (const b of G.bombs || []) draws.push({ m: BOMB_M, M: bombM(b), fl: 0, cold: 0, sh: 1 });
     for (const b of G.pb) if (b.lk) lookMesh(b, [b.x, b.y, b.z], [b.vx, 0, b.vz], t, 0, draws);
     if (G.ms) for (const m of G.ms) lookMesh(m, [m.x, .8, m.z], [m.vx, 0, m.vz], t, 0, draws);
@@ -2683,6 +2719,7 @@ function render(P, W, H, opt = {}) {
       // スローの敵は、輪で囲まず(バリアに見えるので)、本体を青白く冷えた色にする。氷のかけらは戦闘の中で散らす
       for (const b of G.pb) { if (b.lk) lookGlow(D, b, [b.x, b.y, b.z], [b.vx, 0, b.vz]); else streak([b.x, b.y, b.z], [b.vx, 0, b.vz], b.len, b.w, b.c); }
       for (const e of G.en) if (!e.dead) enemyFx(D, e, t, G.B); hazardFx(D, t);
+      for (const e of G.en) { const A = EN[e.type].ace; if (!A || e.dead) continue; const X = PLANES[PIDX[A]], k = EN[e.type].sc, M = chain(M4.tr(e.x, 0, e.z), M4.ry(Math.PI), M4.rz(e.roll || 0), M4.sc(k, k, k)); for (const g of X.glows(t)) { const c = xf(M, g.p), col = [...g.c, g.k]; if (g.k === 2) quad(c, V.mul(xf(M, g.ax, 0), g.s), V.mul(xf(M, g.ay, 0), g.s), col); else quad(c, V.mul(R, g.s * k), V.mul(Up, g.s * k), col); } } // 機体ボス: 機体の噴射の光
       for (const b of G.eb) quad([b.x, .4, b.z], V.mul(R, .62), V.mul(Up, .62), [1.6, .25, 1.0, 0]);
     }
     const nA = n;
@@ -2743,7 +2780,7 @@ function spawnAs(base, k1, k2, f) { const b0 = G.idB, n0 = G.idN, r0 = RS; G.idB
 const eidNext = () => (G.idB != null ? G.idB + G.idN++ : G.eid++);
 const kids = (e, f) => { e.kn = (e.kn || 0) + spawnAs(1e6 + e.id * 1000 + (e.kn || 0), e.id, (e.kb = (e.kb || 0) + 1), f); }; // 敵が、敵を出す(名札は「親の名札 + 何体目か」。2台で同じ順に出せば、同じ名札になる)
 const ENTER = { k: 3, max: 13 }; // 止まる敵の入り方: 遠いうちは速く(max まで)、近づくほどゆっくり(残りの距離 × k)。すっと入って、ブレーキをかけて止まる(当たるのに撃ってこない時間を、短くする)
-const MOVES = ["none", "down", "sine", "diag", "side", "stop", "boss", "lead", "arc", "dash", "flee"]; // 敵の動き方(戦闘の動かす所で読む物だけ。none は試験の的)
+const MOVES = ["none", "down", "sine", "diag", "side", "stop", "boss", "lead", "arc", "dash", "flee", "ace", "wing"]; // 敵の動き方(戦闘の動かす所で読む物だけ。none は試験の的)
 function enemy(type, o) {
   EN[type] || ruleStop([`敵「${type}」が決まっていない`]); !o.mv || MOVES.includes(o.mv) || ruleStop([`敵「${type}」: 動き方「${o.mv}」は作られていない`]);
   const H = EN[type].hp * (G.hpK || 1) + (EN[type].hpIn || 0), e = Object.assign({ id: eidNext(), type, hp: H, hp0: H, t: 0, flash: 0, shoot: -1, roll: 0, sl: 0 }, EN[type].init ? EN[type].init() : {}, o);
@@ -2785,6 +2822,9 @@ function wall(n, behind = 0) { const B = G.B, sp = 1.7; for (let i = 0; i < n; i
 // 護衛: 砲台(ガンボ)の前に、バリア持ちが2体ならんで守る
 function escort(x) { const B = G.B; gun(x); for (const sd of [-1, 1]) enemy("pod", { x: x + sd * 1.15, z: B.zT + 1, mv: "stop", zs: B.zT - 7.1, sp: 3.2, shoot: -1 }); }
 const lead = (type) => [() => { tell("隊長接近!", "warn"); SE("alarm"); }, () => ender(type)];
+// 機体ボス(その面の締めの相手): 倒すと勝ち。体力の帯が出る
+function ace(pid) { const B = G.B, id = "ace_" + pid; enemy(id, { x: 0, z: B.zT + 4.5, mv: "ace", zs: B.zT - 7.5 }); G.boss = G.en[G.en.length - 1]; $("bb").firstElementChild.textContent = EN[id].name; $("bb").hidden = false; }
+const aceLead = (pid) => [() => { tell("機体ボス接近!", "warn"); SE("alarm"); }, () => ace(pid)];
 // ════ ステージ ════ 1つのレベルは10面。1面に、新しい仕掛けを1つ。waves がない面は、まだ作っていない(準備中)
 // ひとりも協力も、同じ面・同じ敵・同じ強さ(人数で敵を変えない)。体力は「敵の体力の決まり」(POW)で決まる。弾の数や速さは、最後の調整でまとめて決める
 // 面の設計: 面ごとに「難しさ(何を求める面か)」と「襲い方(敵がどう来るか)」を先に決めて、ザコの並びから変える。特別な敵を足すだけの面は作らない
@@ -2792,7 +2832,7 @@ const lead = (type) => [() => { tell("隊長接近!", "warn"); SE("alarm"); }, (
 //   2 予告の大ビーム  難しさ: 立つ場所を変え続ける              襲い方: 左右から横切る。砲台の帯が、順番に光る        締め: 大ビーゴ
 //   3 バリア      難しさ: 火力を集める・倒す順番            襲い方: 固まって、ゆっくり押してくる。壁の後ろから撃つ  締め: 大カプセ
 //   4 変則の弾     難しさ: 弾の動きを読む                  襲い方: うねりながら入り、弾を置いていく             締め: 隊長
-//   5 機体ボス     難しさ: 1機との撃ち合い                 襲い方: 道中は短く、すぐに機体ボス                 締め: 機体ボス
+//   5 機体ボス     難しさ: 1機との撃ち合い                 襲い方: 道中は短く、すぐに機体ボス                 締め: 機体ボス(敵のヨタカ。倒すと、ヨタカの設計書を落とす)
 //   6 つながった2機  難しさ: 2か所を同時に見る                襲い方: 左右に離れた2機が、組で来る                締め: 隊長(双子)
 //   7 機雷と爆撃    難しさ: せまくなる空で道を選ぶ             襲い方: 機雷がただよい、上から丸い予告が落ちる         締め: 隊長
 //   8 修理役とバリア  難しさ: 奥の敵から倒す                  襲い方: バリアの群れの奥に、修理役                 締め: 隊長
@@ -2823,6 +2863,10 @@ const WAVES3 = [ // バリア: 固まって、ゆっくり押してくる。壁�
   [1.4, () => wall(3)], [6.5, () => wall(4, 2)], [12.5, () => escort(0)], [18.5, () => wall(3, 2)], [22.5, () => { escort(-3.3); escort(3.3); }], [29, () => wall(5, 3)],
   [35, lead("podL")[0]], [37, lead("podL")[1]],
 ];
+const WAVES5 = [ // 機体ボス: 道中は短く、すぐに1機との撃ち合い。相手は、こちらと同じ「機体」(主砲と、取り付け口の攻撃を使う)
+  [1.2, () => swoop(1, 6)], [4.2, () => swoop(-1, 6)], [7.4, () => { gun(-3.6); gun(3.6); }],
+  [12.5, aceLead("yotaka")[0]], [14.5, aceLead("yotaka")[1]],
+];
 const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類ずつ見せてから、まぜる。名前を出すので「こいつは、こう来る」を覚えられる
   [1.2, () => swoop(1, 6)],
   [4.5, () => { tell("ヤジリ：突っ込む"); darts([-4, 0, 4]); }], [10.5, () => { darts([-5.6, -2.8, 0, 2.8, 5.6], { gap: .5 }); swoop(-1, 6, { cz: 2 }); }],
@@ -2838,7 +2882,7 @@ const STAGES = [ // hint: その面の難しさをひとことで / cast: 出て
   { n: 1, name: "基本の編隊", hint: "ザコは目が光ると撃つ。その前に落とす", waves: WAVES1, cast: ["drone", "gun", "spin", "gunL", "droneL"] },
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
   { n: 3, name: "バリア", hint: "バリアを割ってから本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
-  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "機体どうしの撃ち合い" }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
+  { n: 4, name: "新しい敵のおためし", hint: "役目のある敵を、1種類ずつ試す", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", hint: "機体どうしの撃ち合い", waves: WAVES5, cast: ["drone", "gun", "ace_yotaka", "wing_yotaka"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す" },
   { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ" }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す" }, { n: 9, name: "総まとめ", hint: "ここまでの全部が来る" },
   { n: 10, name: "巨大ボス", hint: "巨大な要塞との長い戦い", waves: WAVES, cast: ["drone", "gun", "boss"] },
 ];
@@ -2849,7 +2893,7 @@ const stgName = (k) => { const q = stgOf(k); return `${q.lv}-${q.n}`; };
 const stgOpen = (k) => Number.isInteger(k) && k >= 1 && (PROTO.stages || k <= S.clr + 1) && k <= STAGE_N * LV_OPEN && !!STAGES[stgOf(k).n - 1].waves; // 1つ前までクリアしていて、作ってある面
 function stgFix() { if (!stgOpen(S.stage)) { let k = Math.min(S.clr + 1, STAGE_N * LV_OPEN); while (k > 1 && !stgOpen(k)) k--; S.stage = k; } return S.stage; }
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
-function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: D.some((d) => d.plane) ? PLANES.map((P, i) => i).filter((i) => PLANES[i].drop && PLANES[i].drop.solo > 0) : [] }; }
+function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => (D.some((d) => d.plane) && PLANES[i].drop && PLANES[i].drop.solo > 0) || D.some((d) => d.planeId === PLANES[i].id)) }; } // 機体の設計書: ボスが落とす分(機体ごとの重み)と、機体ボスが落とす分(その機体)
 function stageClear(k) { if (k > S.clr) S.clr = k; if (stgOpen(k + 1)) S.stage = k + 1; save(); } // クリア: 次の面が開く(協力でクリアしても、自分の記録に付く)
 
 // ════ 敵の部品 ════ 敵は「動き + 攻撃 + 守り」の組み合わせで作る。ここは攻撃(EATK)と守り(EDEF)の部品
@@ -3636,6 +3680,10 @@ function gStep(dt, P) {
     else if (e.mv === "dash") dashStep(e, edt, B); // 突進: 止まる → 狙う → 予告 → 突っ込む
     else if (e.mv === "flee") { e.z += 7 * edt; if (e.z > B.zT + 3) e.dead = 1; } // 引きあげる(線を切られた柱)
     else if (e.mv === "lead") { if (!e.arr) { e.z -= 2.4 * edt; if (e.z <= e.zs) { e.z = e.zs; e.arr = e.t; } } else e.x = Math.sin((e.t - e.arr) * .5) * Math.max(0, Math.min(2.6, B.wT - 4.6)); } // 隊長: 定位置まで下りて、ゆっくり左右へ
+    else if (e.mv === "ace") { // 機体ボス: すっと定位置へ下りてから、左右にゆれながら前後する。動きは時計だけで決まる(相手の位置を追わない)。向きを変える時に、機体をかたむける
+      if (!e.arr) { e.z -= Math.min(ENTER.max, Math.max(2.4, (e.z - e.zs) * 1.6)) * edt; if (e.z <= e.zs + .02) { e.z = e.zs; e.arr = e.t; } }
+      else { const q = e.t - e.arr, A = Math.max(0, Math.min(4.4, B.wT - 3.4)), x0 = e.x; e.x = A * (Math.sin(q * .8) * .72 + Math.sin(q * 1.9 + 1) * .28); e.z = e.zs + 1.3 * Math.sin(q * .55); if (edt > 0) e.roll = Math.max(-.5, Math.min(.5, ((e.x - x0) / edt) * .1)); } }
+    else if (e.mv === "wing") { const pa = G.en.find((x) => x.id === e.par); if (!pa || pa.dead || pa.dying || e.t > e.stay) e.mv = "flee"; else { const k = Math.min(1, edt * 5); e.x += (pa.x + e.sd * ACE.drone.off[0] - e.x) * k; e.z += (pa.z - ACE.drone.off[1] - e.z) * k; } } // 子機: 親の両わきについていく。stay 秒たつか、親が倒れたら、引きあげる
     else if (e.mv === "boss") {
       if (!e.arr) { e.z -= 2.4 * edt; if (e.z <= e.zs) { e.z = e.zs; e.arr = e.t; } }
       else e.x = Math.sin((e.t - e.arr) * .45) * Math.max(0, Math.min(1.8, B.wT - 4.6));
@@ -4206,7 +4254,7 @@ const LOOK_WHEN = { muz: "撃つ瞬間", fly: "飛んでいる姿", hit: "当た
 const SIZES = ["小", "中", "大"];
 const PLANE_KEYS = ["name", "stars", "light", "id", "starter", "cost", "drop", "rank", "skill", "link", "mounts", "paint", "hb", "art", "desc", "stage", "build", "glows", "emit", "main", "ac", "rate", "hp", "dmg", "awk", // 書く物
   "fire", "hbR", "parts", "eq", "dr"]; // 起動時に作られる物
-const EN_KEYS = ["id", "name", "parts", "sc", "atk", "def", "rage", "life", "lifeIn", "hp", "hpIn", "score", "hb", "muz", "se", "boom", "fire", "drop", "threat", "boss", "reach", "init"];
+const EN_KEYS = ["id", "name", "ace", "parts", "sc", "atk", "def", "rage", "life", "lifeIn", "hp", "hpIn", "score", "hb", "muz", "se", "boom", "fire", "drop", "threat", "boss", "reach", "init"];
 function ruleCheck() {
   const bad = [], need = (c, msg) => { if (!c) bad.push(msg); }, num = (v) => typeof v === "number" && Number.isFinite(v);
   // 覚醒で強くなる技: 今ある数字の項目を違う数字で書いてあるか。その数字が説明の文に出ているか(出ていないと、覚醒しても何が変わったか分からない)
@@ -4267,7 +4315,7 @@ function ruleCheck() {
   // 敵の落とす物の形: 素材は素材の表の名札・確率は0〜1(ひとり/強襲の2つなら2つとも)・数は[少ない, 多い]
   const prob = (v) => (num(v) && v >= 0 && v <= 1) || (Array.isArray(v) && v.length === 2 && v.every((x) => num(x) && x >= 0 && x <= 1)), range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] >= 0 && r[0] <= r[1];
   for (const [id, e] of Object.entries(EN)) { const D = e.drop || {};
-    for (const f of Object.keys(D)) need(["mat", "bp", "bpN", "plane"].includes(f), `敵「${id}」: 落とす物の「${f}」という項目は作られていない`);
+    for (const f of Object.keys(D)) need(["mat", "bp", "bpN", "plane", "planeId", "planeP"].includes(f), `敵「${id}」: 落とす物の「${f}」という項目は作られていない`);
     need(Array.isArray(D.mat) && D.mat.every(([mid, pr, n0, n1]) => mid in MIDX && prob(pr) && range(n0) && (n1 === undefined || range(n1))), `敵「${id}」: 落とす素材の書き方が違う([素材の名札, 確率, [少ない, 多い], 強襲の[少ない, 多い]])`);
     need(D.bp === undefined || (Array.isArray(D.bp) && D.bp.length === 2 && prob(D.bp)), `敵「${id}」: 設計書の確率は[ひとり・協力, 強襲]の2つ`);
     need(D.bpN === undefined || (Array.isArray(D.bpN) && D.bpN.length === 2 && D.bpN.every((n) => Number.isInteger(n) && n > 0)), `敵「${id}」: 設計書の枚数は[ひとり・協力, 強襲]の2つ`);
@@ -4291,6 +4339,8 @@ function ruleCheck() {
   need(EATK.bomb.warn >= .8 && EATK.dash.warn >= .4, "弾ではない攻撃(爆撃・突進)は、必ず予告つき(爆撃は0.8秒以上、突進は0.4秒以上)");
   need(EATK.aim1.first > EATK.aim1.warn && EATK.aim1.warn >= .3 && EATK.aim1.near >= 3, "ねらい撃ち: 目が光る間(warn)は0.3秒以上、撃ち始め(first)はそれより長く、近すぎる相手(near 3より近い)には撃たない");
   for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); }
+  for (const pid of ACE.list) { const P = PLANES[PIDX[pid]], e = EN["ace_" + pid]; need(!!P && !!e, `機体ボス「${pid}」: 機体の表にない`); if (!P || !e) continue;
+    need(!!e.atk.bomb === !!P.mounts.missile && !!e.atk.bigbeam === !!P.mounts.beam && !!e.def.barrier === !!P.mounts.shield && !!EN["wing_" + pid] === !!P.mounts.drone, `機体ボス「${pid}」: 攻撃は、その機体の取り付け口がある種類だけ(ミサイル → 爆撃 / ビーム砲 → 大ビーム / シールド → バリア / ドローン → 子機)`); }
   STAGES.forEach((q, i) => { need(q.n === i + 1 && !!q.name && !!q.hint, `ステージ${i + 1}: 番号・名前・ひとことの説明のどれかがない`); if (q.waves) need(Array.isArray(q.cast) && q.cast.length > 0 && q.cast.every((id) => id in EN), `ステージ「${q.name}」: 出てくる敵(cast)がないか、決まっていない敵がいる`); if (q.waves) need(q.waves.length > 0 && q.waves.every((w, j) => num(w[0]) && typeof w[1] === "function" && (!j || w[0] >= q.waves[j - 1][0])), `ステージ「${q.name}」: 敵の出る順番(時刻の順)が正しくない`); }); need(!!STAGES[0].waves, "ステージ1がない");
   // 固有技・友情技(説明の文は数字から作る)
   for (const [id, k] of Object.entries(SK)) {
@@ -4354,7 +4404,9 @@ function ruleCheck() {
     need(e.id === id && e.name && num(e.hp) && e.hp > 0 && num(e.score), `敵「${id}」: 名札・名前・体力・点数が足りない`);
     need(Array.isArray(e.hb) && e.hb.length && e.hb.every((c) => c.length === 3 && c.every(num)), `敵「${id}」: 当たる所が決まっていない`);
     need(typeof e.fire === "function", `敵「${id}」: 撃ち方が決まっていない(撃たない敵なら、何もしない撃ち方を書く)`);
-    need(e.drop && typeof e.drop === "object", `敵「${id}」: 落とす物が決まっていない(何も落とさないなら空の表を書く)`);
+    need(e.drop && typeof e.drop === "object" && Array.isArray(e.drop.mat), `敵「${id}」: 落とす物が決まっていない(何も落とさないなら、素材が空の表を書く)`);
+    if (e.drop && "planeId" in e.drop) need(e.drop.planeId in PIDX && Array.isArray(e.drop.planeP) && e.drop.planeP.every((v) => num(v) && v >= 0 && v <= 1), `敵「${id}」: 落とす機体の設計書(planeId)が機体の表にないか、確率(planeP)が [ひとり, 強襲] の形でない`);
+    if ("ace" in e) need(e.ace in PIDX && e.boss && e.drop.planeId === e.ace && ACE.list.includes(e.ace), `敵「${id}」: 機体ボスは、機体の表にある機体で、その機体の設計書を落とす`);
     need(e.se && e.se.hit in SFX && e.se.die in SFX, `敵「${id}」: 当たった音・倒した音がない`);
   }
   } catch (e) { bad.push(`決まりの表に、読めない形の物があります(${e.message})`); }
@@ -4721,6 +4773,7 @@ function lootKill(e) {
     for (const [mid, pr, n0, n1] of D.mat) if (Math.random() < pick(pr)) { const [a, b] = R && n1 ? n1 : n0, n = ri(a, b); if (n > 0) got.push(["m", MIDX[mid], n + add]); }
     if (D.bp && Math.random() < pick(D.bp)) for (let i = 0; i < pick(D.bpN || 1); i++) got.push(["b", newPartBp(R)]);
     if (D.plane && Math.random() < (R ? BOSS_PLANE.raid : BOSS_PLANE.solo)) { const j = pickPlaneBp(R); if (j >= 0) got.push(["b", { kind: "plane", id: "b" + S.nid++, j }]); } // どの機体が出るかは、機体ごとの drop の重み
+    if (D.planeId && Math.random() < pick(D.planeP)) got.push(["b", { kind: "plane", id: "b" + S.nid++, j: PIDX[D.planeId] }]); // 機体ボス: その機体の設計書
     for (const g of got) G.drops.push({ x: e.x + rnd(-.6, .6), z: e.z + rnd(-.4, .4), vx: rnd(-2.5, 2.5), vz: rnd(.5, 3), who, g, t: 0 });
   }
 }
@@ -5277,7 +5330,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
