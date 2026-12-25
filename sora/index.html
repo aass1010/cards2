@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button type="button" class="go" id="gmGo">挑戦<small>ステージをえらぶ</small></button>
   <button type="button" class="raid" id="gmRaid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13.5h6L9.5 22 19 10h-6.2z" fill="#ffd21a" stroke="#2b1d12" stroke-width="1.8" stroke-linejoin="round"/></svg><b>強襲</b><span id="gmRaidT"></span><em data-out>開催中</em></button>
   <button type="button" class="go alt" id="gmOther">ほかのゲームを見る</button>
-  <div id="stg" hidden><div class="stc" role="dialog" aria-labelledby="stT"><div class="sth"><b id="stT"></b><button type="button" id="stX" aria-label="閉じる">✕</button></div><div id="stgL"></div></div></div>
+  <div id="stg" hidden><div class="stc" role="dialog" aria-labelledby="stT"><div class="sth"><b id="stT"></b><button type="button" id="stX" aria-label="閉じる">✕</button></div><div id="stLv" hidden></div><div id="stgL"></div></div></div>
   <div id="gmSheet" hidden><div class="gsc" role="dialog" aria-labelledby="gsT">
     <div class="gsh"><b id="gsT"></b><button type="button" id="gsX" aria-label="閉じる">✕</button></div>
     <p id="gsD"></p>
@@ -122,6 +122,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stgL button.new>em{background:#e2203a;color:#fff}#stgL button.pop{animation:stpop .7s ease both}@keyframes stpop{0%{opacity:0;transform:translateY(-14px) scale(.96)}55%{opacity:1;transform:translateY(0) scale(1.03)}100%{transform:none}}
 #stgL button:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d12}#stgL button.new:active{box-shadow:0 1px 0 #2b1d12,0 0 0 4px #e2203a,0 1px 0 4px #e2203a}
 @media (max-width:374px){#stg .stc{padding-left:12px;padding-right:12px}#stgL button{grid-template-columns:64px minmax(0,1fr) 50px;gap:7px}#stgL button>b{margin-left:4px;font-size:22px}#stgL .fc{width:50px;height:50px}} /* 幅のせまい画面: 余白と板を少しつめて、ひとことを1行に入れる */
+/* レベルを切りかえる板(開いたレベルの分だけ並ぶ。レベル1しか開いていない間は、出さない)。色の意味は、とびらと同じ: 黄 = そのレベルを全部クリア / 赤い枠 = NEW の面があるレベル。えらんでいるレベルは、色ではなく、持ち上がった板と下の矢じるしで見せる */
+#stLv{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;padding:3px 5px 2px}#stLv[hidden]{display:none}
+#stLv button{--ring:0 0 0 0 transparent;position:relative;box-sizing:border-box;height:36px;padding:0;border:3px solid #2b1d12;border-radius:8px;background:#15181e;color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 2px #8e9db3,0 3px 0 #2b1d12,var(--ring)}
+#stLv button.cl{background:#ffd21a;color:#2b1d12;box-shadow:inset 0 -4px 0 rgba(43,29,18,.16),0 3px 0 #2b1d12,var(--ring)}
+#stLv button.new{--ring:0 0 0 3px #e2203a,0 3px 0 3px #e2203a}
+#stLv button.on{background:linear-gradient(180deg,#f6f8fb 0,#dbe3ee 49%,#c2cedd 50%,#d3dce8 100%);color:#2b1d12;box-shadow:inset 0 0 0 2px #fff,0 3px 0 #2b1d12,var(--ring)}
+#stLv button.pop{animation:stpop .7s ease both}#stLv button:active{transform:translateY(2px)}
+@media (max-width:374px){#stLv{gap:12px 5px}#stLv button{font-size:11px}}
+#stgL button>b{white-space:nowrap}#stgL button>b.l5{font-size:18px;letter-spacing:-.4px}@media (max-width:374px){#stgL button>b.l5{font-size:17px}} /* 番号の文字が長い面(10-10)は、字を小さくして1行に入れる(2行に折らない) */
+#stgL .lvup{display:grid;justify-items:center;gap:1px;margin:0;padding:9px 10px;border:3px solid #2b1d12;border-radius:10px;background:#e2203a;color:#fff;box-shadow:0 4px 0 #2b1d12;animation:stpop .7s ease both}#stgL .lvup b{font-size:17px;font-weight:900}#stgL .lvup small{font-size:11.5px;font-weight:800;white-space:nowrap}
 #gsS{justify-self:stretch;display:grid;gap:6px;padding:8px 10px;border:3px solid #2b1d12;border-radius:16px;background:#fff}#gsS[hidden]{display:none}#gsS>span{font-size:11.5px;font-weight:800;opacity:.75}
 #gsS .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#gsS .dg i{display:flex;align-items:center;gap:6px;min-width:0;font-style:normal;font-size:14px;font-weight:900;white-space:nowrap}
 #gsS .dpl{display:flex;gap:4px}#gsS .dpl img{flex:1 1 0;min-width:0;max-width:38px;height:26px;object-fit:cover;border-radius:5px;border:2px solid #2b1d12}
@@ -3108,17 +3118,47 @@ const STAGES = [ // hint: その面の難しさをひとことで(一覧のと�
   { n: 10, name: "巨大ボス", boss: 1, hint: "武器を壊して、コアを撃つ", waves: WAVES10, cast: ["drone", "yajiri", "tsuna", "bakuda", "kanpo", "kanbeam", "kanbomb", "kanhatch", "kangen", "oyadama"] },
 ];
 const PROTO = { stages: false }; // 検査・確認の時だけ true にする: 作ってある面を、最初から全部開ける。置く物は false(クリアした面と、その次の面だけが見える)
-const STAGE_N = STAGES.length, LV_OPEN = 1; // LV_OPEN: 開いているレベルの数(レベル2からは、10面と強さの決まりができてから開く)
+// ════ レベル ════ 同じ10面を、レベルが上がるごとに手強くして、くり返す。レベル N の面を全部クリアすると、レベル N+1 が開く
+// 決まり: 面の中身(出てくる敵・並び・ボス)は、どのレベルも同じ。変わるのは、この表の数字だけ(どの敵にも、同じ決まりで効く。敵ごと・面ごとに書き分けない)
+//   pow: 目安の火力の倍率(敵の体力・バリアが、その分だけ多い。面の画面の「目安の火力」に出る)
+//   ek: 敵の時計の速さ(動き・攻撃の間隔・予告が、その分だけ速い。強襲の speedK と同じ仕組み)
+//   bk: 敵の弾の速さ
+//   dk: 敵の弾の数(輪・扇・ねらい撃ちの本数が、その分だけ増える。奇数本のねらい撃ちは、奇数のまま = 真ん中の1発が自機をねらう)
+//   rage: 怒りが早まる分(体力が 5割で怒る敵が、5割 + rage で怒る。怒った後の行動は同じ)
+// 落とし物は、レベルが高いほど、★の高いパーツの設計書が出やすい(partW。レベル1は W_PART、レベル10は W_TOP)
+// 数字は仮(敵の強さと落とし物の調整は、最後の段階でまとめてする)
+const LV_N = 10;
+const LVL = [
+  { pow: 1, ek: 1, bk: 1, dk: 1, rage: 0 },
+  { pow: 1.2, ek: 1.03, bk: 1.025, dk: 1.04, rage: .03 },
+  { pow: 1.45, ek: 1.06, bk: 1.05, dk: 1.08, rage: .06 },
+  { pow: 1.75, ek: 1.09, bk: 1.075, dk: 1.12, rage: .09 },
+  { pow: 2.1, ek: 1.12, bk: 1.1, dk: 1.16, rage: .12 },
+  { pow: 2.5, ek: 1.15, bk: 1.125, dk: 1.2, rage: .15 },
+  { pow: 3, ek: 1.18, bk: 1.15, dk: 1.24, rage: .18 },
+  { pow: 3.6, ek: 1.21, bk: 1.175, dk: 1.28, rage: .21 },
+  { pow: 4.3, ek: 1.24, bk: 1.2, dk: 1.32, rage: .24 },
+  { pow: 5.2, ek: 1.27, bk: 1.225, dk: 1.36, rage: .27 },
+];
+const STAGE_N = STAGES.length, LV_OPEN = LV_N; // LV_OPEN: 開いているレベルの数
 const stgOf = (k) => ({ lv: Math.floor((k - 1) / STAGE_N) + 1, n: ((k - 1) % STAGE_N) + 1 }); // 通し番号(1から) → レベルと面
 const stgName = (k) => { const q = stgOf(k); return `${q.lv}-${q.n}`; };
-const stgPow = (k) => POW.stage[stgOf(k).n - 1]; // その面の目安の火力(2人ぶん)。面の画面には、1機ぶん(半分)を出す
+const stgLv = (k) => LVL[stgOf(k).lv - 1];                                  // その面のレベルの行
+const stgPow = (k) => Math.round(POW.stage[stgOf(k).n - 1] * stgLv(k).pow); // その面の目安の火力(2人ぶん)。面の画面には、1機ぶん(半分)を出す
 // ── 面の開き方 ── 見えるのは「クリアした面」と「その次の面」だけ(最初から全部は見せない。クリアすると、次の面が現れる)
 //  ・まだ作っていない面は、一覧に出さず、とばして数える(1-5 の次が、作ってある 1-10 なら、1-5 をクリアすると 1-10 が現れる)
 //  ・S.clr は「ここまで全部クリア」の通し番号(友だちの面を一緒にクリアした時も、そこまで進んだ事になる)
+//  ・次のレベルのはじめの面は、前のレベルの面を全部クリアしてから現れる(後から作られて「まだ」の面が残っている間は、現れない)。一度見えた面は、消えない
 const stgMade = (k) => Number.isInteger(k) && k >= 1 && k <= STAGE_N * LV_OPEN && !!STAGES[stgOf(k).n - 1].waves;          // 作ってある面
 const stgPrev = (k) => { for (let j = k - 1; j >= 1; j--) if (stgMade(j)) return j; return 0; };                              // 1つ前の、作ってある面(なければ 0)
 const stgNext = (k) => { for (let j = k + 1; j <= STAGE_N * LV_OPEN; j++) if (stgMade(j)) return j; return 0; };                // 1つ先の、作ってある面(なければ 0)
-const stgOpen = (k) => stgMade(k) && (PROTO.stages || S.clr >= stgPrev(k));                                                 // 開いている(見える)面: 作ってあって、1つ前の面までクリアしている
+const lvFirst = (k) => { const j = stgPrev(k); return j > 0 && stgOf(j).lv !== stgOf(k).lv; };                              // レベルのはじめの面(レベル1のはじめは、入らない)
+const lvKs = (lv) => { const l = []; for (let n = 1; n <= STAGE_N; n++) { const k = (lv - 1) * STAGE_N + n; if (stgMade(k)) l.push(k); } return l; }; // そのレベルの、作ってある面
+const lvDone = (lv) => { const l = lvKs(lv); return l.length > 0 && l.every((k) => stgDone(k)); };                              // そのレベルの面を、全部クリアした
+const stgOpen = (k) => stgMade(k) && (PROTO.stages || (S.clr >= stgPrev(k) && (k <= S.clr || !lvFirst(k) || lvDone(stgOf(k).lv - 1)))); // 開いている(見える)面: 作ってあって、1つ前の面までクリアしている(レベルのはじめの面は、前のレベルを全部クリアしている)
+const lvOpen = (lv) => lvKs(lv).some((k) => stgOpen(k));                                                                        // そのレベルに、開いている面がある
+const lvTop = () => { let t = 1; for (let v = 2; v <= LV_OPEN; v++) if (lvOpen(v)) t = v; return t; };                           // 開いている中で、いちばん上のレベル
+const lvPick = (lv) => { const nw = stgNew(); if (nw && stgOf(nw).lv === lv) return nw; const l = lvKs(lv).filter((k) => stgOpen(k)); return l.length ? l[l.length - 1] : S.stage; }; // レベルを切りかえた時に、えらぶ面(NEW の面があれば、そこ。なければ、開いている最後の面)
 const stgDone = (k) => k <= S.clr && !(S.todo || []).includes(k);                                                          // クリアした面(後から作られて、まだ遊んでいない面は、入らない)
 const stgList = () => { const l = []; for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgMade(k)) l.push(k); return l; };    // 作ってある面の一覧(記録に入れて、後から足された面を見分ける)
 const STG_REV = { 10: 2 }; // 中身を作り直した面と、その版(書いていない面は 1)。版を上げると、前の版でのクリアは数えない(記録の rev とくらべる)
@@ -3409,7 +3449,7 @@ function plateFx(e, x, z) { e.pl.blk = (e.pl.blk || 0) + 1; SE("clank"); /* は�
 // 怒り(大きい敵の共通の決まり): 体力が at を切ると、行動が1つ増える。入る時の合図(音・ゆれ・火花)と、入ってからの見た目(赤く熱を帯びる)は、どの敵も同じ
 function rageStep(e, dt) {
   const R = EN[e.type].rage; if (!R || e.dying || e.dead) return;
-  if (!e.rage && e.hp < e.hp0 * R.at) { e.rage = 1; e.rageT = 0; SE("alarm"); G.shake = Math.max(G.shake, .32); const r = radOf(e); spawn({ p: [e.x, .6, e.z], v: [0, 0, 0], life: .45, s0: r * .8, s1: r * 2.6, c0: [5, 1.1, .5], k: 2 }); for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283); spawn({ p: [e.x, .7, e.z], v: [Math.sin(a) * rnd(3, 8), rnd(.5, 2.5), Math.cos(a) * rnd(3, 8)], life: rnd(.3, .6), s0: .18, s1: .03, c0: [6, 1.6, .6], drag: 2 }); } }
+  if (!e.rage && e.hp < e.hp0 * Math.min(.9, R.at + (G.rageUp || 0))) { /* rageUp: レベルの分だけ、早く怒る */ e.rage = 1; e.rageT = 0; SE("alarm"); G.shake = Math.max(G.shake, .32); const r = radOf(e); spawn({ p: [e.x, .6, e.z], v: [0, 0, 0], life: .45, s0: r * .8, s1: r * 2.6, c0: [5, 1.1, .5], k: 2 }); for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283); spawn({ p: [e.x, .7, e.z], v: [Math.sin(a) * rnd(3, 8), rnd(.5, 2.5), Math.cos(a) * rnd(3, 8)], life: rnd(.3, .6), s0: .18, s1: .03, c0: [6, 1.6, .6], drag: 2 }); } }
   if (e.rage) { e.rageT += dt; if (Math.random() < dt * 9) { const r = radOf(e) * .7; spawn({ p: [e.x + rnd(-r, r), .7, e.z + rnd(-r, r)], v: [rnd(-.6, .6), rnd(1, 2.4), rnd(.5, 1.6)], life: rnd(.3, .55), s0: .14, s1: .02, c0: [6, 1.8, .5], drag: 1 }); } }
 }
 const aceAt = (e, B) => { const q = e.t - e.arr, A = Math.max(0, Math.min(4.4, B.wT - 3.4)); return [A * (Math.sin(q * .8) * .72 + Math.sin(q * 1.9 + 1) * .28), e.zs + 1.3 * Math.sin(q * .55)]; }; // 機体ボスの定位置(時計だけで決まる: 左右にゆれながら前後する)
@@ -3448,9 +3488,10 @@ function hazardFx(D, t) {
     dash(b.r * (1 - k) + .12, 6, .07, V.mul([6, 1.2, .7], .5)); }                           // 内側の破線が中心へちぢむ = 爆発まで
 }
 const bombM = (b) => { const k = 1 - b.t / b.T, x = lerp(b.x0, b.x, k), z = lerp(b.z0, b.z, k), y = Math.sin(k * Math.PI) * 2.4 + .4; return chain(M4.tr(x, y, z), M4.ry(Math.atan2(b.x - b.x0, b.z - b.z0)), M4.rx((k - .5) * 1.2), M4.sc(1.5, 1.5, 1.5)); };
-function shootAt(e, n, spread, sp = 5.4, from) { if (G.muteT > 0) return; did(e); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - EN[e.type].muz, tg = aimP(fx, fz), a0 = Math.atan2(tg[0] - fx, tg[1] - fz); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
-function fanShot(e, n, spread, sp = 3.6, from) { if (G.muteT > 0) return; did(e); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - .2; for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } } // まっすぐ下を中心にした扇(狙わない)
-function ringShot(e, n, off, sp = 4.6) { if (G.muteT > 0) return; did(e); for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; G.eb.push({ x: e.x, z: e.z - .2, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
+const lvN = (n) => { const m = Math.round(n * (G.dk || 1)); return n % 2 && !(m % 2) ? m - 1 : m; }; // レベルの分だけ、弾の本数が増える(奇数本は奇数のまま。元の本数より減らない)
+function shootAt(e, n, spread, sp = 5.4, from) { if (G.muteT > 0) return; did(e); n = lvN(n); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - EN[e.type].muz, tg = aimP(fx, fz), a0 = Math.atan2(tg[0] - fx, tg[1] - fz); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
+function fanShot(e, n, spread, sp = 3.6, from) { if (G.muteT > 0) return; did(e); n = lvN(n); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - .2; for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } } // まっすぐ下を中心にした扇(狙わない)
+function ringShot(e, n, off, sp = 4.6) { if (G.muteT > 0) return; did(e); n = lvN(n); for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; G.eb.push({ x: e.x, z: e.z - .2, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
 
 // ════════════════════════════════════════════════════════════════
 //  友だちと2人(通信)。それぞれのスマホが自分で計算して、要点だけを送り合う(本家のラリーホッケー・レースと同じ考え方)
@@ -3904,7 +3945,7 @@ function cpuMove(dt, P) {
   if (G.away && mode !== "rescue") { gx = G.away.x; gz = Math.min(gz, B.zB + 5); } // 大きく払う攻撃の間は、払われない側へ(助けに行く時だけは、助ける方を先に)
   { const wl = B.w(gz) - 1.2; gx = Math.max(-wl, Math.min(wl, gx)); gz = Math.max(zLo, Math.min(zHi, gz)); }
   // 2. 候補の場所を採点して、いちばんよい所へ
-  const ek = G.slowAllT > 0 ? RULE.moonK : 1, RB = Q.hbR, reach = CPU.sp * CPU.look, cand = [[p.x, p.z]];
+  const ek = (G.slowAllT > 0 ? RULE.moonK : 1) * (G.bk || 1), RB = Q.hbR, reach = CPU.sp * CPU.look, cand = [[p.x, p.z]];
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; for (const f of [.45, 1]) cand.push([p.x + Math.cos(a) * reach * f, p.z + Math.sin(a) * reach * f]); }
   const wG = mode === "rescue" ? 1.1 : mode === "link" ? .8 : .45;
   let bx = p.x, bz = p.z, bsc = 1e9;
@@ -4120,7 +4161,7 @@ function gStep(dt, P) {
   }
   for (const a of G.arcs) a.t += dt; G.arcs = G.arcs.filter((a) => a.t < .22);
   // 敵の弾。シールド中は防ぐ: 反射は撃ち返す、吸収は攻撃力が上がる、体当たりは触れた敵にダメージ
-  { const ek = G.slowAllT > 0 ? RULE.moonK : 1; for (const b of G.eb) { b.x += b.vx * dt * ek; b.z += b.vz * dt * ek; } }
+  { const ek = (G.slowAllT > 0 ? RULE.moonK : 1) * (G.bk || 1); for (const b of G.eb) { b.x += b.vx * dt * ek; b.z += b.vz * dt * ek; } } // bk: レベルの分だけ、弾が速い
   G.eb = G.eb.filter((b) => b.z > B.zB - 2 && b.z < B.zT + 4 && Math.abs(b.x) < B.wT + 3);
   if (G.shT > 0 && Ws) {
     G.eb = G.eb.filter((b) => {
@@ -4758,6 +4799,7 @@ function ruleCheck() {
   for (const [k, a] of Object.entries(EATK)) need(!(a.dmg >= 2) || (num(a.warn) && a.warn >= .8), `敵の攻撃「${k}」: 2ダメージの攻撃は、必ず予告つき(0.8秒以上)。予告なしの2ダメージは作らない`);
   need(EATK.bomb.warn >= .8 && EATK.dash.warn >= .4 && EATK.dive.warn >= .8, "弾ではない攻撃(爆撃・突進・急降下)は、必ず予告つき(爆撃と急降下は0.8秒以上、突進は0.4秒以上)");
   need(EATK.aim1.first > EATK.aim1.warn && EATK.aim1.warn >= .3 && EATK.aim1.near >= 3, "ねらい撃ち: 目が光る間(warn)は0.3秒以上、撃ち始め(first)はそれより長く、近すぎる相手(near 3より近い)には撃たない");
+  { need(LVL.length === LV_N && LV_OPEN >= 1 && LV_OPEN <= LV_N, `レベルの表(LVL)は、${LV_N}行`); need(POW.stage.length === STAGE_N, "目安の火力(POW.stage)は、面の数だけ書く"); LVL.forEach((v, i) => { const p = LVL[i - 1], ok = ["pow", "ek", "bk", "dk", "rage"].every((k) => num(v[k])) && Object.keys(v).length === 5; need(ok && v.pow >= 1 && v.ek >= 1 && v.bk >= 1 && v.dk >= 1 && v.dk <= 2 && v.rage >= 0 && v.rage <= .4, `レベル${i + 1}: 表の数字(pow・ek・bk・dk・rage)がおかしい`); if (!ok) return; if (p) need(v.pow > p.pow && v.ek >= p.ek && v.bk >= p.bk && v.dk >= p.dk && v.rage >= p.rage, `レベル${i + 1}: 前のレベルより、手強くなっていない`); else need(v.pow === 1 && v.ek === 1 && v.bk === 1 && v.dk === 1 && v.rage === 0, "レベル1は、倍率なし(pow 1・ek 1・bk 1・dk 1・rage 0)"); }); need(W_TOP.length === W_PART.length && W_TOP.every((w) => num(w) && w > 0), "★の出やすさ(W_TOP)は、W_PART と同じ数だけ、0より大きい数で書く"); }
   { const P = SHIP.parts; P.forEach(([t, u, oz], i) => { const D = EN[t]; if (!D) return need(false, `母艦の武器「${t}」が決まっていない`); const r = D.hb[0][2], w = shipW(u); need(w > 0 && Math.abs(oz) + r <= w + .35, `母艦の武器「${t}」(${u}, ${oz}): 船体からはみ出す`); need(Math.hypot(u, oz) >= r + 2.6, `母艦の武器「${t}」(${u}, ${oz}): 艦橋(コア)に重なる`); for (let j = 0; j < i; j++) { const [t2, u2, oz2] = P[j]; if (EN[t2]) need(Math.hypot(u - u2, oz - oz2) >= r + EN[t2].hb[0][2] - .05, `母艦の武器「${t}」(${u}, ${oz})と「${t2}」(${u2}, ${oz2})が重なる`); } need(t in SHIP.wk, `母艦の武器「${t}」: こわれた跡の大きさ(SHIP.wk)がない`); }); need(P.some(([t]) => t === "kangen"), "母艦: 発生器が1つもない(コアのバリアが張れない)"); need(SHIP.far > SHIP.out[SHIP.out.length - 1][0] + 9, "母艦: 出てくる場所(far)が近すぎて、はじめから画面に入っている"); }
   for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss || e.twin, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); if (e.twin) need(!!e.boss && !!(e.atk && e.atk.tether) && !!e.rage, `敵「${id}」: 2機1組の隊長(twin)は、隊長(boss)で、つなぐ線(tether)と怒り(rage)を持つ`); }
   for (const pid of ACE.list) { const P = PLANES[PIDX[pid]], e = EN["ace_" + pid]; need(!!P && !!e, `機体ボス「${pid}」: 機体の表にない`); if (!P || !e) continue;
@@ -5053,7 +5095,8 @@ const GIFT = "awk1", GIFT2 = "plane1", GIFT2_IDS = ["origami", "umineko", "pelic
 const BOSS_PLANE = { solo: .6, raid: 1 }; // ボスが機体の設計書を落とす確率(どの機体かは drop の重みで分ける。新しい機体を足しても、前からの機体の確率は同じ: ホウオウはひとりで10%、強襲はホウオウ16%・ツクヨミ24%。出やすさの調整は最後にまとめてする)
 // 機体の設計書: drop の重みで選ぶ(重み0は出ない)。持っている機体の設計書は、覚醒に使う
 function pickPlaneBp(raid) { const w = PLANES.map((P) => (P.drop ? P.drop[raid ? "raid" : "solo"] || 0 : 0)), t = w.reduce((a, b) => a + b, 0); if (t <= 0) return -1; let r = Math.random() * t; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return w.length - 1; }
-const W_PART = [38, 30, 19, 9, 3, 1], W_RAID = [8, 16, 26, 24, 16, 10]; // ★1〜★6の出やすさ(強襲は高い★が出やすい)
+const W_PART = [38, 30, 19, 9, 3, 1], W_RAID = [8, 16, 26, 24, 16, 10], W_TOP = [12, 20, 26, 22, 13, 7]; // ★1〜★6の出やすさ(強襲は高い★が出やすい)。W_PART はレベル1、W_TOP はレベル10(間は、まっすぐつなぐ)
+const partW = (lv) => W_PART.map((w, i) => w + ((W_TOP[i] - w) * (Math.max(1, Math.min(LV_N, lv)) - 1)) / (LV_N - 1)); // そのレベルの、★の出やすさ
 const COST = { part: (r) => matV(r <= 2 ? { tetsu: 3 } : r <= 4 ? { tetsu: 5, buhin: 2 } : { buhin: 5, gokin: r === 6 ? 3 : 2 }) }; // 機体の分は、それぞれの機体の cost
 const MELT = (r) => matV(r <= 2 ? { tetsu: 1 } : r <= 4 ? { tetsu: 2, buhin: 1 } : { buhin: 2, gokin: 1 }), PMELT = matV({ buhin: 4, gokin: 2 });
 const RAID = { hpK: 2.2, speedK: 1.2, t0: Date.UTC(2026, 11, 22, 12), open: 4 * 36e5, cycle: 8 * 36e5 }; // 試作: 日本時間21時から4時間開いて、4時間休む
@@ -5069,7 +5112,7 @@ function setLv(p, lv) { p.lv = Math.max(0, Math.min(LV.max, lv | 0)); p.atk = Ma
 function lvTag(p) { return p && p.lv ? `<small class="lv">+${p.lv}</small>` : ""; }
 function newPartBp(raid) {
   const ks = ["gun", "gun", "missile", "beam", "drone", "shield"], k = ks[Math.floor(Math.random() * ks.length)], T = TPL[k], t = Math.floor(Math.random() * T.list.length), tp = T.list[t];
-  const r = pickW(raid ? W_RAID : W_PART), q = Math.min(1, ((r - 1) / 5) * .6 + Math.random() * .4), atk = tp.atk ? Math.round(tp.atk[0] + (tp.atk[1] - tp.atk[0]) * q) : 0;
+  const r = pickW(raid ? W_RAID : G.on && G.stg ? partW(stgOf(G.stg).lv) : W_PART), q = Math.min(1, ((r - 1) / 5) * .6 + Math.random() * .4), atk = tp.atk ? Math.round(tp.atk[0] + (tp.atk[1] - tp.atk[0]) * q) : 0;
   const can = [...T.can], ex = [];
   for (let i = 0; i < (r <= 2 ? 0 : r <= 4 ? 1 : 2) && can.length; i++) ex.push([can.splice(Math.floor(Math.random() * can.length), 1)[0], r >= 5 ? 1 + (Math.random() < .5) + (r === 6 && Math.random() < .4) : 1]);
   return { kind: "part", id: "b" + S.nid++, k, t, r, atk, ex };
@@ -5394,7 +5437,7 @@ function craftFx(b, made) {
 function raidNow(now = Date.now()) { const k = Math.floor((now - RAID.t0) / RAID.cycle), s = RAID.t0 + k * RAID.cycle; return now - s < RAID.open ? { on: true, left: s + RAID.open - now } : { on: false, next: s + RAID.cycle }; }
 const hm = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}` : `${m}分`; };
 const clock = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : G.stg ? stgPow(G.stg) / POW.pair : 1; /* 体力の倍率: 強襲は強襲の倍率、面はその面の目安 */ G.ek = G.raid ? RAID.speedK : 1; $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; { const q = $("endQ"), rm = ROOM.on && NET.on; $("end").classList.toggle("rm", rm); q.hidden = !rm; q.disabled = false; q.textContent = "部屋を出る"; $("again").disabled = false; $("again").textContent = "もう1回"; } lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
+function raidSet() { rvClear(); $("end").classList.remove("rv"); SE(S.raid ? "raid" : "start"); G.raid = !!S.raid; G.hpK = G.raid ? RAID.hpK : G.stg ? stgPow(G.stg) / POW.pair : 1; /* 体力の倍率: 強襲は強襲の倍率、面はその面の目安 */ G.ek = G.raid ? RAID.speedK : G.stg ? stgLv(G.stg).ek : 1; G.bk = !G.raid && G.stg ? stgLv(G.stg).bk : 1; G.dk = !G.raid && G.stg ? stgLv(G.stg).dk : 1; G.rageUp = !G.raid && G.stg ? stgLv(G.stg).rage : 0; /* レベルの表: 敵の時計・弾の速さ・弾の数・怒りの早さ */ $("bb").firstElementChild.textContent = G.raid ? "ギガント改" : "ギガント"; $("back").textContent = ROOM.on && NET.on ? "ほかのゲームへ" : S.from === "menu" ? "メニューへ" : "格納庫へ"; { const q = $("endQ"), rm = ROOM.on && NET.on; $("end").classList.toggle("rm", rm); q.hidden = !rm; q.disabled = false; q.textContent = "部屋を出る"; $("again").disabled = false; $("again").textContent = "もう1回"; } lootStart(); $("endL").innerHTML = ""; G.intro = INTRO; }
 
 // ── 画面: 一覧 → メニュー → 格納庫・工房・出撃 ──
 function ownUI() {
@@ -5490,7 +5533,9 @@ const PAPER_I = (c) => `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><
 function stageList() { // 面の一覧: 縦に並ぶ鉄のとびら。押すと、その面の画面が開く
   const lv = stgOf(stgFix()).lv, base = (lv - 1) * STAGE_N; $("stT").textContent = `挑戦　レベル${lv}`;
   const nw = stgNew(), pop = S.popSt; S.popSt = 0; // 見えるのは、クリアした面と、その次の面だけ。まだ開いていない面・作っていない面は出さない
-  $("stgL").innerHTML = STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = stgDone(k), tag = cl ? "クリア" : k === nw ? "NEW" : ""; const face = FOE_IMG[q.cast[q.cast.length - 1]] || ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : k === nw ? "new" : ""}${k === pop ? " pop" : ""}${q.boss ? " bs" : ""}"><b>${lv}-${q.n}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${tag}</em></button>`; }).join("");
+  const up = !!pop && lv > 1 && stgOf(pop).lv === lv && lvFirst(pop); // 新しいレベルが開いた(一覧を開いた時に、1回だけ知らせる)
+  $("stgL").innerHTML = (up ? `<p class="lvup"><b>レベル${lv}が開いた！</b><small>敵がもっと硬く、速くなる</small></p>` : "") + STAGES.map((q, i) => { const k = base + i + 1; if (!stgOpen(k)) return ""; const cl = stgDone(k), fresh = !cl && (k === nw || !PROTO.stages), tag = cl ? "クリア" : fresh ? "NEW" : "", nm = `${lv}-${q.n}`; /* NEW: 開いていて、まだクリアしていない面(前のレベルに後から足された面と、いちばん先の面の、両方に付く) */ const face = FOE_IMG[q.cast[q.cast.length - 1]] || ""; return `<button type="button" data-st="${k}" class="${cl ? "cl" : fresh ? "new" : ""}${k === pop ? " pop" : ""}${q.boss ? " bs" : ""}"><b${nm.length > 4 ? ' class="l5"' : ""}>${nm}</b><span><strong>${q.name}</strong><small>${q.hint}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${tag}</em></button>`; }).join("");
+  { const top = lvTop(), e = $("stLv"); e.hidden = top < 2; e.innerHTML = top < 2 ? "" : Array.from({ length: top }, (_, i) => { const v = i + 1; return `<button type="button" data-lv="${v}" class="${[v === lv ? "on" : "", lvDone(v) ? "cl" : "", lvKs(v).some((k) => stgOpen(k) && !stgDone(k) && (k === nw || !PROTO.stages)) ? "new" : "", up && v === lv ? "pop" : ""].filter(Boolean).join(" ")}" aria-pressed="${v === lv}">レベル${v}</button>`; }).join(""); } // レベルを切りかえる板
 }
 function dropUI(k) { const d = stgDrops(k), e = $("gsS"); // 落ちる物(確率は出さない)
   e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
@@ -5683,7 +5728,7 @@ $("gmRaid").onclick = () => { const v = ROOM.on && ROOM.v; // 部屋の中: 作�
   if (v && (!v.host || v.phase !== "prep")) return sheetOpen(roomKind());
   if (v && raidNow().on && !v.raid) { const k = S.stage; roomAct({ t: "stage", k, raid: true }, (x) => x.phase !== "prep" || !!x.raid); }
   sheetOpen("raid"); };
-$("stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) { if (e.target.id === "stg") $("stg").hidden = true; return; } if (b.id === "stX") $("stg").hidden = true; else if (b.dataset.st) { S.stage = +b.dataset.st; if (ROOM.on) { const k = S.stage; roomAct({ t: "stage", k, raid: false }, (v) => v.phase !== "prep" || (v.stage === k && !v.raid)); } sheetOpen("stage"); } };
+$("stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) { if (e.target.id === "stg") $("stg").hidden = true; return; } if (b.id === "stX") $("stg").hidden = true; else if (b.dataset.lv) { SE("tap"); S.stage = lvPick(+b.dataset.lv); stageList(); $("stgL").scrollTop = 0; } else if (b.dataset.st) { S.stage = +b.dataset.st; if (ROOM.on) { const k = S.stage; roomAct({ t: "stage", k, raid: false }, (v) => v.phase !== "prep" || (v.stage === k && !v.raid)); } sheetOpen("stage"); } };
 $("gmSheet").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) { if (e.target.id === "gmSheet") { $("gmSheet").hidden = true; if (ROOM.on && ROOM.v.rdy[0]) roomReady(false); } return; }
   if (b.id === "gsX") { if ($("gmSheet").dataset.kind === "co" && $("gsL").hidden) sheetOpen("stage"); else { $("gmSheet").hidden = true; if (ROOM.on && ROOM.v.rdy[0]) roomReady(false); } } // 協力の画面を閉じると、面の画面へ戻る
@@ -5754,7 +5799,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
