@@ -134,14 +134,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stgL .lvup{display:grid;justify-items:center;gap:1px;margin:0;padding:9px 10px;border:3px solid #2b1d12;border-radius:10px;background:#e2203a;color:#fff;box-shadow:0 4px 0 #2b1d12;animation:stpop .7s ease both}#stgL .lvup b{font-size:17px;font-weight:900}#stgL .lvup small{font-size:11.5px;font-weight:800;white-space:nowrap}
 #gsS{justify-self:stretch;display:grid;gap:6px;padding:8px 10px;border:3px solid #2b1d12;border-radius:16px;background:#fff}#gsS[hidden]{display:none}#gsS>span{font-size:11.5px;font-weight:800;opacity:.75}
 #gsS .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#gsS .dg i{display:flex;align-items:center;gap:6px;min-width:0;font-style:normal;font-size:14px;font-weight:900;white-space:nowrap}
-#gsS .dpl{display:flex;gap:4px}#gsS .dpl img{flex:1 1 0;min-width:0;max-width:38px;height:26px;object-fit:cover;border-radius:5px;border:2px solid #2b1d12}
+#gsS .dg i.w{grid-column:1/-1}#gsS .dpl{display:inline-flex;gap:4px;margin-left:4px}#gsS .dst{margin-left:4px;font-family:var(--num);font-size:13px;font-weight:800;opacity:.8}#gsS .dpl img{flex:none;width:38px;height:26px;object-fit:cover;border-radius:5px;border:2px solid #2b1d12}
 #bb.bar div{outline:3px solid #d9c8ff;outline-offset:1px}
 #gsP{justify-self:stretch;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;padding:8px 10px;border:3px solid #2b1d12;border-radius:16px;background:#fff}#gsP[hidden]{display:none}#gsP img,#gsP>i{width:44px;height:44px;border-radius:9px;border:2px solid #2b1d12;object-fit:cover;box-sizing:border-box}#gsP>i{border-style:dashed;opacity:.5}#gsP span{display:grid;min-width:0;line-height:1.3}#gsP small{font-size:11.5px;font-weight:800;opacity:.75}#gsP b{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gsM{justify-self:stretch}#gsM>span{display:block;font-size:13px;font-weight:900;margin-bottom:6px}#gsM[hidden]{display:none}
 #gsMates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 5px}
 #gsMates button{display:grid;justify-items:center;gap:2px;padding:4px 2px 6px;border:3px solid #2b1d12;border-radius:14px;background:#fff;font-size:13px;font-weight:900;box-shadow:0 3px 0 rgba(43,29,18,.3)}
 #gsMates button.on{background:#2b1d12;color:#fff}#gsMates img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
-#gsB{display:grid;gap:10px;justify-items:center;width:100%}#gsB:empty{display:none}#gsB .lk{border:0;background:none;padding:2px 12px;font-size:14px;font-weight:900;color:#2b1d12;text-decoration:underline;text-underline-offset:3px;opacity:.72}#gsB .lks{display:flex;justify-content:center;gap:8px;white-space:nowrap}@media (max-height:640px){#gmSheet.rm #gsS .dpl{display:none}}
+#gsB{display:grid;gap:10px;justify-items:center;width:100%}#gsB:empty{display:none}#gsB .lk{border:0;background:none;padding:2px 12px;font-size:14px;font-weight:900;color:#2b1d12;text-decoration:underline;text-underline-offset:3px;opacity:.72}#gsB .lks{display:flex;justify-content:center;gap:8px;white-space:nowrap}#gmSheet.f1 #gsS>span{display:none}#gmSheet.f1 #gsS{padding:6px 10px}#gmSheet.f2 #gsS{display:none}
 @media (max-height:600px){#gmSheet.rm .gsc{gap:8px;padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px);max-height:100%;overflow-y:auto;overscroll-behavior:contain}#gmSheet.rm #gsD{display:none}}
 @media (max-height:700px){#gmenu .note{display:none}#gmenu .go{min-height:52px}#gmenu .go.alt{min-height:44px}#gmenu .raid{min-height:48px}}
 /* 工房 */
@@ -149,7 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #kobo .kh{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;background:var(--ink);color:#fff}
 #kobo .kh b{font-size:16px;font-weight:900}#kobo .kh span{margin-left:auto;font-size:13px;opacity:.75}
 #kobo .bk{flex:none;width:34px;height:30px;margin-right:4px;border:0;font-size:22px;font-weight:900;line-height:1;color:var(--tx);background:var(--dim);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-#koMats{flex:none;display:flex;justify-content:space-between;gap:6px;padding:10px 14px;background:var(--pn2);box-shadow:inset 0 -1px 0 var(--ln)}
+#koMats{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 14px;background:var(--pn2);box-shadow:inset 0 -1px 0 var(--ln)}
 #koMats span{display:flex;align-items:center;gap:4px;white-space:nowrap}#koMats small{font-size:11.5px;color:var(--mu);font-weight:800}
 @media (max-width:400px){#koMats{padding:10px 8px;gap:4px}#koMats span{gap:3px}#koMats small{font-size:10.5px}#koMats b{font-size:16px}.hc.ride .awb{top:19px}}#koMats b{font-family:var(--num);font-size:18px}
 .mi{width:18px;height:18px;flex:none;display:block}#koMats .cn{width:20px;height:20px}
@@ -240,9 +240,13 @@ small.lv{margin-left:4px;font-family:var(--num);font-size:.82em;color:var(--ac);
 #endL .loot:not(.co) .li{font-size:15px;grid-template-columns:40px minmax(0,1fr);column-gap:10px}
 #endL .loot:not(.co) .li .pw,#endL .loot:not(.co) .li .pq,#endL .loot:not(.co) .li .pp{width:40px;height:48px}#endL .loot:not(.co) .li small{font-size:12px}#endL .loot:not(.co) .li .st{font-size:11px}
 #endL .loot:not(.co) .lm{font-size:17px}#endL .loot:not(.co) .lm .mi{width:21px;height:21px}
+#endL .lm{display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr));gap:4px 6px}#endL .loot.co .lm{grid-template-columns:repeat(3,minmax(min-content,1fr))}#endL .lm span{white-space:nowrap}
+@media (max-width:374px){#endL .loot.co .lm{grid-template-columns:repeat(2,minmax(min-content,1fr))}}
+@media (max-width:359px){#endL .loot:not(.co) .lm{font-size:15px}#endL .loot:not(.co) .lm .mi{width:18px;height:18px}}
 /* ★6は虹に光る */
 #endL .li .pw,#endL .li .pq{position:relative;isolation:isolate}
 #endL .li.r6.hot .pw::before,#endL .li.r6.wait .pq::before,#dp span.rb::before,#koFx .sil.rb.on::before{content:"";position:absolute;inset:-22%;z-index:-1;border-radius:50%;background:conic-gradient(#ff4d6d,#ffb020,#ffe94d,#3ee07a,#38c8ff,#8a6cff,#ff4dd2,#ff4d6d);filter:blur(7px);opacity:.9;animation:rbs 1.4s linear infinite}
+#dp span.m.hot{width:34px;height:34px}
 #endL .li.r6.hot .pw,#endL .li.r6.wait .pq,#dp span.rb{filter:none!important}
 #dp span{isolation:isolate}
 @keyframes rbs{to{rotate:360deg}}
@@ -428,6 +432,7 @@ small.lv{margin-left:4px;font-family:var(--num);font-size:.82em;color:var(--ac);
 .awc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .awc>span{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;white-space:nowrap}.awc .pp{width:20px;height:24px}.awc .mi{width:18px;height:18px}
 .awc b{font-family:var(--num);font-size:15px;font-weight:700}.awc b i{font-style:normal;font-size:12px;color:var(--mu)}.awc .no b{color:var(--dn)}
+.awc .awb{font-size:12px;font-weight:700;color:var(--mu);gap:0}.awc .brk{flex-basis:100%;height:0}
 #pkf .go:disabled{background:var(--dim);color:var(--mu)}
 .gh .sk2{margin-left:1px}.gh .sk2 .in{min-height:20px;padding:0 8px 0 9px}.gh .sk2 svg{width:11px;height:11px}
 .hc .nm .sr{display:flex;align-items:center;gap:6px}.hc .awp>span{width:5px;height:9px}
@@ -1068,7 +1073,7 @@ DEF.push({
   name: "コトリ", stars: 1, light: true,
   id: "kotori", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#ffc21a", // 機体の差し色(この機体だけの色)
-  starter: true, cost: { tetsu: 8, buhin: 3 }, drop: { solo: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(solo: 面のボスが落とす。数字は出やすさの重み)
+  starter: true, cost: { tetsu: 8, buhin: 3 }, drop: { base: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(base: 基本の機体。ボスは落とさない。はじめから持っているか、設計書を1枚はじめから持っている。覚醒は、汎用の機体設計書で)
   rank: { gun: "B", drone: "A" }, skill: "gamba", link: "ouen", // 取り付け口の得意ランク / 固有技 / 友情技
   awk: [{ atk: 4 }, { prop: [["爆発", 1]] }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物(攻撃特化)。3に固有技・4に友情技が必ず入る。ほかは機体ごとに自由
   mounts: { gun: { p: [1.48, .02, .12], r: .09, s: .85 }, drone: { p: [0, .4, -.95], s: .8 } },
@@ -1128,7 +1133,7 @@ DEF.push({
   name: "オリガミ", stars: 1,
   id: "origami", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#f2efe6", // 機体の差し色(この機体だけの色): 紙の白
-  starter: false, cost: { tetsu: 5, buhin: 2 }, drop: { solo: .5 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(solo: 面のボスが落とす。数字は出やすさの重み)
+  starter: false, cost: { tetsu: 5, buhin: 2 }, drop: { base: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(base: 基本の機体。ボスは落とさない。はじめから持っているか、設計書を1枚はじめから持っている。覚醒は、汎用の機体設計書で)
   rank: { gun: "S" }, skill: "oikaze", link: "orikaeshi", // 取り付け口は大砲1つだけ、ただし大得意 / 固有技 / 友情技
   awk: [{ atk: 3 }, { atk: 3 }, { skill: 1 }, { link: 1, hp: 1 }], // 覚醒1〜4で上がる物(攻撃に寄せる。最後に体力が1つ増える)
   mounts: { gun: { p: [.68, .142, -.7], r: .12, s: .66 } },
@@ -1421,7 +1426,7 @@ DEF.push({
   name: "ヨタカ", stars: 4,
   id: "yotaka", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#ff4fd0", // 機体の差し色(この機体だけの色): ピンク
-  starter: false, cost: { tetsu: 6, buhin: 7, gokin: 2 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
+  starter: false, cost: { tetsu: 6, buhin: 7, gokin: 2, core: 1 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
   rank: { missile: "A", beam: "A", drone: "B" }, skill: "mikiri", link: "mekuramashi", // 取り付け口の得意ランク(守る口がない。よけて戦う) / 固有技 / 友情技
   awk: [{ atk: 2 }, { atk: 2 }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物(攻め一本)。3に固有技・4に友情技が必ず入る
   mounts: { missile: { p: [1.02, .1, -.2], r: .05, s: .7 }, beam: { p: [1.62, .075, -.56], r: .05, s: .72 }, drone: { p: [0, .2, -.62], s: .66 } },
@@ -1468,7 +1473,7 @@ DEF.push({
   name: "ハヤブサ", stars: 4,
   id: "hayabusa", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#45e03a", // 機体の差し色(この機体だけの色): 緑
-  starter: false, cost: { tetsu: 7, buhin: 7, gokin: 2 }, drop: { ace: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(ace: 面の機体ボスになったこの機体を倒すと出る)
+  starter: false, cost: { tetsu: 7, buhin: 7, gokin: 2, core: 1 }, drop: { ace: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(ace: 面の機体ボスになったこの機体を倒すと出る)
   rank: { gun: "S", missile: "A" }, skill: "kagizume", link: "kazakiri", // 取り付け口の得意ランク(口は2つだけ。攻め一本) / 固有技 / 友情技
   awk: [{ atk: 2 }, { hp: 1 }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物。3に固有技・4に友情技が必ず入る
   foe: { dive: {} }, // 機体ボスになった時の得意技(敵の攻撃の部品 EATK の名札): 急降下
@@ -1530,7 +1535,7 @@ DEF.push({
   name: "ライチョウ", stars: 5,
   id: "raichou", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#a77bff", // 機体の差し色(この機体だけの色): 紫
-  starter: false, cost: { buhin: 7, gokin: 3 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
+  starter: false, cost: { buhin: 7, gokin: 3, core: 2 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
   rank: { missile: "A", beam: "B", shield: "B", drone: "A" }, skill: "yuurai", link: "raitai", // 取り付け口の得意ランク / 固有技 / 友情技
   awk: [{ atk: 2 }, { prop: [["連鎖", 1]] }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物(雷がうつる数が増える)。3に固有技・4に友情技が必ず入る
   mounts: { missile: { p: [1.05, .06, .16], r: .04, s: .72 }, beam: { p: [1.72, .09, .6], r: .04, s: .7 }, shield: { p: [0, .32, -.32], s: .78 }, drone: { p: [0, .28, -1.0], s: .7 } },
@@ -1585,7 +1590,7 @@ DEF.push({
   name: "ホウオウ", stars: 6,
   id: "houou", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#ff7a3a", // 機体の差し色(この機体だけの色)
-  starter: false, cost: { buhin: 6, gokin: 3 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
+  starter: false, cost: { buhin: 6, gokin: 3, core: 3, niji: 1 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
   rank: { gun: "A", beam: "S", shield: "A" }, skill: "phoenix", link: "honoo", // 取り付け口の得意ランク / 固有技 / 友情技
   awk: [{ hp: 1 }, { hp: 1 }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物(しぶとい)
   mounts: { gun: { p: [.32, .26, .6], r: -.55, s: .75 }, beam: { p: [1.75, .03, 0], r: 0, s: .8, bone: [3, 4] }, shield: { p: [0, .4, .06], s: .78 } },
@@ -1655,7 +1660,7 @@ DEF.push({
   name: "ツクヨミ", stars: 6,
   id: "tsukuyomi", // 変わらない名札(記録や設計書はこれで覚える。並び順は使わない)
   ac: "#3fd6f0", // 機体の差し色(この機体だけの色)
-  starter: false, cost: { buhin: 8, gokin: 4 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
+  starter: false, cost: { buhin: 8, gokin: 4, core: 3, niji: 1 }, drop: { raid: 1 }, // はじめから持っているか / 作る・覚醒するのに要る素材 / 設計書の出る所(raid: この機体がボスの強襲で、倒すと出る)
   rank: { gun: "B", missile: "C", beam: "A", shield: "A", drone: "B" }, skill: "moon", link: "tsukikage", // 取り付け口の得意ランク / 固有技 / 友情技
   awk: [{ atk: 2 }, { hp: 1 }, { skill: 1 }, { link: 1 }], // 覚醒1〜4で上がる物(万能)
   mounts: { gun: { p: [.78, .042, -.4], r: .05, s: .82 }, missile: { p: [1.78, .077, .38], r: .05, s: .78 }, beam: { p: [2.2, .085, .42], r: .05, s: .8 }, shield: { p: [0, .33, -.42], s: .8 }, drone: { p: [0, .29, -1.02], s: .75 } },
@@ -2420,7 +2425,7 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
   EN.oyadama = { id: "oyadama", name: "オヤダマ", life: 18, score: 8000, boss: 1, threat: 1, reach: 1.9, hb: [[0, 0, 1.6]], muz: 1.6, se: { hit: "hitB", die: "bossDie" }, boom: 1, init: () => ({ pat: 0, pt: 2, ang: 0 }), pic: [.6, -2.5],
     rage: { at: .5 }, def: { barrier: { life: 4, regen: 4 } }, atk: { bigbeam: { every: 6.5, first: 3.2, warn: 1.3, w: 2.0 } }, // バリアは、発生器が残っている間だけ張り直す。大ビームは、コアが開いてから
     fire(e, edt, B) { shipFire(e, edt, B); },
-    drop: { mat: [["tetsu", 1, [3, 5]], ["buhin", 1, [2, 3], [3, 5]], ["gokin", [.35, 1], [1, 1], [1, 2]]], bp: [1, 1], bpN: [1, 2], plane: 1 },
+    drop: { mat: [["tetsu", 1, [3, 5]], ["buhin", 1, [2, 3], [3, 5]], ["gokin", [.35, 1], [1, 1], [1, 2]]], bp: [1, 1], bpN: [1, 2], any: 1, rare: 1 },
     parts: [{ g: moH, hull: 1 }, { g: moC, f: (t) => { const k = 1 + .06 * Math.sin(t * 5); return chain(M4.tr(0, 2.62, 0), M4.sc(k, k, k)); } }, { g: moR, f: () => chain(M4.tr(0, 2.5, 0), M4.rx(Math.PI / 2)) },
       ...[0, 1, 2, 3].map((k) => ({ g: moPt, nc: 1, f: (t, e) => chain(M4.ry(k * Math.PI / 2 + Math.PI / 4), M4.tr(0, 0, (e.open || 0) * 1.05)) })),
       { g: moDish, f: (t) => chain(M4.tr(1.9, 2.4, 2.0), M4.ry(t * 1.4)) }, { g: moDish, f: (t) => chain(M4.tr(-1.9, 2.4, -2.0), M4.ry(t * 1.4 + 2)) }] };
@@ -2487,7 +2492,7 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
       else if (e.pat === 1 && e.pt <= 0) { for (const s of [1, -1]) { const tx = e.x - s * 2.4, tz = e.z + .6, tg = aimP(tx, tz), d = V.norm([tg[0] - tx, 0, tg[1] - tz]); shootAt(e, ph2 ? 5 : 3, .2, 6.2, [tx + d[0] * 1.2, tz + d[2] * 1.2]); } e.n = (e.n || 0) + 1; e.pt = .55; if (e.n >= 4) { e.pat = ph2 ? 2 : 0; e.n = 0; e.pt = 1.2; } }
       else if (e.pat === 2 && e.pt <= 0) { if (!(G.muteT > 0)) did(e); for (const k of [0, Math.PI]) { const a = e.ang + k; if (!(G.muteT > 0)) G.eb.push({ x: e.x, z: e.z - .2, vx: Math.sin(a) * 4.2, vz: Math.cos(a) * 4.2 }); } e.ang += .23; e.pt = .075; e.n = (e.n || 0) + 1; if (e.n >= 48) { e.pat = 0; e.n = 0; e.pt = 1.2; } } },
     // 落とす物: 素材は [番号, 確率, 個数の幅(ひとり・協力), 個数の幅(強襲)]、確率も [ひとり, 強襲] にできる。機体の設計書は BOSS_PLANE と機体ごとの drop
-    drop: { mat: [["tetsu", 1, [3, 5]], ["buhin", 1, [2, 3], [3, 5]], ["gokin", [.35, 1], [1, 1], [1, 2]]], bp: [1, 1], bpN: [1, 2], plane: 1 },
+    drop: { mat: [["tetsu", 1, [3, 5]], ["buhin", 1, [2, 3], [3, 5]], ["gokin", [.35, 1], [1, 1], [1, 2]]], bp: [1, 1], bpN: [1, 2], any: 1, rare: 1 },
     parts: [{ g: b }, { g: core, f: (t) => { const s = 1 + .07 * Math.sin(t * 6); return chain(M4.tr(0, .9, -.2), M4.sc(s, s, s)); } }, { g: cring, f: (t) => chain(M4.tr(0, .9, -.2), M4.rx(Math.PI / 2), M4.rz(t * 1.5)) },
       { g: tur, f: (t, e) => chain(M4.tr(2.4, .35, -.6), M4.ry(e.aim[0])) }, { g: tur, f: (t, e) => chain(M4.tr(-2.4, .35, -.6), M4.ry(e.aim[1])) }],
   };
@@ -2509,7 +2514,8 @@ const RAIDT = {
   5: { pow: 3500, ek: 1.2, bk: 1.15, dk: 1.22, rage: .14, boss: 1.7, squads: 3, big: 1, drop: .3, ways: 5, gunN: 7, bombs: 3, lanes: 3, wings: 4, bar: 1.35 },
   6: { pow: 5000, ek: 1.25, bk: 1.2, dk: 1.3, rage: .18, boss: 1.8, squads: 4, big: 1, drop: .2, ways: 7, gunN: 7, bombs: 4, lanes: 3, wings: 4, bar: 1.5 },
 };
-for (const P of PLANES) if (!P.drop) P.drop = P.stars >= 2 ? { raid: 1 } : { solo: 1 }; // 何も書いていない機体: ★2以上は強襲、★1は面のボス
+for (const P of PLANES) if (!P.drop) P.drop = P.stars >= 2 ? { raid: 1 } : { base: 1 }; // 何も書いていない機体: ★2以上は強襲、★1は基本の機体
+const START_BP = PLANES.filter((P) => P.drop.base > 0 && !P.starter).map((P) => P.id); // 基本の機体のうち、はじめから持っていない機体: 設計書を1枚、はじめから持っている(最初に工房で作る機体)
 const RAIDS = PLANES.filter((P) => P.drop.raid > 0).sort((a, b) => a.stars - b.stars).map((P) => P.id); // 強襲のボスになる機体(★の低い順。同じ★は、機体の表の順)
 const raidT = (pid) => RAIDT[PLANES[PIDX[pid]].stars]; // その敵機の、強襲の表の行
 // ════ 機体ボス(敵の機体) ════ 敵のエースの機体が、大きくなって出る。倒すと、その機体の設計書を落とす(「あの機体がほしい」で、くり返し挑む相手)
@@ -2542,7 +2548,7 @@ function aceMake(pid) {
     hb: P.hb.map(([x, z, r]) => [-x * k, -z * k, r * k]), // 当たる所: 機体の当たる所を、大きさに合わせる(敵は下を向くので、前後と左右が逆)
     muz: P.main.muz[0][2] * k, se: { hit: "hitB", die: "bossDie" }, boom: 1, rage: { at: .5 }, atk, def,
     fire(e, edt, B) { aceFire(e, edt, B, P); },
-    drop: { mat: [["tetsu", 1, [2, 4]], ["buhin", 1, [1, 3]], ["gokin", .3, [1, 1]]], bp: [.8, .8], bpN: [1, 1], planeId: pid, planeP: [ACE.drop[0], R ? R.drop : ACE.drop[1]] } }; // 強襲の敵機は、★ごとの表の確率
+    drop: { mat: [["tetsu", 1, [2, 4]], ["buhin", 1, [1, 3]], ["gokin", .3, [1, 1]]], bp: [.8, .8], bpN: [1, 1], rare: R ? 1 : .5, planeId: pid, planeP: [ACE.drop[0], R ? R.drop : ACE.drop[1]] } }; // 強襲の敵機は、★ごとの表の確率
   if (has("drone")) EN["wing_" + pid] = { id: "wing_" + pid, name: P.name + "の子機", parts: P.dr.engo.subs.map((u) => ({ m: u.m, f: u.f || (() => M4.id()) })), sc: ACE.drone.sc, life: ACE.drone.life, score: 200, hb: [[0, 0, .62]], muz: .55, se: { hit: "hit", die: "pop" }, boom: 0,
     atk: { aim1: { first: 1.2, every: 2.4 } }, fire() {}, drop: { mat: [] } };
 }
@@ -3202,7 +3208,8 @@ const stgNew = () => { for (let k = 1; k <= STAGE_N * LV_OPEN; k++) if (stgOpen(
 // えらんでいる面を、えらべる面に直す。2人プレイ(部屋・通信)の間は、えらぶ人(親)の面のまま(自分がまだ開けていない面でも、いっしょに行ける)
 function stgFix() { if (!(ROOM.on || NET.on ? stgMade(S.stage) : stgOpen(S.stage))) { let k = STAGE_N * LV_OPEN; while (k > 1 && !stgOpen(k)) k--; S.stage = k; } return S.stage; }
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
-function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => (D.some((d) => d.plane) && PLANES[i].drop && PLANES[i].drop.solo > 0) || D.some((d) => d.planeId === PLANES[i].id)) }; } // 機体の設計書: ボスが落とす分(機体ごとの重み)と、機体ボスが落とす分(その機体)
+function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}), rare = D.some((d) => d.rare); // 素材: 出てくる敵が落とす物。レア素材は、締めのボスがいて、そのレベルで確率が0より大きい時
+  return { mat: MAT.map((m, i) => i).filter((i) => (MAT[i].rare ? rare && rareP(MAT[i].id, k) > 0 : D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id)))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => D.some((d) => d.planeId === PLANES[i].id)), any: D.some((d) => d.any) ? anyStars(stgOf(k).lv) : null }; } // planes: 機体ボスが落とす、その機体の設計書 / any: 10面のボスが落とす、汎用の機体設計書の★
 // 強襲: クリアした敵機(S.rc)。★のいちばん低い強襲は、はじめから見える。次の★は、1つ下の★の強襲を1つクリアすると現れる(PROTO.raid の間は、全部見える)
 const raidDone = (pid) => (S.rc || []).includes(pid);
 const raidStars = () => [...new Set(RAIDS.map((id) => PLANES[PIDX[id]].stars))];
@@ -3212,7 +3219,7 @@ const raidFix = () => ((ROOM.on || NET.on ? RAIDS.includes(S.rk) : raidOpen(S.rk
 function raidClear(pid) { if (!raidDone(pid)) { S.rc = [...(S.rc || []), pid]; save(); } } // クリア(協力でクリアしても、自分の記録に付く)
 const RAID_WORD = { gun: "狙撃", missile: "爆撃", beam: "ビーム", shield: "バリア", drone: "子機" };
 const raidHint = (pid) => { const ks = RAID_ORDER.filter((k) => PLANES[PIDX[pid]].mounts[k]); return ks.length > 3 ? `${ks.length}種の攻撃を使い分ける` : ks.length ? `${ks.map((k) => RAID_WORD[k]).join("・")}を使う` : "主砲だけで戦う"; }; // 一覧のひとこと(敵機の取り付け口から作る。13文字まで)
-const raidDrops = (pid) => { const D = raidCast(pid).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id))), bp: D.some((d) => d.bp), planes: [PIDX[pid]] }; };
+const raidDrops = (pid) => { const D = raidCast(pid).map((id) => EN[id].drop || {}); return { mat: MAT.map((m, i) => i).filter((i) => (MAT[i].rare ? rareP(MAT[i].id, 0, pid) > 0 : D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id)))), bp: D.some((d) => d.bp), planes: [PIDX[pid]], any: null }; };
 const rkNum = (pid) => 9001 + PIDX[pid], rkOf = (k) => { const P = PLANES[k - 9001]; return P && RAIDS.includes(P.id) ? P.id : RAIDS[0]; }; // 部屋に伝える番号(面の番号と重ならない 9001〜)と、その逆
 function stageClear(k) { const was = stgNew(); if (k > S.clr) S.clr = k; if (S.todo && S.todo.includes(k)) S.todo = S.todo.filter((x) => x !== k); const j = stgNext(k); if (j && stgOpen(j) && !(ROOM.on || NET.on)) S.stage = j; const now = stgNew(); if (now && now !== was) S.popSt = now; /* 新しく現れた面(次に一覧を開いた時に、1回だけ目立たせる) */ save(); } // クリア: 次の面が現れる(協力でクリアしても、自分の記録に付く)
 
@@ -4822,7 +4829,7 @@ function ruleCheck() {
   // 敵の落とす物の形: 素材は素材の表の名札・確率は0〜1(ひとり/強襲の2つなら2つとも)・数は[少ない, 多い]
   const prob = (v) => (num(v) && v >= 0 && v <= 1) || (Array.isArray(v) && v.length === 2 && v.every((x) => num(x) && x >= 0 && x <= 1)), range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] >= 0 && r[0] <= r[1];
   for (const [id, e] of Object.entries(EN)) { const D = e.drop || {};
-    for (const f of Object.keys(D)) need(["mat", "bp", "bpN", "plane", "planeId", "planeP"].includes(f), `敵「${id}」: 落とす物の「${f}」という項目は作られていない`);
+    for (const f of Object.keys(D)) need(["mat", "bp", "bpN", "any", "rare", "planeId", "planeP"].includes(f), `敵「${id}」: 落とす物の「${f}」という項目は作られていない`);
     need(Array.isArray(D.mat) && D.mat.every(([mid, pr, n0, n1]) => mid in MIDX && prob(pr) && range(n0) && (n1 === undefined || range(n1))), `敵「${id}」: 落とす素材の書き方が違う([素材の名札, 確率, [少ない, 多い], 強襲の[少ない, 多い]])`);
     need(D.bp === undefined || (Array.isArray(D.bp) && D.bp.length === 2 && prob(D.bp)), `敵「${id}」: 設計書の確率は[ひとり・協力, 強襲]の2つ`);
     need(D.bpN === undefined || (Array.isArray(D.bpN) && D.bpN.length === 2 && D.bpN.every((n) => Number.isInteger(n) && n > 0)), `敵「${id}」: 設計書の枚数は[ひとり・協力, 強襲]の2つ`);
@@ -4837,8 +4844,9 @@ function ruleCheck() {
     need(P.paint && PAINT_KEYS.every((f) => Array.isArray(P.paint[f])), `機体「${nm}」: 塗り(paint)に足りない色: ${PAINT_KEYS.filter((f) => !(P.paint && Array.isArray(P.paint[f]))).join("・")}`);
     for (const [k, mt] of Object.entries(P.mounts || {})) need(Array.isArray(mt.p) && mt.p.length === 3 && mt.p.every(num) && num(mt.s) && mt.s > 0 && Object.keys(mt).every((f) => ["p", "r", "s", "bone"].includes(f)), `機体「${nm}」: 取り付け口「${k}」の位置(p)・大きさ(s)が足りないか、知らない項目がある`);
     { const D = P.drop || {}, on = Object.keys(D).filter((f) => D[f] > 0);
-      need(Object.entries(D).every(([f, w]) => ["solo", "raid", "ace"].includes(f) && num(w) && w >= 0) && on.length === 1, `機体「${nm}」: 設計書の出る所は、solo(面のボス)・raid(この機体の強襲)・ace(面の機体ボス)のどれか1つ`);
-      need(P.stars >= 2 ? !(D.solo > 0) : !(D.raid > 0), `機体「${nm}」: ★2以上の機体は、強襲(raid)か面の機体ボス(ace)で出す。★1の機体は、強襲のボスにしない`);
+      need(Object.entries(D).every(([f, w]) => ["base", "raid", "ace"].includes(f) && num(w) && w >= 0) && on.length === 1, `機体「${nm}」: 設計書の出る所は、base(基本の機体。ボスは落とさない)・raid(この機体の強襲)・ace(面の機体ボス)のどれか1つ`);
+      need(P.stars >= 2 ? !(D.base > 0) : !(D.raid > 0), `機体「${nm}」: ★2以上の機体は、強襲(raid)か面の機体ボス(ace)で出す。★1の機体は、強襲のボスにしない`);
+      { const c = matV(P.cost || {}); need(Object.keys(P.cost || {}).every((id) => id in MIDX) && (c[MIDX.core] > 0) === (P.stars >= 4) && (c[MIDX.niji] > 0) === (P.stars >= 6), `機体「${nm}」: 作る素材(cost)は、素材の表の名札で書く。★4以上には動力コア、★6には虹の結晶を入れる(それより低い★には入れない)`); }
       need(!!(D.ace > 0 || D.raid > 0) === ACE.list.includes(P.id), `機体「${nm}」: 機体ボスの一覧(ACE.list)と、設計書の出る所(ace・raid)が合っていない`);
       if (D.raid > 0) { need(P.stars in RAIDT, `機体「${nm}」: ★${P.stars} の強襲の表(RAIDT)がない`); if (P.stars in RAIDT) { need(RAIDS.includes(P.id) && raidHint(P.id).length <= 13, `機体「${nm}」: 強襲のひとこと「${raidHint(P.id)}」が13文字より長い`); need(raidCast(P.id).every((id) => id in EN), `機体「${nm}」: 強襲に出す敵が、敵の表にない`); } } }
     need(!P.foe || (ACE.list.includes(P.id) && Object.keys(P.foe).every((k) => k in EATK)), `機体「${nm}」: 得意技(foe)は、機体ボスになる機体だけが持つ。中身は、敵の攻撃の部品(EATK)の名札`);
@@ -4851,6 +4859,19 @@ function ruleCheck() {
   need(EATK.bomb.warn >= .8 && EATK.dash.warn >= .4 && EATK.dive.warn >= .8, "弾ではない攻撃(爆撃・突進・急降下)は、必ず予告つき(爆撃と急降下は0.8秒以上、突進は0.4秒以上)");
   need(EATK.aim1.first > EATK.aim1.warn && EATK.aim1.warn >= .3 && EATK.aim1.near >= 3, "ねらい撃ち: 目が光る間(warn)は0.3秒以上、撃ち始め(first)はそれより長く、近すぎる相手(near 3より近い)には撃たない");
   { const ks = Object.keys(RAIDT).map(Number).sort((a, b) => a - b), F = ["pow", "ek", "bk", "dk", "rage", "boss", "squads", "big", "drop", "ways", "gunN", "bombs", "lanes", "wings", "bar"]; ks.forEach((st, i) => { const v = RAIDT[st], p = RAIDT[ks[i - 1]], ok = F.every((k) => num(v[k])) && Object.keys(v).length === F.length; need(ok && v.pow > 0 && v.ek >= 1 && v.bk >= 1 && v.dk >= 1 && v.dk <= 2 && v.rage >= 0 && v.rage <= .4 && v.boss >= 1 && Number.isInteger(v.squads) && v.squads >= 1 && v.squads <= 6 && v.drop > 0 && v.drop <= 1 && v.ways % 2 === 1 && v.ways <= 9 && v.gunN % 2 === 1 && v.gunN <= 9 && Number.isInteger(v.bombs) && v.bombs >= 1 && v.bombs <= 6 && v.lanes in ACE.lanes && (v.wings === 2 || v.wings === 4) && v.bar >= 1 && v.bar <= 3, `強襲の表(RAIDT)の ★${st}: 数字がおかしい(向きの数は奇数、帯の数は ACE.lanes にある数、子機は2か4)`); if (ok && p) need(v.pow > p.pow && v.ek >= p.ek && v.bk >= p.bk && v.dk >= p.dk && v.rage >= p.rage && v.boss >= p.boss && v.squads >= p.squads && v.drop <= p.drop && v.ways >= p.ways && v.gunN >= p.gunN && v.bombs >= p.bombs && v.lanes >= p.lanes && v.wings >= p.wings && v.bar >= p.bar, `強襲の表(RAIDT)の ★${st}: 1つ下の★より、手強くなっていない(または、設計書が出やすくなっている)`); }); need(RAIDS.length > 0, "強襲のボスになる機体が1つもない"); for (const k of RAID_ORDER) need(RAID_SQ[k] && RAID_SQ[k][1].every((id) => id in EN) && k in RAID_WORD, `強襲の前衛: 取り付け口「${k}」の組が決まっていない`); }
+  { const rid = MAT.filter((m) => m.rare).map((m) => m.id), mean = (w) => w.reduce((a, v, i) => a + v * (i + 1), 0) / (w.reduce((a, v) => a + v, 0) || 1); // 落とし物の表
+    need(rid.join() === Object.keys(RARE).join() && MAT.every((m, i) => !m.rare || (i > 0 && (MAT[i - 1].rare || 0) <= m.rare)), "レア素材の表(RARE)は、素材の表で rare の付いた素材と、同じ名札・同じ順で書く(レア素材は、素材の表の後ろに、めずらしさの順で並べる)");
+    for (const [id, T] of Object.entries(RARE)) { need(Array.isArray(T.lv) && T.lv.length === LV_N && T.lv.every((p, i) => num(p) && p >= 0 && p <= 1 && (i === 0 || p >= T.lv[i - 1])), `レア素材「${id}」: 面の確率(lv)は、レベルの数だけ、0〜1で、レベルが上がっても下がらないように書く`); const ks = Object.keys(RAIDT); need(!!T.raid && ks.every((st, i) => num(T.raid[st]) && T.raid[st] >= 0 && T.raid[st] <= 1 && (i === 0 || T.raid[st] >= T.raid[ks[i - 1]])) && Object.keys(T.raid).length === ks.length, `レア素材「${id}」: 強襲の確率(raid)は、強襲の表の★ごとに、0〜1で、★が上がっても下がらないように書く`); need(T.lv[LV_N - 1] > 0 || Object.values(T.raid || {}).some((p) => p > 0), `レア素材「${id}」: どこでも落ちない`); }
+    need(Array.isArray(ANYW) && ANYW.length === LV_N && ANYW.every((w) => Array.isArray(w) && w.length === 6 && w.every((v) => num(v) && v >= 0) && w.some((v) => v > 0)), "汎用の機体設計書の★の出やすさ(ANYW)は、レベルの数だけ、★1〜★6の重みを書く(どのレベルでも、どれかの★が出る)");
+    if (Array.isArray(ANYW) && ANYW.every((w) => Array.isArray(w) && w.length === 6)) { ANYW.forEach((w, i) => { const on = w.map((v, j) => (v > 0 ? j : -1)).filter((j) => j >= 0); need(!on.length || on[on.length - 1] - on[0] === on.length - 1, `汎用の機体設計書(ANYW)のレベル${i + 1}: 出る★が飛んでいる(★2と★4だけ、のような形)`); if (i) need(mean(w) >= mean(ANYW[i - 1]), `汎用の機体設計書(ANYW)のレベル${i + 1}: 前のレベルより、出る★が低くなっている`); }); need(PLANES.every((P) => ANYW.some((w) => w[P.stars - 1] > 0)), "汎用の機体設計書(ANYW): どのレベルでも出ない★の機体がある(その機体は、汎用の機体設計書で覚醒できない)"); }
+    need(num(BOSS_ANY) && BOSS_ANY > 0 && BOSS_ANY <= 1, "10面のボスが汎用の機体設計書を落とす確率(BOSS_ANY)は、0より大きく1まで"); need(PARCEL_W.length === MAT.length && PARCEL_W.every((w, i) => num(w) && w >= 0 && (!MAT[i].rare || w === 0)) && PARCEL_W.some((w) => w > 0), "小包の出やすさ(PARCEL_W)は、素材の数だけ書く。レア素材は入れない(0)");
+    for (let r = 1; r <= 6; r++) { const c = COST.part(r); need(c.length === MAT.length && (c[MIDX.core] > 0) === (r >= 5) && (c[MIDX.niji] > 0) === (r >= 6), `パーツを作る素材(COST.part)の ★${r}: ★5以上には動力コア、★6には虹の結晶を入れる(それより低い★には入れない)`); need(MELT(r).every((v, i) => !MAT[i].rare || v === 0), `パーツの分解(MELT)の ★${r}: レア素材は戻らない`); }
+    need(PMELT.every((v, i) => !MAT[i].rare || v === 0), "機体の設計書の分解(PMELT): レア素材は戻らない"); need(START_BP.every((id) => PLANES[PIDX[id]].stars === 1), "はじめから設計書を持っている機体(START_BP)は、★1の基本の機体だけ"); need(MAT_OLD.every((id) => id in MIDX), "いちばん前の記録の素材の並び(MAT_OLD)に、素材の表にない名札がある");
+    for (const q of STAGES) { if (!q.cast) continue; const has = (f) => q.cast.filter((id) => EN[id] && EN[id].drop && f in EN[id].drop); // 落ちる物の決まり: 通常の面はパーツの設計書と素材だけ / 5面は＋その機体の設計書 / 10面は＋汎用の機体設計書
+      need(has("any").length === (q.n % 10 === 0 ? 1 : 0), `面${q.n}: 汎用の機体設計書(any)を落とす敵は、10面に1体だけ出す(ほかの面には出さない)`);
+      need(has("planeId").length === (q.n % 10 === 5 ? 1 : 0), `面${q.n}: その機体の設計書を落とす機体ボスは、5面に1体だけ出す(ほかの面には出さない)`);
+      need(has("rare").length === (q.n % 5 === 0 ? 1 : 0), `面${q.n}: レア素材(rare)を落とす敵は、5面と10面に1体ずつ出す(ほかの面には出さない)`); }
+    for (const pid of RAIDS) { const C = raidCast(pid).filter((id) => EN[id] && EN[id].drop), D = (EN["ace_" + pid] || {}).drop || {}; need(C.filter((id) => "planeId" in EN[id].drop).join() === "ace_" + pid && D.planeId === pid && D.rare === 1 && !C.some((id) => "any" in EN[id].drop) && C.filter((id) => "rare" in EN[id].drop).length === 1, `強襲「${pid}」: 落とす機体の設計書は、その敵機の物だけ。レア素材を落とすのも、その敵機だけ(汎用の機体設計書は出さない)`); } }
   { need(LVL.length === LV_N && LV_OPEN >= 1 && LV_OPEN <= LV_N, `レベルの表(LVL)は、${LV_N}行`); need(POW.stage.length === STAGE_N, "目安の火力(POW.stage)は、面の数だけ書く"); LVL.forEach((v, i) => { const p = LVL[i - 1], ok = ["pow", "ek", "bk", "dk", "rage"].every((k) => num(v[k])) && Object.keys(v).length === 5; need(ok && v.pow >= 1 && v.ek >= 1 && v.bk >= 1 && v.dk >= 1 && v.dk <= 2 && v.rage >= 0 && v.rage <= .4, `レベル${i + 1}: 表の数字(pow・ek・bk・dk・rage)がおかしい`); if (!ok) return; if (p) need(v.pow > p.pow && v.ek >= p.ek && v.bk >= p.bk && v.dk >= p.dk && v.rage >= p.rage, `レベル${i + 1}: 前のレベルより、手強くなっていない`); else need(v.pow === 1 && v.ek === 1 && v.bk === 1 && v.dk === 1 && v.rage === 0, "レベル1は、倍率なし(pow 1・ek 1・bk 1・dk 1・rage 0)"); }); need(W_TOP.length === W_PART.length && W_TOP.every((w) => num(w) && w > 0), "★の出やすさ(W_TOP)は、W_PART と同じ数だけ、0より大きい数で書く"); }
   { const P = SHIP.parts; P.forEach(([t, u, oz], i) => { const D = EN[t]; if (!D) return need(false, `母艦の武器「${t}」が決まっていない`); const r = D.hb[0][2], w = shipW(u); need(w > 0 && Math.abs(oz) + r <= w + .35, `母艦の武器「${t}」(${u}, ${oz}): 船体からはみ出す`); need(Math.hypot(u, oz) >= r + 2.6, `母艦の武器「${t}」(${u}, ${oz}): 艦橋(コア)に重なる`); for (let j = 0; j < i; j++) { const [t2, u2, oz2] = P[j]; if (EN[t2]) need(Math.hypot(u - u2, oz - oz2) >= r + EN[t2].hb[0][2] - .05, `母艦の武器「${t}」(${u}, ${oz})と「${t2}」(${u2}, ${oz2})が重なる`); } need(t in SHIP.wk, `母艦の武器「${t}」: こわれた跡の大きさ(SHIP.wk)がない`); }); need(P.some(([t]) => t === "kangen"), "母艦: 発生器が1つもない(コアのバリアが張れない)"); need(SHIP.far > SHIP.out[SHIP.out.length - 1][0] + 9, "母艦: 出てくる場所(far)が近すぎて、はじめから画面に入っている"); }
   for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`); if (e.atk && e.atk.tether) need(!e.boss || e.twin, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); if (e.twin) need(!!e.boss && !!(e.atk && e.atk.tether) && !!e.rage, `敵「${id}」: 2機1組の隊長(twin)は、隊長(boss)で、つなぐ線(tether)と怒り(rage)を持つ`); }
@@ -4921,6 +4942,8 @@ function ruleCheck() {
     need(Array.isArray(e.hb) && e.hb.length && e.hb.every((c) => c.length === 3 && c.every(num)), `敵「${id}」: 当たる所が決まっていない`);
     need(typeof e.fire === "function", `敵「${id}」: 撃ち方が決まっていない(撃たない敵なら、何もしない撃ち方を書く)`);
     need(e.drop && typeof e.drop === "object" && Array.isArray(e.drop.mat), `敵「${id}」: 落とす物が決まっていない(何も落とさないなら、素材が空の表を書く)`);
+    if (e.drop) { need((e.drop.mat || []).every((m) => m[0] in MIDX && !MAT[MIDX[m[0]]].rare), `敵「${id}」: 素材の表にない素材か、レア素材を、ふつうの落とし物(mat)に書いている(レア素材は rare で書く)`);
+      if ("rare" in e.drop) need(!!e.boss && num(e.drop.rare) && e.drop.rare > 0 && e.drop.rare <= 1, `敵「${id}」: レア素材(rare)を落とすのは、締めのボスだけ。倍率は、0より大きく1まで`); if ("any" in e.drop) need(!!e.boss && !e.ace, `敵「${id}」: 汎用の機体設計書(any)を落とすのは、10面のボスだけ(機体ボスは、その機体の設計書)`); }
     if (e.drop && "planeId" in e.drop) need(e.drop.planeId in PIDX && Array.isArray(e.drop.planeP) && e.drop.planeP.every((v) => num(v) && v >= 0 && v <= 1), `敵「${id}」: 落とす機体の設計書(planeId)が機体の表にないか、確率(planeP)が [ひとり, 強襲] の形でない`);
     if ("ace" in e) need(e.ace in PIDX && e.boss && e.drop.planeId === e.ace && ACE.list.includes(e.ace), `敵「${id}」: 機体ボスは、機体の表にある機体で、その機体の設計書を落とす`);
     need(e.se && e.se.hit in SFX && e.se.die in SFX, `敵「${id}」: 当たった音・倒した音がない`);
@@ -5133,31 +5156,46 @@ addEventListener("click", (e) => { const b = e.target.closest("button"); if (b &
 // 抽選は1人ずつ別々。強襲はときどき開く(みんな同じ時間)
 // ════════════════════════════════════════════════════════════════
 // 素材の表: 名札・名前・アイコン・落ちてくる光の色。持っている数(S.mat)はこの並びで数えるが、表や記録の数は名札で書く
+//   rare: レア素材(1 = レア、2 = 激レア)。締めのボスだけが落とす(下の RARE の表)。高い★の機体・パーツを作るのに要る
+//   色は、星の色の並びに合わせる(灰 → 青 → 紫 → 橙 → 虹。レア素材は、★5・★6の色)
 const MAT = [
   { id: "tetsu", name: "鉄くず", glow: [2.4, 2.6, 3], ico: `<path d="M3 13l4-8 5 2 5-1-2 9-6 2z" fill="#aab3c2" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/>` },
   { id: "buhin", name: "部品", glow: [1, 2.4, 6], ico: `<path d="M10 2l7 4v8l-7 4-7-4V6z" fill="#4fa3ff" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.6" fill="#15181e"/>` },
   { id: "gokin", name: "希少合金", glow: [3.6, 1.4, 6], ico: `<path d="M10 1.5l6.5 6-6.5 11-6.5-11z" fill="#c77dff" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.8 7.5h12.4" stroke="#15181e" stroke-width="1.2"/>` },
+  { id: "core", name: "動力コア", rare: 1, glow: [6, 3.2, .7], ico: `<circle cx="10" cy="10" r="7.6" fill="#ff9a1f" stroke="#15181e" stroke-width="1.6"/><circle cx="10" cy="10" r="3.4" fill="#fff0b8" stroke="#15181e" stroke-width="1.3"/><path d="M10 2.4v2.6M10 15v2.6M2.4 10h2.6M15 10h2.6" stroke="#15181e" stroke-width="1.3" stroke-linecap="round"/>` },
+  { id: "niji", name: "虹の結晶", rare: 2, glow: [6, 1.6, 4.6], ico: `<path d="M10 1.2l5.4 5-1.9 11.6H6.5L4.6 6.2z" fill="url(#prb)" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.6 6.2L10 9l5.4-2.8M10 9v8.8" fill="none" stroke="#15181e" stroke-width="1.1" stroke-linejoin="round"/>` },
 ];
 const MIDX = Object.fromEntries(MAT.map((m, i) => [m.id, i]));
-const PARCEL_W = [6, 3, 1]; // 友情技「おとどけ」の小包に入る素材の出やすさ(素材の表と同じ順)
+const MAT_OLD = ["tetsu", "buhin", "gokin"]; // いちばん前の記録は、素材をこの並びの数だけで覚えている(読む時に名札へ直す)
+const PARCEL_W = [6, 3, 1, 0, 0]; // 友情技「おとどけ」の小包に入る素材の出やすさ(素材の表と同じ順。レア素材は入らない)
 const matV = (o) => MAT.map((m) => (o && o[m.id]) || 0); // 名札で書いた素材の数 → 並びの数
 function matIco(i) { return `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true">${MAT[i].ico}</svg>`; }
 const COINI = `<svg class="cn" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#f7b51a" stroke="#2b1d12" stroke-width="3.5"/><circle cx="20" cy="20" r="11.5" fill="#ffd24a" stroke="#c98a0c" stroke-width="2"/><path d="M20 12.5l2.3 4.8 5.2.6-3.9 3.5 1.1 5.2L20 24l-4.7 2.6 1.1-5.2-3.9-3.5 5.2-.6z" fill="#e0821a"/></svg>`;
 const GIFT = "awk1", GIFT2 = "plane1", GIFT2_IDS = ["origami", "umineko", "pelican"], GIFT3 = "plane2", GIFT3_IDS = ["oozutsu", "yotaka", "raichou"]; // お試しの配布の印(awk1: 覚醒の素材 / plane1: 新しい3機 / plane2: その次の3機)
-const BOSS_PLANE = { solo: .6 }; // 面のボスが、機体の設計書を落とす確率(どの機体かは、drop が solo の機体の重みで分ける = ★1の機体だけ。★2以上の機体は、その機体の強襲で出る。出やすさの調整は最後にまとめてする)
-// 機体の設計書: drop の重みで選ぶ(重み0は出ない)。持っている機体の設計書は、覚醒に使う
-function pickPlaneBp() { const w = PLANES.map((P) => (P.drop ? P.drop.solo || 0 : 0)), t = w.reduce((a, b) => a + b, 0); if (t <= 0) return -1; let r = Math.random() * t; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return w.length - 1; }
+// ── 落ちる物の決まり ── 通常の面: パーツの設計書・素材 / 5面: ＋その機体の設計書(機体ボス) / 10面: ＋汎用の機体設計書 / 強襲: パーツの設計書・素材・その機体の設計書。レア素材は、締めのボスだけ
+// 汎用の機体設計書: ★つき。同じ★の機体の覚醒に、その機体の設計書の代わりに使える(作るのには使えない)。10面のボス(敵の表の drop.any)が落とす
+const BOSS_ANY = .6; // 10面のボスが、汎用の機体設計書を落とす確率(前の「面のボスの機体の設計書」と同じ数字。出やすさの調整は最後にまとめてする)
+const ANYW = [[60, 40, 0, 0, 0, 0], [40, 40, 20, 0, 0, 0], [0, 50, 40, 10, 0, 0], [0, 30, 45, 25, 0, 0], [0, 0, 50, 40, 10, 0], [0, 0, 30, 45, 25, 0], [0, 0, 0, 50, 40, 10], [0, 0, 0, 30, 45, 25], [0, 0, 0, 0, 55, 45], [0, 0, 0, 0, 40, 60]]; // 汎用の機体設計書の、★の出やすさ(レベル1〜10の順。★1〜★6)。レベルが上がるほど、高い★が出る(数字は仮)
+const anyW = (lv) => ANYW[Math.max(1, Math.min(LV_N, lv)) - 1], anyStars = (lv) => anyW(lv).map((w, i) => (w > 0 ? i + 1 : 0)).filter(Boolean); // そのレベルの重み / 出る★
+const newAnyBp = (lv) => ({ kind: "any", id: "b" + S.nid++, r: pickW(anyW(lv)) });
+// レア素材: 締めのボス(5面の機体ボス・10面のボス・強襲の敵機)だけが落とす。確率は、面はレベル(lv: レベル1〜10の順)、強襲は敵機の★(raid)で決まる。
+//   敵の表の drop.rare は、その倍率(10面のボス・強襲の敵機は1、5面の機体ボスは半分)。1回に1個。数字は仮
+const RARE = {
+  core: { lv: [.3, .34, .38, .42, .46, .5, .55, .6, .65, .7], raid: { 2: .3, 3: .4, 4: .5, 5: .6, 6: .7 } },
+  niji: { lv: [0, 0, 0, 0, .04, .06, .08, .1, .13, .16], raid: { 2: 0, 3: 0, 4: .05, 5: .1, 6: .16 } },
+};
+const rareP = (mid, k, pid) => (pid ? RARE[mid].raid[PLANES[PIDX[pid]].stars] || 0 : k ? RARE[mid].lv[stgOf(k).lv - 1] : 0); // その面(k: 通し番号)か、その強襲(pid: 敵機)で、ボスがレア素材を落とす確率(倍率を掛ける前)
 const W_PART = [38, 30, 19, 9, 3, 1], W_RAID = [8, 16, 26, 24, 16, 10], W_TOP = [12, 20, 26, 22, 13, 7]; // ★1〜★6の出やすさ(強襲は高い★が出やすい)。W_PART はレベル1、W_TOP はレベル10(間は、まっすぐつなぐ)
 const partW = (lv) => W_PART.map((w, i) => w + ((W_TOP[i] - w) * (Math.max(1, Math.min(LV_N, lv)) - 1)) / (LV_N - 1)); // そのレベルの、★の出やすさ
-const COST = { part: (r) => matV(r <= 2 ? { tetsu: 3 } : r <= 4 ? { tetsu: 5, buhin: 2 } : { buhin: 5, gokin: r === 6 ? 3 : 2 }) }; // 機体の分は、それぞれの機体の cost
+const COST = { part: (r) => matV(r <= 2 ? { tetsu: 3 } : r <= 4 ? { tetsu: 5, buhin: 2 } : r === 5 ? { buhin: 5, gokin: 2, core: 1 } : { buhin: 5, gokin: 3, core: 2, niji: 1 }) }; // 機体の分は、それぞれの機体の cost。★5から動力コア、★6は虹の結晶も要る
 const MELT = (r) => matV(r <= 2 ? { tetsu: 1 } : r <= 4 ? { tetsu: 2, buhin: 1 } : { buhin: 2, gokin: 1 }), PMELT = matV({ buhin: 4, gokin: 2 });
 const RAID = { hpK: 2.2, speedK: 1.2, t0: Date.UTC(2026, 11, 22, 12), open: 4 * 36e5, cycle: 8 * 36e5 }; // 試作: 日本時間21時から4時間開いて、4時間休む
 const pickW = (w) => { let s = w.reduce((a, b) => a + b, 0) * Math.random(); for (let i = 0; i < w.length; i++) if ((s -= w[i]) < 0) return i + 1; return w.length; };
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 for (const p of Object.values(INV).flat()) { p.a0 = p.atk; p.lv = 0; }
-Object.assign(S, { own: PLANES.map((P) => !!P.starter), awk: PLANES.map(() => 0), gift: [GIFT, GIFT2, GIFT3], ride: START[0], mat: matV({ tetsu: 12, buhin: 10, gokin: 4 }), nid: 1, raid: false, from: "hangar", bp: [] });
-S.bp = [{ kind: "plane", id: "b0", j: PIDX.houou }, { kind: "part", id: "b1", k: "gun", t: tIdx("gun", "vji"), r: 4, atk: 28, ex: [["分裂", 1]] }, { kind: "part", id: "b2", k: "missile", t: tIdx("missile", "ogata"), r: 5, atk: 63, ex: [["スロー", 2], ["連鎖", 1]] }]; // 見本の持ち物
-S.nid = 3;
+Object.assign(S, { own: PLANES.map((P) => !!P.starter), awk: PLANES.map(() => 0), gift: [GIFT, GIFT2, GIFT3, ...START_BP.map((id) => "sb:" + id)], ride: START[0], mat: matV({ tetsu: 12, buhin: 10, gokin: 4 }), nid: 1, raid: false, from: "hangar", bp: [] });
+S.bp = [{ kind: "plane", id: "b0", j: PIDX.houou }, { kind: "part", id: "b1", k: "gun", t: tIdx("gun", "vji"), r: 4, atk: 28, ex: [["分裂", 1]] }, { kind: "part", id: "b2", k: "missile", t: tIdx("missile", "ogata"), r: 5, atk: 63, ex: [["スロー", 2], ["連鎖", 1]] }, ...START_BP.map((id, i) => ({ kind: "plane", id: "b" + (3 + i), j: PIDX[id] }))]; // 見本の持ち物 + 基本の機体の設計書(START_BP)
+S.nid = 3 + START_BP.length;
 
 const LV = { up: .08, max: 10 }; // 強化: 1段で攻撃力が上がる割合・上限
 function setLv(p, lv) { p.lv = Math.max(0, Math.min(LV.max, lv | 0)); p.atk = Math.round(p.a0 * (1 + LV.up * p.lv)); }
@@ -5170,16 +5208,19 @@ function newPartBp(raid) {
   return { kind: "part", id: "b" + S.nid++, k, t, r, atk, ex };
 }
 const bpR = (b) => (b.kind === "plane" ? PLANES[b.j].stars : b.r);
-const bpName = (b) => (b.kind === "plane" ? PLANES[b.j].name : TPL[b.k].list[b.t].name);
-const bpCost = (b) => (b.kind === "plane" ? matV(PLANES[b.j].cost) : COST.part(b.r));
-const canMake = (b) => !(b.kind === "plane" && S.own[b.j]) && bpCost(b).every((n, i) => S.mat[i] >= n);
+const bpName = (b) => (b.kind === "plane" ? PLANES[b.j].name : b.kind === "any" ? "汎用の機体" : TPL[b.k].list[b.t].name);
+const bpCost = (b) => (b.kind === "plane" ? matV(PLANES[b.j].cost) : b.kind === "any" ? MAT.map(() => 0) : COST.part(b.r));
+const canMake = (b) => b.kind !== "any" && !(b.kind === "plane" && S.own[b.j]) && bpCost(b).every((n, i) => S.mat[i] >= n); // 汎用の機体設計書からは、作れない(覚醒に使う)
 // 覚醒 n回目に要る物: 設計書 n枚 + 作る素材の (10 + matUp×(n−1))/10 倍(切り上げ。小数で計算しない)
 const awkCost = (P, n) => ({ bp: n, mat: matV(P.cost).map((v) => Math.ceil((v * (10 + AWK.matUp * (n - 1))) / 10)) });
 const awkHave = (i) => S.bp.filter((b) => b.kind === "plane" && b.j === i).length; // その機体の設計書を何枚持っているか
-const awkCan = (i) => { const a = S.awk[i] | 0; if (!S.own[i] || a >= AWK.max) return false; const c = awkCost(PLANES[i], a + 1); return awkHave(i) >= c.bp && c.mat.every((n, k) => S.mat[k] >= n); };
+const anyHave = (r) => S.bp.filter((b) => b.kind === "any" && b.r === r).length; // その★の、汎用の機体設計書を何枚持っているか
+const awkBp = (i) => awkHave(i) + anyHave(PLANES[i].stars); // 覚醒に使える設計書の数(その機体の設計書 + 同じ★の汎用の機体設計書)
+const awkCan = (i) => { const a = S.awk[i] | 0; if (!S.own[i] || a >= AWK.max) return false; const c = awkCost(PLANES[i], a + 1); return awkBp(i) >= c.bp && c.mat.every((n, k) => S.mat[k] >= n); };
 function awaken(i) { // 設計書と素材を使って、覚醒を1つ進める
-  if (!awkCan(i)) return false; const c = awkCost(PLANES[i], S.awk[i] + 1); let n = c.bp;
-  S.bp = S.bp.filter((b) => !(b.kind === "plane" && b.j === i && n-- > 0)); c.mat.forEach((v, k) => (S.mat[k] -= v)); S.awk[i]++; save(); return true;
+  if (!awkCan(i)) return false; const c = awkCost(PLANES[i], S.awk[i] + 1), r = PLANES[i].stars; let n = c.bp;
+  S.bp = S.bp.filter((b) => !(b.kind === "plane" && b.j === i && n-- > 0)); if (n > 0) S.bp = S.bp.filter((b) => !(b.kind === "any" && b.r === r && n-- > 0)); // 先に、その機体の設計書を使う。足りない分を、同じ★の汎用の機体設計書で払う
+  c.mat.forEach((v, k) => (S.mat[k] -= v)); S.awk[i]++; save(); return true;
 }
 // 説明の文の、数字が変わった所だけを取り出す(覚醒の画面で「前→後」と見せる)。数字のかたまりは途中で切らない(15→12 を 1「5→2」にしない)
 function diffTxt(a, b) {
@@ -5200,7 +5241,7 @@ function awkLines(P, n) {
   if (st.link) { const a = lkP(P, n - 1), b = lkP(P, n); L.push({ k: "link", t: "友情技", nm: a.name, ...D(a.d(a), b.d(b)) }); }
   return L;
 }
-const okBp = (b) => b && typeof b === "object" && (b.kind === "plane" ? !!PLANES[b.j] : !!(TPL[b.k] && TPL[b.k].list[b.t]));
+const okBp = (b) => b && typeof b === "object" && (b.kind === "plane" ? !!PLANES[b.j] : b.kind === "any" ? Number.isInteger(b.r) && b.r >= 1 && b.r <= 6 : !!(TPL[b.k] && TPL[b.k].list[b.t]));
 const slotNm = (k) => SLOTS.find((s) => s.id === k).name;
 
 // ── 持ち物を覚える(試作はこの端末の中。本番は本家の持ち物箱に入れる) ──
@@ -5210,10 +5251,11 @@ let SAVE_T = 0, SAVE_SID = "", BOOTING = true, HAD_LOCAL = false;
 const newSid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 // 前の記録は機体もパーツの型も「何番目か」で覚えていた。そのときの並びを名札に直す表(古い記録を読むときだけ使う)
 const V1 = { planes: ["kotori", "skylance", "houou", "tsukuyomi"], tpl: { gun: ["bakuretsu", "sokusha", "jyu", "sanren", "vji"], missile: ["tsuibi", "kogata", "ogata"], beam: ["shusoku", "rensha", "gokubuto", "nagi"], drone: ["engo", "jusou", "minarai"], shield: ["barrier", "hansha", "kani"] } };
-const bpOut = (b) => (b.kind === "plane" ? { kind: "plane", id: b.id, pid: PLANES[b.j].id } : { kind: "part", id: b.id, k: b.k, tid: TPL[b.k].list[b.t].id, r: b.r, atk: b.atk, ex: b.ex });
+const bpOut = (b) => (b.kind === "plane" ? { kind: "plane", id: b.id, pid: PLANES[b.j].id } : b.kind === "any" ? { kind: "any", id: b.id, r: b.r } : { kind: "part", id: b.id, k: b.k, tid: TPL[b.k].list[b.t].id, r: b.r, atk: b.atk, ex: b.ex });
 function bpIn(b) { // 記録の設計書 → 今の並びの番号を引き直す。知らない名札の物は捨てる
   if (!b || typeof b !== "object") return null;
   if (b.kind === "plane") { const j = PIDX[b.pid]; return j == null ? null : { kind: "plane", id: b.id, j }; }
+  if (b.kind === "any") { const r = b.r | 0; return r >= 1 && r <= 6 ? { kind: "any", id: b.id, r } : null; } // 汎用の機体設計書
   if (b.kind === "part") { const t = tIdx(b.k, b.tid); return t < 0 ? null : { kind: "part", id: b.id, k: b.k, t, r: b.r | 0, atk: +b.atk || 0, ex: Array.isArray(b.ex) ? b.ex : [] }; }
   return null;
 }
@@ -5224,7 +5266,9 @@ function giftOnce() {
   for (let i = 0; i < PLANES.length; i++) if (S.own[i]) giftAwk(i);
   save(); return true;
 }
-function giftAwk(i) { for (let n = (S.awk[i] | 0) + 1; n <= AWK.max; n++) { const c = awkCost(PLANES[i], n); for (let k = 0; k < c.bp; k++) S.bp.push({ kind: "plane", id: "gf" + S.nid++, j: i }); c.mat.forEach((v, m) => (S.mat[m] += v)); } } // その機体を、残りの回数ぶん覚醒できるだけの設計書と素材
+const RM = (i) => "rm:" + PLANES[i].id; // 印: その機体の覚醒を試す分のレア素材を、もう配った
+function giftAwk(i) { for (let n = (S.awk[i] | 0) + 1; n <= AWK.max; n++) { const c = awkCost(PLANES[i], n); for (let k = 0; k < c.bp; k++) S.bp.push({ kind: "plane", id: "gf" + S.nid++, j: i }); c.mat.forEach((v, m) => (S.mat[m] += v)); } if (!S.gift.includes(RM(i))) S.gift.push(RM(i)); } // その機体を、残りの回数ぶん覚醒できるだけの設計書と素材(レア素材も入る)
+function giftRare(i) { if (S.gift.includes(RM(i))) return false; S.gift.push(RM(i)); for (let n = (S.awk[i] | 0) + 1; n <= AWK.max; n++) awkCost(PLANES[i], n).mat.forEach((v, m) => { if (MAT[m].rare) S.mat[m] += v; }); return true; } // レア素材ができる前に配った機体: 残りの覚醒に要るレア素材だけを、1回だけ足す
 function giftPlanes(GIFT2 = "plane1", GIFT2_IDS = ["origami", "umineko", "pelican"]) { // 前から遊んでいる人に、新しい機体を1回だけ配る(見た目と技を確かめてもらうため)。覚醒も試せるよう、その分の設計書と素材も付ける
   if (S.gift.includes(GIFT2)) return false; S.gift.push(GIFT2); for (const id of GIFT2_IDS) if (id in PIDX && !S.own[PIDX[id]]) { S.own[PIDX[id]] = true; giftAwk(PIDX[id]); } save(); return true;
 }
@@ -5235,6 +5279,7 @@ function protoGive() { let ch = false;
   for (const id of PROTO_OWN) if (id in PIDX && !S.own[PIDX[id]]) { S.own[PIDX[id]] = true; ch = true; }
   for (let i = 0; i < PLANES.length; i++) { const mk = "pr:" + PLANES[i].id; if (!S.own[i] || S.gift.includes(mk)) continue; S.gift.push(mk); ch = true; // 機体ごとに1回だけ(あとで手に入れた機体にも、次に開いた時に付く)
     if (!(S.awk[i] > 0) && !S.bp.some((b) => b.kind === "plane" && b.j === i && /^gf/.test(b.id))) giftAwk(i); } // 前の配布でもう受け取っている機体には、重ねて配らない
+  for (let i = 0; i < PLANES.length; i++) if (S.own[i] && giftRare(i)) ch = true; // レア素材ができる前に受け取った機体には、覚醒を試す分のレア素材だけを足す(1回だけ)
   if (ch) save(); return ch; }
 function record() {
     const parts = Object.values(INV).flat();
@@ -5268,11 +5313,12 @@ function load(d0) { // d0: 保管場所から来た記録(無ければ、この�
     if (Array.isArray(d.own)) S.own = PLANES.map((P) => !!P.starter || d.own.includes(P.id)); // 新しく足した機体は持っていないだけ。持っている機体は消えない
     S.gift = Array.isArray(d.gift) ? d.gift.filter((x) => typeof x === "string") : []; // 前の記録には印がないので、読んだあとで1回だけ配る
     if (d.awk && typeof d.awk === "object") for (const [id, n] of Object.entries(d.awk)) { const i = PIDX[id]; if (i != null && S.own[i]) S.awk[i] = Math.max(0, Math.min(AWK.max, n | 0)); } // 覚醒の回数(名札で読む。前の記録にはないので0のまま)
-    if (Array.isArray(d.mat) && d.mat.length === 3) S.mat = d.mat.map((n) => Math.max(0, n | 0)); // 前の記録: 鉄くず・部品・希少合金の並び
+    if (Array.isArray(d.mat) && d.mat.length === MAT_OLD.length) S.mat = MAT.map((m) => { const k = MAT_OLD.indexOf(m.id); return k >= 0 ? Math.max(0, d.mat[k] | 0) : 0; }); // いちばん前の記録: 鉄くず・部品・希少合金の並び(名札に直して読む。後から足した素材は0)
     else if (d.mat && typeof d.mat === "object") S.mat = MAT.map((m, i) => (Number.isFinite(d.mat[m.id]) ? Math.max(0, d.mat[m.id] | 0) : S.mat[i])); // 名札で読む(新しく足した素材は0のまま)
     const oldPr = !(d.pv >= 2); // 性質の数字が、前の意味のままの記録か
     if (Array.isArray(d.bp)) { S.bp = d.bp.map(bpIn).filter(Boolean); for (const b of S.bp) if (b.kind === "part") b.ex = exIn(b.k, TPL[b.k].list[b.t].id, b.ex, oldPr); }
     if (Number.isFinite(d.nid)) S.nid = Math.max(S.nid, d.nid | 0);
+    for (const id of START_BP) { const mk = "sb:" + id, j = PIDX[id]; if (S.gift.includes(mk)) continue; S.gift.push(mk); if (!S.own[j] && !S.bp.some((b) => b.kind === "plane" && b.j === j)) S.bp.push({ kind: "plane", id: "sb" + S.nid++, j }); } // 前からの記録: 基本の機体の設計書を、1回だけ足す(もう持っている人には足さない)
     for (const m of d.made || []) { const t = m && tIdx(m.k, m.tid); if (m && t >= 0 && !partOf(m.k, m.id)) INV[m.k].push({ id: m.id, k: m.k, tid: m.tid, t, r: m.r, a0: m.a0, atk: m.a0, ex: exIn(m.k, m.tid, m.ex, oldPr), lv: 0, made: 1 }); }
     for (const [id, lv] of Object.entries(d.lv || {})) for (const k in INV) { const p = partOf(k, id); if (p) setLv(p, lv); }
     if (d.lo && typeof d.lo === "object") for (const [id, lo] of Object.entries(d.lo)) { const i = PIDX[id]; if (i == null || !lo || typeof lo !== "object") continue; for (const s of SLOTS) if (PLANES[i].eq[s.id] && s.id in lo && (lo[s.id] === null || partOf(s.id, lo[s.id]))) S.lo[i][s.id] = lo[s.id]; }
@@ -5282,30 +5328,28 @@ function load(d0) { // d0: 保管場所から来た記録(無ければ、この�
 }
 
 // ── 戦闘: 倒すたびに、じぶんと相棒が別々にくじを引く ──
-function lootStart() { G.loot = { me: [], p2: [] }; G.lootM = { me: [0, 0, 0], p2: [0, 0, 0] }; G.drops = []; }
+function lootStart() { G.loot = { me: [], p2: [] }; G.lootM = { me: MAT.map(() => 0), p2: MAT.map(() => 0) }; G.drops = []; }
 function lootKill(e) {
   if (G.st || !G.loot) return; const R = G.raid;
   for (const who of G.co && G.p2 ? ["me", "p2"] : ["me"]) {
     const got = [], add = skLoot(who === "me" ? G.skp : G.p2.skp); // 固有技で、落ちた素材が増える(その機体の分だけ)
     const D = EN[e.type].drop || {}, pick = (v) => (Array.isArray(v) ? v[R ? 1 : 0] : v);
     for (const [mid, pr, n0, n1] of D.mat) if (Math.random() < pick(pr)) { const [a, b] = R && n1 ? n1 : n0, n = ri(a, b); if (n > 0) got.push(["m", MIDX[mid], n + add]); }
+    if (D.rare) for (const m of MAT) if (m.rare && Math.random() < rareP(m.id, R ? 0 : G.stg, R ? G.rk : "") * D.rare) got.push(["m", MIDX[m.id], 1]); // レア素材: 締めのボスだけ。1個ずつ(固有技では増えない)
     if (D.bp && Math.random() < pick(D.bp)) for (let i = 0; i < pick(D.bpN || 1); i++) got.push(["b", newPartBp(R)]);
-    if (D.plane && !R && Math.random() < BOSS_PLANE.solo) { const j = pickPlaneBp(); if (j >= 0) got.push(["b", { kind: "plane", id: "b" + S.nid++, j }]); } // どの機体が出るかは、機体ごとの drop の重み
+    if (D.any && !R && G.stg && Math.random() < BOSS_ANY) got.push(["b", newAnyBp(stgOf(G.stg).lv)]); // 10面のボス: 汎用の機体設計書(★は、レベルで決まる)
     if (D.planeId && Math.random() < pick(D.planeP)) got.push(["b", { kind: "plane", id: "b" + S.nid++, j: PIDX[D.planeId] }]); // 機体ボス: その機体の設計書
     for (const g of got) G.drops.push({ x: e.x + rnd(-.6, .6), z: e.z + rnd(-.4, .4), vx: rnd(-2.5, 2.5), vz: rnd(.5, 3), who, g, t: 0 });
   }
 }
-const dropCol = (g) => (g[0] === "m" ? MAT[g[1]].glow : g[1].kind === "plane" ? [6, 5, 1.6] : g[1].r >= 6 ? [6, 1.6, 4.6] : g[1].r === 5 ? [6, 4.2, 1] : g[1].r >= 3 ? [1.2, 2.6, 6] : [2.8, 3.1, 3.4]);
+const dropCol = (g) => (g[0] === "m" ? MAT[g[1]].glow : g[1].kind !== "part" ? [6, 5, 1.6] : g[1].r >= 6 ? [6, 1.6, 4.6] : g[1].r === 5 ? [6, 4.2, 1] : g[1].r >= 3 ? [1.2, 2.6, 6] : [2.8, 3.1, 3.4]);
 function take(d, quiet) {
-  const g = d.g, mine = d.who === "me";
-  if (g[0] === "m") { G.lootM[d.who][g[1]] += g[2]; if (mine && !quiet) SE("pick"); }
-  else {
-    const b = g[1], hot = b.kind === "plane" || b.r >= 5; G.loot[d.who].push({ b });
-    if (!quiet && mine) SE(hot ? "rare" : "bp", bpR(b));
-    if (hot && !quiet && mine) {
-      const e = $("glint"); e.style.transition = "none"; e.style.opacity = 1; void e.offsetWidth; e.style.transition = ""; e.style.opacity = 0;
-      spawn({ p: [d.x, .6, d.z], v: [0, 0, 0], life: .6, s0: .6, s1: 4, c0: dropCol(g), k: 2 });
-    }
+  const g = d.g, mine = d.who === "me", b = g[0] === "b" ? g[1] : null, hot = b ? isHot(b) : !!MAT[g[1]].rare; // hot: めずらしい物(機体の設計書・★5以上のパーツの設計書・レア素材)。音と光で知らせる
+  if (b) G.loot[d.who].push({ b }); else G.lootM[d.who][g[1]] += g[2];
+  if (!quiet && mine) { if (hot) SE("rare", b ? bpR(b) : 4 + MAT[g[1]].rare); else if (b) SE("bp", bpR(b)); else SE("pick"); }
+  if (hot && !quiet && mine) {
+    const e = $("glint"); e.style.transition = "none"; e.style.opacity = 1; void e.offsetWidth; e.style.transition = ""; e.style.opacity = 0;
+    spawn({ p: [d.x, .6, d.z], v: [0, 0, 0], life: .6, s0: .6, s1: 4, c0: dropCol(g), k: 2 });
   }
   if (!quiet) for (let i = 0; i < 8; i++) spawn({ p: [d.x, .6, d.z], v: [rnd(-3, 3), rnd(.5, 2), rnd(-3, 3)], life: rnd(.2, .4), s0: .12, s1: .02, c0: dropCol(g), drag: 2 });
 }
@@ -5329,21 +5373,22 @@ function dpDraw(m, cw, ch) {
   while (box.children.length < ds.length) box.appendChild(document.createElement("span"));
   [...box.children].forEach((el, i) => {
     const d = ds[i]; if (!d) { el.style.display = "none"; el.dataset.k = ""; return; }
-    const g = d.g, b = g[0] === "b" ? g[1] : null, hot = b && (b.kind === "plane" || b.r >= 5), key = b ? `${b.id}` : `m${g[1]}`;
-    if (el.dataset.k !== key) { el.dataset.k = key; el.className = b ? (hot ? "b hot" : "b") + ((b.kind === "plane" ? PLANES[b.j].stars : b.r) === 6 ? " rb" : "") : ""; el.innerHTML = b ? paperSvg(b) : matIco(g[1]); el.style.setProperty("--g", b ? RC[(b.kind === "plane" ? PLANES[b.j].stars : b.r) - 1] : "transparent"); }
+    const g = d.g, b = g[0] === "b" ? g[1] : null, rr = b ? rOf(b) : MAT[g[1]].rare ? 4 + MAT[g[1]].rare : 0, hot = b ? isHot(b) : rr > 0, key = b ? `${b.id}` : `m${g[1]}`; // rr: 光の色を決める★(レア素材は、★5・★6の色)
+    if (el.dataset.k !== key) { el.dataset.k = key; el.className = b ? (hot ? "b hot" : "b") + (rr === 6 ? " rb" : "") : hot ? "m hot" + (rr === 6 ? " rb" : "") : ""; el.innerHTML = b ? paperSvg(b) : matIco(g[1]); el.style.setProperty("--g", rr ? RC[rr - 1] : "transparent"); }
     const x = d.x, y = .6, z = d.z, w = m[3] * x + m[7] * y + m[11] * z + m[15];
     const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * cw, sy = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * ch, sc = Math.min(1, .4 + d.t * 3);
     el.style.display = ""; el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(2)}) rotate(${(Math.sin(d.t * 5) * 12).toFixed(1)}deg)`;
   });
 }
 // ── 設計書の絵: 方眼の紙に、パーツや機体の図面。右下の封のしるしでレア度が分かる ──
+const ANY_ART = `<path d="M14 1.8c1.5 2.5 2.3 5.4 2.5 8.6l9 6v3.2l-9.1-2.5-.5 4.4 2.9 2.3v1.7L14 24.3l-4.8 1.2v-1.7l2.9-2.3-.5-4.4-9.1 2.5v-3.2l9-6c.2-3.2 1-6.1 2.5-8.6z" stroke-dasharray="2.3 1.6"/>`; // 汎用の機体設計書の図面: どの機体でもない形を、点線で(型紙の感じ)
 const INK = "#1f4f9a";
 const SEAL = ["#e2dccf", "#4fcf7c", "#4a90f0", "#a77cf2", "#f2a516", "url(#prb)"];
 const GRID = (() => { let s = ""; for (let x = 8; x <= 32; x += 4) s += `M${x} 12.5V37`; for (let y = 13; y <= 37; y += 4) s += `M6.5 ${y}H33.5`; return s; })();
 function paperSvg(b, sealed) {
   const plane = b.kind === "plane", sc = SEAL[(plane ? PLANES[b.j].stars : b.r) - 1];
   const art = sealed ? `<text x="20" y="31" text-anchor="middle" font-size="17" font-weight="900" fill="${INK}" opacity=".5" font-family="system-ui,sans-serif">?</text>`
-    : plane ? `<g class="ink" transform="translate(6 11)">${PLANES[b.j].art}</g>` : `<g class="ink" transform="translate(7 11.5) scale(.93)">${ICON[b.k].replace(/^<svg[^>]*>|<\/svg>\s*$/g, "")}</g>`;
+    : plane ? `<g class="ink" transform="translate(6 11)">${PLANES[b.j].art}</g>` : b.kind === "any" ? `<g class="ink" transform="translate(6 11)">${ANY_ART}</g>` : `<g class="ink" transform="translate(7 11.5) scale(.93)">${ICON[b.k].replace(/^<svg[^>]*>|<\/svg>\s*$/g, "")}</g>`;
   return `<svg class="pp" viewBox="0 0 40 48" aria-hidden="true"><path d="M5.2 4.6h24l7 7v33h-31z" fill="rgba(10,8,4,.32)"/><path d="M4 3h24l7 7v33H4z" fill="url(#pgr)" stroke="#8a7650" stroke-width="1"/><path d="${GRID}" stroke="#8fb0dc" stroke-width=".45" opacity=".55"/><path d="M8 7h12M8 9.6h7.5" stroke="${INK}" stroke-width="1.1" stroke-linecap="round" opacity=".65"/>${art}<path d="M9 40.5h15.5M9 39v3M24.5 39v3" stroke="${INK}" stroke-width=".6" opacity=".8"/><path d="M28 3v7h7z" fill="#e2d1a4" stroke="#8a7650" stroke-width="1" stroke-linejoin="round"/><circle cx="31" cy="40" r="5.4" fill="${sc}" stroke="rgba(40,20,0,.55)" stroke-width="1"/><path d="M31 36.4l1.05 2.15 2.35.3-1.75 1.6.5 2.3L31 41.6l-2.15 1.15.5-2.3-1.75-1.6 2.35-.3z" fill="#fff"/></svg>`;
 }
 // ── 結果: ダメージがのびる → 自分の拾った物を画面いっぱいで1つずつ → (協力)半分に寄って、相棒の分 ──
@@ -5358,12 +5403,12 @@ function rvClear() { clearInterval(RVC.see); for (const t of rvT) clearTimeout(t
 function rvCount(el, to, dur, fmt = (v) => Math.round(v).toLocaleString()) { const t0 = RVC.t, n = 12;
   el.textContent = fmt(to); if (getComputedStyle(el).display === "inline") el.style.display = "inline-block"; el.style.minWidth = el.getBoundingClientRect().width + "px"; el.style.textAlign = "right";
   for (let i = 1; i <= n; i++) rvAt(t0 + (dur * i) / n, () => { el.textContent = fmt((to * i) / n); if (i % 3 === 0) SE("count"); }); el.textContent = fmt(0); }
-const isHot = (b) => b.kind === "plane" || b.r >= 5;
+const isHot = (b) => b.kind !== "part" || b.r >= 5; // めずらしい設計書: 機体の設計書(その機体の物も、汎用も)と、★5以上のパーツの設計書
 const rOf = (b) => (b.kind === "plane" ? PLANES[b.j].stars : b.r);
 function lootItem(x, i) {
   const b = x.b, P = b.kind === "plane" ? PLANES[b.j] : null, r = rOf(b);
-  const name = P ? P.name : esc(bpName(b)), sub = P ? (x.dup ? "覚醒しきった機体なので素材に" : x.aw ? "機体・覚醒に使える" : "機体") : slotNm(b.k);
-  return `<div class="li r${r}${isHot(b) ? " hot" : ""} hid" data-i="${i}" style="--g:${RC[r - 1]}"><span class="pw">${paperSvg(b)}</span><span class="pq">${paperSvg(b, 1)}</span><span class="tx"><b class="nr${r}">${name}</b><small>${stars(r, b.kind !== "plane")}<span>${sub}</span></small></span></div>`;
+  const name = P ? P.name : b.kind === "any" ? "汎用の設計書" : esc(bpName(b)), sub = P ? (x.dup ? "覚醒しきった機体なので素材に" : x.aw ? "機体・覚醒に使える" : "機体") : b.kind === "any" ? "同じ★の覚醒に使える" : slotNm(b.k);
+  return `<div class="li r${r}${isHot(b) ? " hot" : ""} hid" data-i="${i}" style="--g:${RC[r - 1]}"><span class="pw">${paperSvg(b)}</span><span class="pq">${paperSvg(b, 1)}</span><span class="tx"><b class="nr${r}">${name}</b><small>${stars(r, b.kind === "part")}<span>${sub}</span></small></span></div>`;
 }
 function dmgUI() { // 協力: 2人の合計をくらべる帯 + 自分の内訳。ひとり: 内訳だけ
   const D = G.dmgBy || {}, me = SRC.filter(([k]) => k !== "partner" && k !== "plink"), rows = me.filter(([k]) => D[k] > 0).sort((a, b) => D[b[0]] - D[a[0]]), top = Math.max(1, ...rows.map(([k]) => D[k]));
@@ -5381,7 +5426,7 @@ function lootEnd(win) {
   if (win) { for (const x of G.loot.me) { const b = x.b; if (b.kind === "plane" && S.own[b.j] && (S.awk[b.j] | 0) >= AWK.max) { x.dup = 1; PMELT.forEach((n, i) => (S.mat[i] += n)); } else { if (b.kind === "plane" && S.own[b.j]) x.aw = 1; S.bp.push(b); } } G.lootM.me.forEach((n, i) => (S.mat[i] += n)); }
   save();
   const two = !!(G.co && G.p2), sorted = {};
-  const col = (who, nm) => { const L = (sorted[who] = [...G.loot[who]].sort((a, b) => (a.b.kind === "plane") - (b.b.kind === "plane") || rOf(a.b) - rOf(b.b))), M = G.lootM[who], has = M.some(Boolean);
+  const col = (who, nm) => { const L = (sorted[who] = [...G.loot[who]].sort((a, b) => (a.b.kind !== "part") - (b.b.kind !== "part") || rOf(a.b) - rOf(b.b))), M = G.lootM[who], has = M.some(Boolean);
     return `<div class="lc ${who}" data-w="${who}"><h3>${esc(nm)}</h3>${L.map(lootItem).join("")}${has ? `<div class="lm hid">${M.map((n, i) => (n ? `<span>${matIco(i)}<b data-n="${n}">${n}</b></span>` : "")).join("")}</div>` : ""}${!L.length && !has ? `<p class="none hid">なし…</p>` : ""}</div>`; };
   $("endL").innerHTML = `<p>手に入れた物</p><div class="loot${two ? " co" : ""}${win ? "" : " gone"}">${col("me", "じぶん")}${two ? col("p2", `相棒（${G.p2.P.name}）`) : ""}${win ? "" : `<i class="stamp" data-ov>紛失</i>`}</div>${win ? "" : `<p class="lostm hid">全滅したので、拾った物はなくなった…</p>`}<p class="cg hid">${COINI}+${c}コイン</p>`;
   rvRun(sorted, win, two);
@@ -5577,9 +5622,12 @@ function roomBoot() { // 外(部屋を持つ画面)の中で開かれた時だ�
 }
 function startBattle(co, raid) { SE(raid ? "raid" : "start"); fadeGo(() => { if (S.plane !== S.ride) { S.plane = S.ride; eqSync(); } $("gmSheet").hidden = true; $("gmenu").hidden = true; S.hold = 0; S.last = 0; S.co = co; S.raid = raid; S.from = "menu"; setMode("play"); }, { c: raid ? "#1d0309" : "#000" }); }
 function leaveBattle() { if (ROOM.on && NET.on) { if (G.over) roomNext(); else if (!G.result) { const now = performance.now(); if (now - (NET.quitAt || -1e9) > 2500) { NET.quitAt = now; tell("もう一度押すと撤退", "warn"); return; } G.result = "lose"; G.end = .1; } return; } /* 部屋の中: 結果のあとは支度へ。途中でやめたら、2人とも負けで終わる */ fadeGo(() => { rvClear(); setMode("show"); if (S.from === "menu") showMenu(); }, { in: 180 }); }
-function sheetFit() { // 出撃前の画面が上にはみ出す時は、相棒の一覧を低くして収める(一覧の中はスライドできる)
-  const m = $("gsMates"), c = document.querySelector("#gmSheet .gsc"); if (!m || !c) return; m.style.maxHeight = ""; if ($("gsM").hidden) return;
-  const lim = 10 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0), over = c.getBoundingClientRect().height - ($("gmSheet").getBoundingClientRect().height - lim); if (over > 0) { m.style.maxHeight = Math.max(130, m.getBoundingClientRect().height - over) + "px"; const on = m.querySelector("button.on"); if (on) on.scrollIntoView({ block: "nearest" }); }
+function sheetFit() { // 出撃前の画面が入りきらない時: ①落ちる物の欄を小さく(f1: 見出しを出さない) → ②落ちる物の欄を出さない(f2) → ③相棒の一覧を低くして収める(一覧の中はスライドできる)
+  const m = $("gsMates"), c = document.querySelector("#gmSheet .gsc"), sh = $("gmSheet"); if (!m || !c) return; m.style.maxHeight = ""; sh.classList.remove("f1", "f2");
+  const lim = 10 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0), ov = () => Math.max(c.getBoundingClientRect().height - (sh.getBoundingClientRect().height - lim), c.scrollHeight - c.clientHeight - 1);
+  if (!$("gsS").hidden) for (const k of ["f1", "f2"]) { if (ov() <= 0) break; sh.classList.add(k); }
+  if ($("gsM").hidden) return;
+  const over = c.getBoundingClientRect().height - (sh.getBoundingClientRect().height - lim); if (over > 0) { m.style.maxHeight = Math.max(130, m.getBoundingClientRect().height - over) + "px"; const on = m.querySelector("button.on"); if (on) on.scrollIntoView({ block: "nearest" }); }
 }
 const PAPER_I = (c) => `<svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2h8l3.5 3.5V18h-11.5z" fill="#fffaf0" stroke="#15181e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 8.5h5.5M7.5 11.5h5.5M7.5 14.5h3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 function stageList() { $("stg").dataset.kind = "stage"; // 面の一覧: 縦に並ぶ鉄のとびら。押すと、その面の画面が開く
@@ -5595,7 +5643,8 @@ function raidList() { $("stg").dataset.kind = "raid"; $("stT").textContent = "�
     const fresh = !cl && raidReach(pid); /* NEW: ★の順で、もう現れていて、まだクリアしていない強襲(試作で全部見えている間も、今の相手が分かる) */
     return `<button type="button" data-rk="${pid}" class="${cl ? "cl " : fresh ? "new " : ""}bs"><b>★${P.stars}</b><span><strong>敵機${P.name}</strong><small>${raidHint(pid)}</small></span><i class="fc">${face ? `<img alt="" src="${face}">` : ""}</i><em data-out>${cl ? "クリア" : fresh ? "NEW" : ""}</em></button>`; }).join(""); }
 function dropUI(d) { const e = $("gsS"); // 落ちる物(確率は出さない)
-  e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i>${PAPER_I("#e0203a")}機体の設計書</i>` : ""}</div>${d.planes.length ? `<div class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</div>` : ""}`; e.hidden = false; }
+  const st = d.any && d.any.length ? (d.any.length > 1 ? `★${d.any[0]}〜★${d.any[d.any.length - 1]}` : `★${d.any[0]}`) : ""; // 汎用の機体設計書の、出る★
+  e.innerHTML = `<span>落ちる物</span><div class="dg">${d.mat.map((i) => `<i>${matIco(i)}${MAT[i].name}</i>`).join("")}${d.bp ? `<i>${PAPER_I("#4fa3ff")}パーツの設計書</i>` : ""}${d.planes.length ? `<i class="w">${PAPER_I("#e0203a")}機体の設計書<span class="dpl">${d.planes.map((i) => `<img alt="${PLANES[i].name}" src="${imgs[i]}">`).join("")}</span></i>` : ""}${st ? `<i class="w">${PAPER_I("#e0203a")}汎用の機体設計書<span class="dst">${st}</span></i>` : ""}</div>`; e.hidden = false; } // 機体の設計書の段は、横いっぱい(その機体の絵・出る★を、右に並べる)
 function sheetOpen(kind, pick) {
   const r = raidNow(), others = PLANES.map((_, i) => i).filter((i) => i !== S.ride); if (!others.includes(S.mate)) S.mate = others[0];
   $("gmSheet").dataset.kind = kind; const rs = ROOM.on && !pick && (kind === "stage" || (kind === "raid" && (r.on || !!ROOM.v.raid))); /* 部屋の支度の画面か */ $("gmSheet").classList.toggle("rm", rs); $("gsL").hidden = !pick; $("gsD").hidden = !!pick; $("gsR").innerHTML = "";
@@ -5661,15 +5710,17 @@ let koSure = null, koT = 0;
 function showKobo() { $("gmenu").hidden = true; $("kobo").hidden = false; S.hold = 1; koSure = null; koboUI(); }
 function koboUI() {
   $("koMats").innerHTML = MAT.map((m, i) => `<span>${matIco(i)}<small>${m.name}</small><b>${S.mat[i]}</b></span>`).join("") + `<span>${COINI}<b>${S.coins}</b></span>`;
-  const seen = new Set(), list = S.bp.filter((b) => !(b.kind === "plane" && S.own[b.j]) || (!seen.has(b.j) && !!seen.add(b.j))).sort((a, b) => (b.kind === "plane") - (a.kind === "plane") || canMake(b) - canMake(a) || bpR(b) - bpR(a)); // 覚醒用の設計書は、同じ機体の分を1行に
+  const seen = new Set(), grp = (b) => (b.kind === "any" ? "a" + b.r : b.kind === "plane" && S.own[b.j] ? "p" + b.j : ""), ord = (b) => (b.kind === "plane" ? 0 : b.kind === "any" ? 1 : 2); // 覚醒用の設計書は、同じ機体の分(汎用は、同じ★の分)を1行に
+  const list = S.bp.filter((b) => { const k = grp(b); return !k || (!seen.has(k) && !!seen.add(k)); }).sort((a, b) => ord(a) - ord(b) || canMake(b) - canMake(a) || bpR(b) - bpR(a)); // 並び: 機体の設計書 → 汎用の機体設計書 → パーツの設計書
   $("koList").innerHTML = list.length ? list.map(bpRow).join("") : `<p class="emp">設計書がありません<br>出撃して拾おう</p>`;
 }
 function bpRow(b) {
-  const c = bpCost(b), ok = canMake(b), dup = b.kind === "plane" && S.own[b.j];
+  const c = bpCost(b), ok = canMake(b), dup = b.kind === "any" || (b.kind === "plane" && S.own[b.j]);
   const cost = c.map((n, i) => (n ? `<span class="${S.mat[i] >= n ? "" : "no"}">${matIco(i)}${n}</span>` : "")).join("");
-  const melt = (b.kind === "plane" ? PMELT : MELT(b.r)).map((n, i) => (n ? `${MAT[i].name}${n}` : "")).filter(Boolean).join("・");
+  const melt = (b.kind === "part" ? MELT(b.r) : PMELT).map((n, i) => (n ? `${MAT[i].name}${n}` : "")).filter(Boolean).join("・");
   let ic, nm, sub, tgs = "";
-  if (b.kind === "plane") { const P = PLANES[b.j]; ic = paperSvg(b); nm = `<small>機体の設計書</small><b class="nr${P.stars}">${P.name}</b>${stars(P.stars)}`; sub = S.own[b.j] ? `格納庫で覚醒に使う（${awkHave(b.j)}枚持っている）` : `体力 ${P.hp}・${esc(P.desc)}`; }
+  if (b.kind === "any") { ic = paperSvg(b); nm = `<small>機体の設計書</small><b class="nr${b.r}">汎用</b>${stars(b.r)}`; sub = `★${b.r}の機体の覚醒に使う（${anyHave(b.r)}枚持っている）`; }
+  else if (b.kind === "plane") { const P = PLANES[b.j]; ic = paperSvg(b); nm = `<small>機体の設計書</small><b class="nr${P.stars}">${P.name}</b>${stars(P.stars)}`; sub = S.own[b.j] ? `格納庫で覚醒に使う（${awkHave(b.j)}枚持っている）` : `体力 ${P.hp}・${esc(P.desc)}`; }
   else { const tp = TPL[b.k].list[b.t]; ic = paperSvg(b); nm = `<small>${slotNm(b.k)}の設計書</small><b class="nr${b.r}">${esc(tp.name)}</b>${stars(b.r, 1)}`; sub = b.k === "shield" ? sbx(b.k, tp, tp.dur) : sbx(b.k, tp, b.atk, rateOf({ k: b.k, t: b.t })); tgs = `<span class="tgs">${showProps({ k: b.k, t: b.t, ex: b.ex, lv: 0 }).map(ptag).join("") || '<span class="nop">性質なし</span>'}</span>`; }
   return `<div class="bp${b.kind === "plane" ? " pl" : ""}"><span class="ic">${ic}</span><span class="nm">${nm}</span><span class="sb">${sub}</span>${tgs}<div class="kb"><span class="cost">${cost}</span><button type="button" class="ml${koSure === b.id ? " sure" : ""}" data-ml="${b.id}">${koSure === b.id ? `分解する？` : "分解"}</button><button type="button" class="mk" data-mk="${b.id}"${ok ? "" : " disabled"}>${dup ? "覚醒用" : "作る"}</button></div>${koSure === b.id ? `<p class="mlh">${melt} になります</p>` : ""}</div>`;
 }
@@ -5685,7 +5736,7 @@ $("koList").addEventListener("click", (e) => {
     craftFx(b);
     koSure = null;
   } else if (koSure !== id) { koSure = id; }
-  else { SE("melt"); (b.kind === "plane" ? PMELT : MELT(b.r)).forEach((n, i) => (S.mat[i] += n)); S.bp = S.bp.filter((x) => x !== b); koSure = null; koToast(`${bpName(b)}の設計書を分解した`); }
+  else { SE("melt"); (b.kind === "part" ? MELT(b.r) : PMELT).forEach((n, i) => (S.mat[i] += n)); S.bp = S.bp.filter((x) => x !== b); koSure = null; koToast(`${bpName(b)}の設計書を分解した`); }
   save(); koboUI();
 });
 
@@ -5705,8 +5756,8 @@ function awkSheet() {
   const line = (l, done) => `<div class="l"><small>${l.t}</small><span>${l.nm ? `<em>${esc(l.nm)}${l.add ? "が付く" : ""}</em>` : ""}${esc(l.pre)}${l.old !== l.neu ? `<b>${done ? esc(l.neu) : `${esc(l.old)}<i>→</i>${esc(l.neu)}`}</b>` : ""}${esc(l.suf)}</span></div>`;
   const rows = P.awk.map((_, k) => `<li class="${k < a ? "done" : k === a ? "next" : "yet"}"><span class="n">${k < a ? AWCK : k + 1}</span><div class="ls">${awkLines(P, k + 1).map((l) => line(l, k < a)).join("")}</div></li>`).join("");
   let need = "", lack = [];
-  if (!max) { const c = awkCost(P, n), hv = awkHave(i); if (hv < c.bp) lack.push(`設計書があと${c.bp - hv}枚`); if (c.mat.some((v, k) => S.mat[k] < v)) lack.push("素材");
-    need = `<div class="awn"><small>覚醒${n}に要る物（持っている数/要る数）</small><div class="awc"><span class="${hv >= c.bp ? "" : "no"}">${paperSvg({ kind: "plane", j: i })}<span>${esc(P.name)}の設計書</span><b>${hv}<i>/${c.bp}</i></b></span>${c.mat.map((v, k) => (v ? `<span class="${S.mat[k] >= v ? "" : "no"}" title="${MAT[k].name}">${matIco(k)}<b>${S.mat[k]}<i>/${v}</i></b></span>` : "")).join("")}</div></div>`; }
+  if (!max) { const c = awkCost(P, n), hv = awkHave(i), gv = anyHave(P.stars), tot = hv + gv; if (tot < c.bp) lack.push(`設計書があと${c.bp - tot}枚`); if (c.mat.some((v, k) => S.mat[k] < v)) lack.push("素材");
+    need = `<div class="awn"><small>覚醒${n}に要る物（持っている数/要る数）</small><div class="awc"><span class="${tot >= c.bp ? "" : "no"}">${paperSvg({ kind: "plane", j: i })}<span>設計書</span><b>${tot}<i>/${c.bp}</i></b></span><span class="awb">（${esc(P.name)} ${hv}枚＋汎用★${P.stars} ${gv}枚）</span><i class="brk"></i>${c.mat.map((v, k) => (v ? `<span class="${S.mat[k] >= v ? "" : "no"}" title="${MAT[k].name}">${matIco(k)}<b>${S.mat[k]}<i>/${v}</i></b></span>` : "")).join("")}</div></div>`; }
   pb.classList.remove("fit", "tight"); $("pk").classList.remove("t2"); pb.dataset.v = "awk"; pb.innerHTML = `<div class="pc pnl awk"><ol class="aws">${rows}</ol>${need}</div>`; pb.scrollTop = 0;
   $("pkf").innerHTML = (max ? `<button type="button" class="go" disabled>これ以上は覚醒できない</button>` : `${lack.length ? `<p class="upn">${lack.join("と")}が足りません</p>` : ""}<button type="button" class="go" data-act="awk"${lack.length ? " disabled" : ""}>覚醒する</button>`);
 }
@@ -5857,7 +5908,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, pickPlaneBp, BOSS_PLANE, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, giftRare, MAT_OLD, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, BOSS_ANY, ANYW, anyW, anyStars, newAnyBp, RARE, rareP, anyHave, awkBp, awkHave, awkCan, awkCost, awaken, START_BP, MAT, MIDX, COST, MELT, PMELT, bpIn, bpOut, canMake, bpCost, isHot, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
