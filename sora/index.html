@@ -2275,6 +2275,10 @@ const EN = {}; let BOMB_M; // BOMB_M: 爆撃機が投げる爆弾の形
   EN.spin = { id: "spin", name: "グルリ", parts: [{ g: spn, f: (t, e) => M4.ry((e.ang || 0) + Math.PI) }], life: 1.8, score: 500, hb: [[0, 0, 1.15]], muz: 0, se: { hit: "hit", die: "boomM" }, boom: 1, threat: 1,
     fire(e, edt, B) { if (!e.arr || e.t - e.arr > (e.stay ?? 7)) return; e.ang = (e.ang || 0) + edt * 1.1; e.shoot -= edt; if (e.shoot <= 0) { e.shoot = .34; ringShot(e, 3, e.ang, 3.5); } },
     drop: { mat: [["tetsu", .4, [1, 2]], ["buhin", .2, [1, 1]]], bp: [.1, .18], bpN: [1, 1] } };
+  // 隊長「大グルリ」: 大きな回る噴射口。3本の噴射口の先から、うずまきの弾をまき続ける。6秒ごとに、回る向きを変える(その時、少し止まる = スキ)。怒ると(体力が半分)、逆回りの遅いうずを重ねる
+  EN.spinL = { id: "spinL", name: "大グルリ", parts: [{ g: spn, f: (t, e) => M4.ry((e.ang || 0) + Math.PI) }], sc: 2.2, life: 26, score: 2500, boss: 1, threat: 1, reach: 2.7, hb: [[0, 0, 2.5]], muz: 0, se: { hit: "hitB", die: "bossDie" }, boom: 1,
+    rage: { at: .5 }, atk: { spiral: {} }, fire() {},
+    drop: { mat: [["tetsu", 1, [2, 3]], ["buhin", .6, [1, 2]]], bp: [.6, .6], bpN: [1, 1] } };
   // 中ボス「大ガンボ」: 両わきから5方向の狙い撃ちと、まっすぐ下への扇(狙わない)を交互に。怒ると(体力が半分)、扇が2枚重ねになり、間隔も短くなる
   EN.gunL = { id: "gunL", name: "大ガンボ", parts: [{ g }], sc: 1.6, life: 9, score: 1500, hb: [[0, 0, 2.3]], muz: 1.4, se: { hit: "hitB", die: "boomM" }, boom: 1, threat: 1, rage: { at: .5 },
     fire(e, edt, B) { if (!e.arr || e.t - e.arr > (e.stay ?? 7)) return; if (e.fq > 0) { e.fq -= edt; if (e.fq <= 0) fanShot(e, 8, .23, 3.4, [e.x, e.z - 2]); }
@@ -3104,6 +3108,8 @@ function wall(n, behind = 0) { const B = G.B, sp = 1.7; for (let i = 0; i < n; i
   for (let i = 0; i < behind; i++) enemy("drone", { x: behind > 1 ? lerp(-(n - 1) * .9, (n - 1) * .9, i / (behind - 1)) : 0, z: B.zT + 4.3, mv: "down", sp }); }
 // 護衛: 砲台(ガンボ)の前に、バリア持ちが2体ならんで守る
 function escort(x) { const B = G.B; gun(x); for (const sd of [-1, 1]) enemy("pod", { x: x + sd * 1.15, z: B.zT + 1, mv: "stop", zs: B.zT - 7.1, sp: 3.2, shoot: -1 }); }
+// 隊長が2体同時(山場): 左右に分かれて止まり、stay 秒で引きあげる(倒せば、落とし物)。いる間は、次の山場が来ない
+function duo(a, b, stay = 20) { const B = G.B; for (const [type, x] of [[a, -4.3], [b, 4.3]]) enemy(type, { x, z: B.zT + 4.5, mv: "stop", zs: B.zT - 7.5, sp: 3, stay, up: 1, gate: 1, guest: 1, shoot: 1.4 }); } // guest: 面の締めではない隊長(倒しても、面は終わらない)
 // 修理役: 後ろの方で止まり、近くの味方を直す(撃たない)。zs: 止まる高さ(画面の上から)。直す相手がいなくなると、引きあげる
 function fixer(x, zs = 3.2, stay = 14) { const B = G.B; enemy("naoshi", { x, z: B.zT + 3, mv: "stop", zs: B.zT - zs, sp: 3.4, stay, up: 1 }); }
 // カプセに守られた修理役: 修理役の前に、バリア持ちが2体ならぶ(カプセを1体落とさないと、修理役に弾がとどかない)
@@ -3139,7 +3145,7 @@ const shipLead = [() => { tell("母艦接近!", "warn"); SE("alarm"); }, () => m
 //   6 つながった2機  難しさ: 2か所を同時に見る                襲い方: 左右に離れた2機が、組で来る(横一本・回る・横切る)  締め: 大ツナ(2機1組。片方だけ倒すと、相棒が復活させる)
 //   7 機雷と爆撃    難しさ: せまくなる空で道を選ぶ             襲い方: 機雷がただよい、上から丸い予告が落ちる         締め: 大バクダ(じゅうたん爆撃。帯の切れ目が通り道。機雷も落とす)
 //   8 修理役とバリア  難しさ: 奥の敵から倒す                  襲い方: 砲台や箱の後ろに、修理役(線でつないで直す)       締め: 大ナオシ(バリアつきの母船。体力が減るたびに、修理役を呼ぶ。修理役を落とすと、バリアが割れてしびれる)
-//   9 総まとめ     難しさ: 全部を同時に                   襲い方: 前・横・後ろから                      締め: 隊長
+//   9 総まとめ     難しさ: 全部を同時に                   襲い方: 役目の敵が組で。山場は、はじめの隊長2体が同時      締め: 大グルリ(うずまきの弾幕。向きを変える時がスキ。怒ると、逆回りのうずを重ねる)
 //  10 巨大ボス     難しさ: 長い戦い(武器を1つずつ壊す)         襲い方: 画面に入りきらない母艦が、横へ流れる          締め: オヤダマ(母艦。ギガントは、強襲の相手)
 const WAVES1 = [ // 1-1(見本): 敵を役目で組む。流れは 主題 → ひねり → 中ボス → 混ぜる → ひと休み → 隊長
   // 主題: 流し作業のザコを、気持ちよく落とす(入り口の正面で待てば、撃たれる前に落とせる)
@@ -3214,6 +3220,16 @@ const WAVES8 = [ // 修理役とバリア: 後ろの修理役が、前の敵を�
   [50, () => { gun(-4.5, 12); gun(0, 12); gun(4.5, 12); fixer(-2.25, 3); fixer(2.25, 3); }],
   [59, lead("naoshiL")[0]], [61, lead("naoshiL")[1]],
 ];
+const WAVES9 = [ // 総まとめ: ここまでの役目の敵が、組になって来る。山場は、はじめの隊長2体(大ガブ・大ビーゴ)が同時。締めは、うずまきの弾幕
+  [1.2, () => { swoop(1, 6); swoop(-1, 6, { cz: 2 }); }],
+  [5.5, () => { layer(1); darts([-4.2, 4.2]); }],                                              // 機雷をまく船 + 突っ込むヤジリ
+  [12.5, () => { guard(3.5); kabe(-3.6, 6.8, 12); gun(-3.6, 12); }],                           // 守りつきの砲台 + 壁の後ろの砲台
+  [21, () => { tether(-5, 5, { sp: 1.9 }); bomber(1); bomber(-1, 3.8); }],                     // 光の線 + 爆撃
+  [28.5, () => { hako(0, 12); fixer(-4.6, 3.6); fixer(4.6, 3.6); mines([[-2.4, 0], [2.4, 0]]); }], // 箱 + 修理役。そばの機雷を割ると、箱ごと巻きこむ
+  [37, () => { spin(-4.2); spin(4.2); beamer(0, .6); }],                                       // 回る弾 + 大ビーム(締めの先ぶれ)
+  [46, () => { tell("隊長が2体!", "warn"); SE("alarm"); duo("droneL", "beamL"); }],
+  [50, lead("spinL")[0]], [52, lead("spinL")[1]],
+];
 const WAVES4 = [ // 新しい敵のおためし: 役目のある敵を、1種類ずつ見せてから、まぜる。名前を出すので「こいつは、こう来る」を覚えられる
   [1.2, () => swoop(1, 6)],
   [4.5, () => { tell("ヤジリ：突っ込む"); darts([-4, 0, 4]); }], [10.5, () => { darts([-5.6, -2.8, 0, 2.8, 5.6], { gap: .5 }); swoop(-1, 6, { cz: 2 }); }],
@@ -3230,7 +3246,7 @@ const STAGES = [ // hint: その面の難しさをひとことで(一覧のと�
   { n: 2, name: "予告の大ビーム", hint: "赤い帯が光ったら、帯の外へ", waves: WAVES2, cast: ["drone", "beamer", "beamL"] },
   { n: 3, name: "バリア", hint: "バリアを割って、本体を撃つ", waves: WAVES3, cast: ["drone", "gun", "pod", "podL"] },
   { n: 4, name: "新しい敵のおためし", hint: "役目のある敵が、順に出る", waves: WAVES4, cast: ["drone", "gun", "yajiri", "toge", "kabe", "hako", "bakuda", "tsuna", "hakoL"] }, { n: 5, name: "機体ボス", boss: 1, hint: "赤い帯は、急降下の合図", waves: WAVES5, cast: ["drone", "gun", "ace_hayabusa"] }, { n: 6, name: "つながった2機", hint: "2機をほぼ同時に倒す", waves: WAVES6, cast: ["drone", "gun", "yajiri", "tsuna", "tsunaL"] },
-  { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ", waves: WAVES7, cast: ["drone", "gun", "toge", "togemaki", "bakuda", "bakudaL"] }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す", waves: WAVES8, cast: ["drone", "gun", "pod", "hako", "beamer", "naoshi", "naoshiL"] }, { n: 9, name: "総まとめ", hint: "ここまでの全部が来る" },
+  { n: 7, name: "機雷と爆撃", hint: "せまくなる空で、道をえらぶ", waves: WAVES7, cast: ["drone", "gun", "toge", "togemaki", "bakuda", "bakudaL"] }, { n: 8, name: "修理役とバリア", hint: "修理役から先に倒す", waves: WAVES8, cast: ["drone", "gun", "pod", "hako", "yajiri", "beamer", "naoshi", "naoshiL"] }, /* yajiri: ハコが怒ると出す */ { n: 9, name: "総まとめ", hint: "ここまでの全部が来る", waves: WAVES9, cast: ["drone", "yajiri", "togemaki", "toge", "gun", "kabe", "pod", "naoshi", "tsuna", "bakuda", "hako", "spin", "beamer", "droneL", "beamL", "spinL"] },
   { n: 10, name: "巨大ボス", boss: 1, hint: "武器を壊して、コアを撃つ", waves: WAVES10, cast: ["drone", "yajiri", "tsuna", "bakuda", "kanpo", "kanbeam", "kanbomb", "kanhatch", "kangen", "oyadama"] },
 ];
 const PROTO = { stages: false, raid: true }; // stages: 検査・確認の時だけ true にする(作ってある面を、最初から全部開ける。置く物は false) / raid: 試作の間は true(強襲が、いつでも開いていて、どの敵機にも挑める。外すと、決まった時間だけ開き、★の低い強襲をクリアすると次の★が現れる)
@@ -3310,6 +3326,7 @@ const EATK = {
   hatch: { name: "敵を出す", every: 2.8, n: 2, type: "drone" },         // every秒ごとに、左右の扉から n 体。出すかどうかを、その時の敵の数では決めない(通信で2台の数がずれると、出す・出さないが分かれるため。出した敵は、自分で画面の外へ出ていく)
   lay: { name: "機雷をまく", first: .3, every: .85, type: "toge", sp: 1.5, dx: 3, dz: .9 }, // every 秒ごとに、機雷(type)を置く。横切る敵は、画面の中にいる間。止まる敵は、定位置に着いてから。n: 1回の数(2つ以上なら、dx ずつ左右に並べる)。置くかどうかを、その時の敵の数では決めない(通信で2台がずれないように)
   carpet: { name: "じゅうたん爆撃", dmg: 1, first: 5, every: 8, warn: 1.6, roll: .3, rows: 4, z0: 1.5, dz: 2.5, hz: 1.25, gap: 2.1, rage: 1.25, xs: [-4.6, 3.4, -1.2, 5.2, -5.2, 1.2, -3.4, 4.6] }, // 画面の下の方に、横の赤い帯を rows 本(予告 warn 秒)→ 上の帯から順に(roll 秒ずつ遅れて)爆発する。帯の切れ目(中心 xs を順に。半分の幅 gap)が、通り道。z0: いちばん下の帯の高さ(画面の下から)/ dz: 帯の間かく / hz: 帯の半分の太さ / rage: 怒った時の速さの倍率
+  spiral: { name: "うずまき", n: 3, w: 1.0, dt: .17, sp: 4.2, r: 2.5, first: 1, turn: 6, stun: 1.2, w2: .6, dt2: .34, sp2: 3.4 }, // 弾のすき間は「回る速さ × 撃つ間かく」で決まる(.16 より小さいと、画面の下でも、すき間が機体より狭くなる。起動時に確かめる)。止まってから、噴射口(n 本)を回しながら、弾をまき続ける。w: 回る速さ / dt: 撃つ間かく / sp: 弾の速さ / r: 弾の出る場所(中心からの長さ)/ turn 秒ごとに、回る向きを変える。変える時は stun 秒止まる(スキ)/ 怒ると、逆回りの遅いうず(w2・dt2・sp2)を重ねる
   repair: { name: "修理", n: 2, max: 2, r: 9, heal: .15, rebar: 1.8, shock: .9, scan: .4, idle: 2.5 }, // 止まってから、近くの味方(中型以上か、バリア持ち。修理役は直さない)を n 体まで選んで、線をつなぐ。heal: 1本の線が1秒に直す体力(体力と同じく、2人で撃って何秒ぶんか)/ rebar: 割れたバリアを張り直すまでの秒 / max: 1体を同時に直せる修理役の数 / r: 線のとどく長さ / shock: 修理役が落ちた時、線の先の相手がしびれる秒(バリアも割れる)/ scan: 相手を選び直す間かく / idle: 直す相手がいなくなってから、引きあげるまでの秒
   aim1: { name: "ねらい撃ち", first: 1.4, warn: .45, every: 3.2, sp: 5, near: 4.5 }, // ザコの1発: 画面に入って first 秒で1発、狙って撃つ(撃つ warn 秒前から、目が光る)。居座るなら every 秒ごと。near: 相手がこれより近い時は撃たない(目の前から撃たれて、よけられない弾を作らない)
 };
@@ -3448,6 +3465,14 @@ function bombsStep(dt) {
 const repairs = (e) => !!(EN[e.type].atk && EN[e.type].atk.repair);
 const repairOk = (w) => { const D = EN[w.type]; return !w.dead && !w.dying && !repairs(w) && w.mv !== "flee" && (D.life >= POW.mid || !!(D.def && D.def.barrier)); };
 const enOf = (id) => G.en.find((x) => x.id === id);
+// うずまき: 回る噴射口から、弾をまき続ける。向きを変える時に止まる(スキ)。怒ると、逆回りのうずを重ねる(弾の列が交わる)
+function spiralStep(e, edt, B) {
+  const A = atkOf(e, "spiral"); if (!e.arr || bossOff(e, B) || !flying()) return; const s = e.uz || (e.uz = { dir: 1, t: A.turn, c: A.first, c2: A.first, a2: 0 });
+  e.ang = (e.ang || 0) + edt * A.w * s.dir; s.t -= edt;
+  if (s.t <= 0) { s.t = A.turn; s.dir = -s.dir; e.stun = Math.max(e.stun || 0, A.stun); SE("whoosh"); return; } // 向きを変える: 少し止まる(スキ)
+  s.c -= edt; if (s.c <= 0) { s.c = A.dt; ringShot(e, A.n, e.ang, A.sp, A.r); }
+  if (e.rage) { s.a2 -= edt * A.w2 * s.dir; s.c2 -= edt; if (s.c2 <= 0) { s.c2 = A.dt2; ringShot(e, A.n, s.a2, A.sp2, A.r); } }
+}
 function repairStep(e, edt, B) {
   const A = atkOf(e, "repair"), s = e.rp || (e.rp = { w: [], t: 0, idle: 0 });
   if (!e.arr || e.mv === "flee" || (e.mv === "stop" && e.t - e.arr > (e.stay ?? 7))) { s.w = []; return; } // 着くまでと、引きあげる時は、直さない
@@ -3646,7 +3671,7 @@ const aceAt = (e, B) => { const q = e.t - e.arr, A = Math.max(0, Math.min(4.4, B
 function roleStep(e, adt, edt, dt, B) {
   const D = EN[e.type], A = D.atk || {}, F = D.def || {}; if (e.dying || e.dead) return;
   if (F.plate) plateStep(e, dt); if (e.quiet) return;
-  if (A.bomb) bombStep(e, adt, B); if (A.lay) layStep(e, edt, B); if (A.repair) repairStep(e, edt, B); if (A.carpet) carpetStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B); if (A.aim1) aimStep(e, adt, B); if (D.twin) twinStep(e, adt, B); if (e.mv === "ship") shipStep(e, dt, B);
+  if (A.bomb) bombStep(e, adt, B); if (A.lay) layStep(e, edt, B); if (A.repair) repairStep(e, edt, B); if (A.spiral) spiralStep(e, edt, B); if (A.carpet) carpetStep(e, adt, B); if (A.hatch) hatchStep(e, edt, B); if (A.tether) tetherStep(e, dt, B); if (A.aim1) aimStep(e, adt, B); if (D.twin) twinStep(e, adt, B); if (e.mv === "ship") shipStep(e, dt, B);
 }
 // 役目の部品の見た目: 突進の線(狙う間は細い線 → 決めたら赤い点滅)・つなぐ線
 function roleFx(D, e, t, B) {
@@ -3690,7 +3715,7 @@ const bombM = (b) => { const k = 1 - b.t / b.T, x = lerp(b.x0, b.x, k), z = lerp
 const lvN = (n) => { const m = Math.round(n * (G.dk || 1)); return n % 2 && !(m % 2) ? m - 1 : m; }; // レベルの分だけ、弾の本数が増える(奇数本は奇数のまま。元の本数より減らない)
 function shootAt(e, n, spread, sp = 5.4, from) { if (G.muteT > 0) return; did(e); n = lvN(n); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - EN[e.type].muz, tg = aimP(fx, fz), a0 = Math.atan2(tg[0] - fx, tg[1] - fz); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
 function fanShot(e, n, spread, sp = 3.6, from) { if (G.muteT > 0) return; did(e); n = lvN(n); const fx = from ? from[0] : e.x, fz = from ? from[1] : e.z - .2; for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * spread; G.eb.push({ x: fx, z: fz, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } } // まっすぐ下を中心にした扇(狙わない)
-function ringShot(e, n, off, sp = 4.6) { if (G.muteT > 0) return; did(e); n = lvN(n); for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; G.eb.push({ x: e.x, z: e.z - .2, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } }
+function ringShot(e, n, off, sp = 4.6, r0 = 0) { if (G.muteT > 0) return; did(e); n = lvN(n); for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; G.eb.push({ x: e.x + Math.sin(a) * r0, z: e.z - (r0 ? 0 : .2) + Math.cos(a) * r0, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp }); } } // r0: 弾の出る場所(中心からの長さ。噴射口の先から出す時)
 
 // ════════════════════════════════════════════════════════════════
 //  友だちと2人(通信)。それぞれのスマホが自分で計算して、要点だけを送り合う(本家のラリーホッケー・レースと同じ考え方)
@@ -3895,7 +3920,7 @@ function bodyHit(e, d, src, x, z, show, kind) { // 本体にダメージを入�
   if (isBoss(e)) bossNum(src, dealt, x, z); else if (show) dnum(x, z, d, PEER_SRC.has(src) ? DN.peer : show);
   if (e.hp <= 0) kill(e, src);
 }
-function kill(e, src) { if (NET.on && G.co && !PEER_SRC.has(src)) { NET.dead.push(e.kn || EN[e.type].twin ? [e.id, e.kn || 0] : e.id); NET.killed.set(e.id, G.t); } /* 大ツナ: 出した数が0でも付ける(片方の画面だけで復活した1機を、消せるように) */ /* 自分が倒した: 相手にも知らせる */ const u = src === "partner" || src === "plink" ? G.p2 : ME; if (u && u.skp && u.skp.kill) u.skp.kill(u, u.skp, e); /* 固有技: 自分の攻撃で倒した(相棒の攻撃なら相棒) */ if (EN[e.type].twin && twinDown(e)) { hud(); return; } /* 大ツナ: 相棒がいる間は、倒れても終わらない(落とし物・得点は、最後の1機の時だけ) */ lootKill(e); SE(EN[e.type].se.die); G.score += EN[e.type].score; hud(); if (isBoss(e)) { e.dying = e.mv === "ship" ? 3.4 : 1.6; G.eb = []; if (e === G.boss) G.bossSec = e.sn ? G.t - e.sn : 0; } else { e.dead = 1; boom(e.x, e.z, EN[e.type].boom); if (EN[e.type].atk && EN[e.type].atk.burst) burstAt(e, src); if (repairs(e)) repairCut(e); } }
+function kill(e, src) { if (NET.on && G.co && !PEER_SRC.has(src)) { NET.dead.push(e.kn || EN[e.type].twin ? [e.id, e.kn || 0] : e.id); NET.killed.set(e.id, G.t); } /* 大ツナ: 出した数が0でも付ける(片方の画面だけで復活した1機を、消せるように) */ /* 自分が倒した: 相手にも知らせる */ const u = src === "partner" || src === "plink" ? G.p2 : ME; if (u && u.skp && u.skp.kill) u.skp.kill(u, u.skp, e); /* 固有技: 自分の攻撃で倒した(相棒の攻撃なら相棒) */ if (EN[e.type].twin && twinDown(e)) { hud(); return; } /* 大ツナ: 相棒がいる間は、倒れても終わらない(落とし物・得点は、最後の1機の時だけ) */ lootKill(e); SE(EN[e.type].se.die); G.score += EN[e.type].score; hud(); if (isBoss(e) && !e.guest) { e.dying = e.mv === "ship" ? 3.4 : 1.6; G.eb = []; if (e === G.boss) G.bossSec = e.sn ? G.t - e.sn : 0; } else { e.dead = 1; boom(e.x, e.z, EN[e.type].boom); if (e.guest) { boom(e.x - 1.6, e.z + .4, 1); boom(e.x + 1.6, e.z - .3, 1); G.shake = Math.max(G.shake, .5); } /* 山場に来た隊長: 大きく爆発するが、面は続く */ if (EN[e.type].atk && EN[e.type].atk.burst) burstAt(e, src); if (repairs(e)) repairCut(e); } }
 const angD = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const aimable = (e, B) => !e.dead && !e.dying && (isBoss(e) ? !bossOff(e, B) && !(e.dv && e.dv.ph >= 2 && !inView(e, B)) : e.z < B.zT - .5) && !((e.mv === "ship" || e.mv === "part") && Math.abs(e.x) > B.w(e.z) + .8) && !(e.mv === "ship" && e.ph !== 3); /* 母艦と武器は、横から画面に入るまで、ねらえない。母艦のコアは、開くまで、ねらえない */ // 急降下で画面の外にいる間は、ねらえない
 const muzW = (P, id) => { const M = planeM(S.t); return P.eq[id].sides.map((sd) => xf(M4.mul(M, sideM(P, sd, S.t)), sd.muz)); };
@@ -4296,7 +4321,7 @@ function gStep(dt, P) {
     else if (e.mv === "sine") { e.z -= e.sp * edt; e.x = e.x0 + e.amp * Math.sin(e.t * e.w + e.ph); e.roll = Math.cos(e.t * e.w + e.ph) * .4; }
     else if (e.mv === "diag") { e.x += e.vx * edt; e.z -= e.sp * edt; e.roll = -Math.sign(e.vx) * .35; }
     else if (e.mv === "side") { e.x += e.vx * edt; if (Math.abs(e.x) > (e.lim || 5)) e.vx = -Math.abs(e.vx) * Math.sign(e.x); }
-    else if (e.mv === "stop") { if (!e.arr) { e.z -= Math.min(ENTER.max, Math.max(e.sp, (e.z - e.zs) * ENTER.k)) * edt; if (e.z <= e.zs) { e.z = e.zs; e.arr = e.t; } } else if (e.t - e.arr > (e.stay ?? 7)) { if (e.up) { e.z += e.sp * edt; if (e.z > B.zT + 5) e.dead = 1; } else e.z -= e.sp * 1.4 * edt; } } // stay: 止まっている秒数 / up: 時間が来たら、上へ引きあげる
+    else if (e.mv === "stop") { if (!e.arr) { e.z -= Math.min(ENTER.max, Math.max(e.sp, (e.z - e.zs) * ENTER.k)) * edt; if (e.z <= e.zs) { e.z = e.zs; e.arr = e.t; e.arrG = G.t; } } else if ((e.guest ? G.t - e.arrG : e.t - e.arr) > (e.stay ?? 7)) { if (e.guest && !e.quiet) { e.quiet = 1; if (e.bb) e.bb.ph = 0; } /* 山場に来た隊長(guest): いる秒数は、本当の時間で数える(自分の時計は、大ビームやスキの間は止まるので、長居になる)。引きあげる時は、攻撃をやめる(撃ちかけの大ビームも消す) */ if (e.up) { e.z += e.sp * edt; if (e.z > B.zT + 5) e.dead = 1; } else e.z -= e.sp * 1.4 * edt; } } // stay: 止まっている秒数 / up: 時間が来たら、上へ引きあげる
     else if (e.mv === "arc") { e.a += e.w * edt; e.x = e.cx + e.r * Math.cos(e.a); e.z = e.cz + e.r * Math.sin(e.a); e.roll = Math.sign(e.w) * .45; if ((e.a - e.a1) * Math.sign(e.w) > 0) e.dead = 1; } // 弧をえがいて流れ、弧の終わりで画面の外へ消える
     else if (e.mv === "dash") dashStep(e, edt, B); // 突進: 止まる → 狙う → 予告 → 突っ込む
     else if (e.mv === "flee") { e.z += 7 * edt; if (e.z > B.zT + 3) e.dead = 1; } // 引きあげる(線を切られた柱)
@@ -5021,7 +5046,8 @@ function ruleCheck() {
   { const P = SHIP.parts; P.forEach(([t, u, oz], i) => { const D = EN[t]; if (!D) return need(false, `母艦の武器「${t}」が決まっていない`); const r = D.hb[0][2], w = shipW(u); need(w > 0 && Math.abs(oz) + r <= w + .35, `母艦の武器「${t}」(${u}, ${oz}): 船体からはみ出す`); need(Math.hypot(u, oz) >= r + 2.6, `母艦の武器「${t}」(${u}, ${oz}): 艦橋(コア)に重なる`); for (let j = 0; j < i; j++) { const [t2, u2, oz2] = P[j]; if (EN[t2]) need(Math.hypot(u - u2, oz - oz2) >= r + EN[t2].hb[0][2] - .05, `母艦の武器「${t}」(${u}, ${oz})と「${t2}」(${u2}, ${oz2})が重なる`); } need(t in SHIP.wk, `母艦の武器「${t}」: こわれた跡の大きさ(SHIP.wk)がない`); }); need(P.some(([t]) => t === "kangen"), "母艦: 発生器が1つもない(コアのバリアが張れない)"); need(SHIP.far > SHIP.out[SHIP.out.length - 1][0] + 9, "母艦: 出てくる場所(far)が近すぎて、はじめから画面に入っている"); }
   for (const [id, e] of Object.entries(EN)) { if ("rage" in e) need(num(e.rage.at) && e.rage.at > 0 && e.rage.at < 1, `敵「${id}」: 怒る体力の割合(rage.at)は、0より大きく1より小さい数`); const h = e.atk && e.atk.hatch; if (h) for (const t of [h.type || EATK.hatch.type, h.rage].filter(Boolean)) need(t in EN, `敵「${id}」: 出す敵「${t}」が決まっていない`);
     if (e.atk && e.atk.lay) { const A = { ...EATK.lay, ...e.atk.lay }; need(A.type in EN && !!(EN[A.type].atk && EN[A.type].atk.burst) && num(A.every) && A.every > 0 && num(A.sp) && A.sp > 0, `敵「${id}」: まく物(lay.type)は、爆発する敵(機雷)。間かく(every)と速さ(sp)は正の数`); }
-    if (e.atk && e.atk.carpet) { const A = { ...EATK.carpet, ...e.atk.carpet }; need(!!e.boss && Array.isArray(A.xs) && A.xs.length > 1 && A.xs.every((x) => num(x) && Math.abs(x) + A.gap <= 7.6) && A.xs.every((x, i) => Math.abs(x - A.xs[(i + 1) % A.xs.length]) >= A.gap * 2) && A.gap >= 1.6 && A.warn >= 1.2 && A.dz <= A.hz * 2 + .01, `敵「${id}」: じゅうたん爆撃は、隊長だけ。通り道(xs)は画面の中で、毎回ちがう場所(前の通り道と重ならない)。通り道の半分の幅(gap)は 1.6 以上、予告(warn)は 1.2 秒以上、帯どうしの間にすき間を作らない(dz ≦ hz×2)`); } if (e.atk && e.atk.repair) { const A = { ...EATK.repair, ...e.atk.repair }; need(!e.boss && e.life >= POW.mid, `敵「${id}」: 修理役は、中型(隊長ではない)`); need([A.n, A.max, A.r, A.heal, A.rebar, A.scan, A.idle].every((v) => num(v) && v > 0) && num(A.shock) && A.shock >= 0, `敵「${id}」: 修理(repair)の数字がそろっていない`); need(A.heal * A.max < 1, `敵「${id}」: 直す速さ(heal × max)は、2人の火力(1)より小さく(超えると、修理役を残したままでは倒せなくなる)`); }
+    if (e.atk && e.atk.carpet) { const A = { ...EATK.carpet, ...e.atk.carpet }; need(!!e.boss && Array.isArray(A.xs) && A.xs.length > 1 && A.xs.every((x) => num(x) && Math.abs(x) + A.gap <= 7.6) && A.xs.every((x, i) => Math.abs(x - A.xs[(i + 1) % A.xs.length]) >= A.gap * 2) && A.gap >= 1.6 && A.warn >= 1.2 && A.dz <= A.hz * 2 + .01, `敵「${id}」: じゅうたん爆撃は、隊長だけ。通り道(xs)は画面の中で、毎回ちがう場所(前の通り道と重ならない)。通り道の半分の幅(gap)は 1.6 以上、予告(warn)は 1.2 秒以上、帯どうしの間にすき間を作らない(dz ≦ hz×2)`); } if (e.atk && e.atk.spiral) { const A = { ...EATK.spiral, ...e.atk.spiral }; need([A.n, A.w, A.dt, A.sp, A.first, A.turn, A.stun, A.w2, A.dt2, A.sp2].every((v) => num(v) && v > 0) && num(A.r) && A.r >= 0 && A.turn > A.stun * 2 && Number.isInteger(A.n) && !!e.rage, `敵「${id}」: うずまき(spiral)の数字がそろっていない(向きを変える間かく turn は、止まる秒 stun の2倍より長く。怒り(rage)も持つ)`); need(A.w * A.dt >= .16 && A.w2 * A.dt2 >= .16, `敵「${id}」: うずまきの弾のすき間が狭すぎる(回る速さ × 撃つ間かく は .16 以上。小さいと、すき間が機体より狭くなって、よけられない)`); }
+    if (e.atk && e.atk.repair) { const A = { ...EATK.repair, ...e.atk.repair }; need(!e.boss && e.life >= POW.mid, `敵「${id}」: 修理役は、中型(隊長ではない)`); need([A.n, A.max, A.r, A.heal, A.rebar, A.scan, A.idle].every((v) => num(v) && v > 0) && num(A.shock) && A.shock >= 0, `敵「${id}」: 修理(repair)の数字がそろっていない`); need(A.heal * A.max < 1, `敵「${id}」: 直す速さ(heal × max)は、2人の火力(1)より小さく(超えると、修理役を残したままでは倒せなくなる)`); }
     if (h && "at" in h) need(Array.isArray(h.at) && h.at.length > 0 && h.at.every((v, i) => num(v) && v > 0 && v <= 1 && (!i || v < h.at[i - 1])) && !!e.boss, `敵「${id}」: 体力で敵を出す(hatch.at)のは隊長だけ。割合は、1以下の数を、大きい順に`);
     if (h && "post" in h) need(Array.isArray(h.post) && h.post.length === 2 && h.post.every(num) && num(h.stay ?? 10) && (h.stay ?? 10) > 0, `敵「${id}」: 出した敵の持ち場(hatch.post)は [横, 縦] の2つの数、いる秒数(stay)は正の数`);
     if (e.atk && e.atk.tether) need(!e.boss || e.twin, `敵「${id}」: つなぐ線は、2体1組で出す敵だけ`); if (e.twin) need(!!e.boss && !!(e.atk && e.atk.tether) && !!e.rage, `敵「${id}」: 2機1組の隊長(twin)は、隊長(boss)で、つなぐ線(tether)と怒り(rage)を持つ`); }
@@ -6058,7 +6084,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, layer, mineRow, atkOf, fixer, fixerPods, guard, repairs, repairOk, RCOL, hit, gun, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, giftRare, MAT_OLD, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, BOSS_ANY, ANYW, anyW, anyStars, newAnyBp, RARE, rareP, anyHave, awkBp, awkHave, awkCan, awkCost, awaken, START_BP, MAT, MIDX, COST, MELT, PMELT, bpIn, bpOut, canMake, bpCost, isHot, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, layer, mineRow, atkOf, fixer, fixerPods, guard, repairs, repairOk, RCOL, hit, gun, duo, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, giftRare, MAT_OLD, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, BOSS_ANY, ANYW, anyW, anyStars, newAnyBp, RARE, rareP, anyHave, awkBp, awkHave, awkCan, awkCost, awaken, START_BP, MAT, MIDX, COST, MELT, PMELT, bpIn, bpOut, canMake, bpCost, isHot, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
