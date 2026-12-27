@@ -3295,7 +3295,7 @@ function setTester(on) { TESTER = !!on; TESTER_SET = true; if (TESTER) { STARTED
 function startWith(id) { // 本番: はじめの機体をえらんだ
   if (TESTER || STARTED || !STARTERS.includes(id)) return false;
   applyKit(id); STARTED = true; if (!SAVE_SID) SAVE_SID = newSid(); eqSync(); caption(); panel(false); ownUI(); save();
-  $("hcoin").textContent = S.coins; menuUI(); if (!$("hlist").hidden) listUI(); if (!$("kobo").hidden) koboUI(); startUI(); return true; }
+  $("hcoin").textContent = S.coins; menuUI(); if (!$("hlist").hidden) listUI(); if (!$("kobo").hidden) koboUI(); if (!$("gmSheet").hidden) sheetOpen($("gmSheet").dataset.kind); /* うしろで支度の画面が開いていたら(招待された友だち)、えらんだ機体で描き直す */ startUI(); return true; }
 let S0 = null; // えらぶ画面で、いまタップしてある機体
 const kitFire = (id) => { const P = PLANES[PIDX[id]]; return mainFire(P, 0) + Object.entries(START_KIT[id]).reduce((a, [k, pid]) => a + fireOf(P, k, kitPart(k, pid), 0), 0); }; // はじめのパーツを付けた時の、総合火力
 function startUI() { const on = !TESTER && !STARTED; $("st0").hidden = !on; if (!on) return;
