@@ -3251,8 +3251,9 @@ const STAGES = [ // hint: その面の難しさをひとことで(一覧のと�
   { n: 10, name: "巨大ボス", boss: 1, hint: "武器を壊して、コアを撃つ", waves: WAVES10, cast: ["drone", "yajiri", "tsuna", "bakuda", "kanpo", "kanbeam", "kanbomb", "kanhatch", "kangen", "oyadama"] },
 ];
 const PROTO = { stages: false, raid: true, tester: typeof window !== "undefined" && !!window.__soraTester }; // stages: 検査・確認の時だけ true にする(作ってある面を、最初から全部開ける。置く物は false) / raid: 強襲が、いつでも開いている(開く時間の決まりは、まだ決めていない。外すと、決まった時間だけ開く)/ tester: 検査の時だけ true(何もない所から始めても、お試しの持ち物にする。検査の入口 pw.js が、画面に印を付ける)
-// お試しの記録か(TESTER): 記録を読む時に決める。本番の印(REAL)のない記録 = v116 までに作られた記録 = お試しの記録。お試しの記録は、見本のパーツ・配った機体・覚醒を試す配布・強襲が全部見える、がそのまま残る
-// 何もない所から始める人は、本番の持ち物: はじめの機体と、その機体に付いているパーツ(START_PART)、基本の機体の設計書(START_BP)だけ。配布はない
+// 置く物は、いつも本番の持ち物: はじめの機体と、その機体に付いているパーツ(START_PART)、基本の機体の設計書(START_BP)だけ。配布はない
+// お試しの持ち物(TESTER: 見本のパーツ・配った機体・覚醒を試す配布・強襲が全部見える)は、検査の入口が印(PROTO.tester)を付けた時だけ
+// 本番の印(REAL)のない記録 = v116 までに作られた、お試しの頃の記録。置く物では読まない(はじめから)。消さずに、控えの場所(OLD_KEY)に残す
 let TESTER = true, TESTER_SET = false; const REAL = "real1", SAMPLE_BP = ["b0", "b1", "b2"];
 const START_LO = { kotori: { gun: "gun0", drone: "drone0" }, skylance: { gun: "gun2", missile: "missile1", beam: "beam0", shield: "shield2" } }; // はじめの機体に、はじめから付いているパーツ(名札で決める。見本の表の並び順からは決めない)
 const START_PART = new Set(Object.values(START_LO).flatMap((o) => Object.values(o)));
@@ -3311,11 +3312,11 @@ function stgFix() { if (!(ROOM.on || NET.on ? stgMade(S.stage) : stgOpen(S.stage
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
 function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}), rare = D.some((d) => d.rare); // 素材: 出てくる敵が落とす物。レア素材は、締めのボスがいて、そのレベルで確率が0より大きい時
   return { mat: MAT.map((m, i) => i).filter((i) => (MAT[i].rare ? rare && rareP(MAT[i].id, k) > 0 : D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id)))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => D.some((d) => d.planeId === PLANES[i].id)), any: D.some((d) => d.any) ? anyStars(stgOf(k).lv) : null }; } // planes: 機体ボスが落とす、その機体の設計書 / any: 10面のボスが落とす、汎用の機体設計書の★
-// 強襲: クリアした敵機(S.rc)。★のいちばん低い強襲は、はじめから見える。次の★は、1つ下の★の強襲を1つクリアすると現れる(お試しの記録では、PROTO.raid の間は全部見える)
+// 強襲: クリアした敵機(S.rc)。★のいちばん低い強襲は、はじめから見える。次の★は、1つ下の★の強襲を1つクリアすると現れる(検査の時のお試しの持ち物では、PROTO.raid の間は全部見える)
 const raidDone = (pid) => (S.rc || []).includes(pid);
 const raidStars = () => [...new Set(RAIDS.map((id) => PLANES[PIDX[id]].stars))];
 const raidReach = (pid) => { const ts = raidStars(), i = ts.indexOf(PLANES[PIDX[pid]].stars); return i <= 0 || RAIDS.some((id) => PLANES[PIDX[id]].stars === ts[i - 1] && raidDone(id)); }; // ★の順で、もう現れている強襲
-const raidOpen = (pid) => RAIDS.includes(pid) && ((TESTER && PROTO.raid) || raidReach(pid)); // 見えていて、挑める強襲(お試しの記録では、PROTO.raid の間は全部)
+const raidOpen = (pid) => RAIDS.includes(pid) && ((TESTER && PROTO.raid) || raidReach(pid)); // 見えていて、挑める強襲(検査の時のお試しの持ち物では、PROTO.raid の間は全部)
 const raidFix = () => ((ROOM.on || NET.on ? RAIDS.includes(S.rk) : raidOpen(S.rk)) ? S.rk : RAIDS.find(raidOpen) || RAIDS[0]); // えらんでいる強襲(2人プレイの間は、えらぶ人の進み具合で決まる)
 function raidClear(pid) { if (!raidDone(pid)) { S.rc = [...(S.rc || []), pid]; save(); } } // クリア(協力でクリアしても、自分の記録に付く)
 const RAID_WORD = { gun: "狙撃", missile: "爆撃", beam: "ビーム", shield: "バリア", drone: "子機" };
@@ -5488,11 +5489,15 @@ function fromV1(d) {
 // 前の記録(pv がない)の「連射」は「1回に撃つ数」だった(1は、付けていないのと同じで、効いていなかった)。今は「増える数」(1で2発)。
 // 型に連射が決まっていないパーツの「その1個だけの連射」は、2以上なら1つ下げて、撃つ数を前と同じにする(1はそのまま = 効くようになる)。型に連射が決まっているパーツは、型の数字を1つ下げたので、そのままで同じ
 const exIn = (k, tid, ex, old) => { if (!Array.isArray(ex)) return []; const tp = TPL[k] && TPL[k].list[tIdx(k, tid)]; return !old || !tp || tp.fix.some(([nm]) => nm === "連射") ? ex : ex.map(([nm, n]) => (nm === "連射" && n >= 2 ? [nm, n - 1] : [nm, n])); };
+const OLD_KEY = SAVE + ".old"; // お試しの頃の記録の、控えの場所(読まないが、消さない)
+const oldRec = (d) => !PROTO.tester && !!d && typeof d === "object" && !(Array.isArray(d.gift) && d.gift.includes(REAL)); // お試しの頃の記録か(検査の時は、どの記録も読む)
+function keepOld() { try { if (localStorage.getItem(OLD_KEY) == null) { const raw = localStorage.getItem(SAVE) ?? localStorage.getItem(SAVE_V1); if (raw != null) localStorage.setItem(OLD_KEY, raw); } } catch {} } // 1回だけ(あとから上書きしない)
 function load(d0) { // d0: 保管場所から来た記録(無ければ、このスマホの中の記録を読む)
   try {
     let d = d0 || JSON.parse(localStorage.getItem(SAVE) || "null");
     if (!d) { const o = JSON.parse(localStorage.getItem(SAVE_V1) || "null"); if (o && typeof o === "object") d = fromV1(o); }
-    setTester(PROTO.tester || (!!d && typeof d === "object" && !(Array.isArray(d.gift) && d.gift.includes(REAL)))); // 記録がない人と、本番の印のある記録は、本番の持ち物。印のない記録は、お試しの記録
+    if (oldRec(d)) { if (!d0) keepOld(); d = null; } // お試しの頃の記録は、読まない = はじめから(前の記録は、控えの場所に残す)
+    setTester(PROTO.tester);
     if (!d || typeof d !== "object") return;
     if (!d0) HAD_LOCAL = true; SAVE_T = +d.t || 0; if (typeof d.sid === "string" && d.sid) SAVE_SID = d.sid;
     if (Number.isFinite(d.coins)) S.coins = Math.max(0, d.coins | 0);
@@ -6052,7 +6057,7 @@ roomBoot();
 const CL = { st: "wait", ref: null, ready: false, sent: "", busy: false, dirty: false, tm: 0, pend: null, tries: 0, fails: 0 };
 const CL_TXT = { wait: "記録の控えを確かめているところ", sync: "記録の控えを取っているところ", on: "控えを取ってある。記録が消えても、ここから戻る", off: "いまは控えなし。記録はこのスマホの中だけ", err: "控えを取るのに失敗。次の記録でやり直す" }; // どれも、せまい画面で1行に入る長さ
 function cloudSt(st) { CL.st = st; const b = $("gmCloud"); b.className = "snd cl " + (st === "err" ? "off" : st); b.setAttribute("aria-label", "記録の控え: " + CL_TXT[st]); }
-const cloudAhead = (a) => !HAD_LOCAL || (a.sid && a.sid === SAVE_SID ? (+a.t || 0) > SAVE_T : (a.nid | 0) !== (S.nid | 0) ? (a.nid | 0) > (S.nid | 0) : (+a.t || 0) > SAVE_T);
+const cloudAhead = (a) => !oldRec(a) && (!HAD_LOCAL || (a.sid && a.sid === SAVE_SID ? (+a.t || 0) > SAVE_T : (a.nid | 0) !== (S.nid | 0) ? (a.nid | 0) > (S.nid | 0) : (+a.t || 0) > SAVE_T)); // お試しの頃の記録は、取りこまない
 async function cloudInit(n = 0) {
   try {
     const C = window.claude;
@@ -6066,6 +6071,7 @@ async function cloudRead() {
   try {
     const snap = await CL.ref.get(); if (!snap || (snap.metadata && snap.metadata.fromCache)) throw 0; // 前に覚えた写しかもしれない(確かな答えではない) → 書かずに、もう一度聞く
     const d = snap.exists ? snap.data() : null; let rec = null; if (d && typeof d.rec === "string") try { rec = JSON.parse(d.rec); CL.sent = d.rec; } catch {} // sent = いま保管場所にある中身(同じなら書かない)
+    if (oldRec(rec)) return cloudSt("off"); // 保管場所にあるのが、お試しの頃の記録 → 取りこまない。上書きもしない(消さない)。この間は、控えなし
     CL.ready = true;
     if (rec && typeof rec === "object" && cloudAhead(rec)) { CL.pend = rec; cloudAdopt(); } // 保管場所の方が進んでいる → 入れ替える
     else { cloudSt("sync"); cloudFlush(); } // 保管場所が空か、こちらが進んでいる → 控えを取る
@@ -6087,7 +6093,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) cloud
 S.rc = S.rc || [];
 const SAVE_KEYS = ["coins", "clr", "todo", "rc", "own", "awk", "mat", "bp", "nid", "gift", "lo", "ride"];
 const BOOT0 = JSON.stringify({ S: Object.fromEntries(SAVE_KEYS.map((k) => [k, S[k]])), INV }); // 記録を読む前の、まっさらな状態
-function recBoot(rec) { BOOTING = true; TESTER_SET = false; load(rec); if (!TESTER_SET) setTester(PROTO.tester); /* 記録がこわれていて読めなかった時は、何もない所から */ if (!SAVE_SID) SAVE_SID = newSid(); if (TESTER) { giftOnce(); giftPlanes(); giftPlanes(GIFT3, GIFT3_IDS); protoGive(); } /* 配布は、お試しの記録だけ */ BOOTING = false; S.plane = S.ride; eqSync(); caption(); panel(false); ownUI(); }
+function recBoot(rec) { BOOTING = true; TESTER_SET = false; load(rec); if (!TESTER_SET) setTester(PROTO.tester); /* 記録がこわれていて読めなかった時は、何もない所から */ if (!SAVE_SID) SAVE_SID = newSid(); if (TESTER) { giftOnce(); giftPlanes(); giftPlanes(GIFT3, GIFT3_IDS); protoGive(); } /* 配布は、検査の時だけ */ BOOTING = false; S.plane = S.ride; eqSync(); caption(); panel(false); ownUI(); }
 function adopt(rec) {
   const b = JSON.parse(BOOT0); Object.assign(S, b.S); for (const k in INV) { INV[k].length = 0; INV[k].push(...b.INV[k]); }
   SAVE_T = 0; SAVE_SID = ""; pickClose(); recBoot(rec); HAD_LOCAL = true; try { localStorage.setItem(SAVE, JSON.stringify(record())); } catch {}
@@ -6096,7 +6102,7 @@ function adopt(rec) {
 recBoot(); cloudSt("wait"); cloudInit();
 showHome(true); // 最初はゲームの一覧から
 window.__jet = { ROOM, roomGot, NET, NETK, netBegin, netStart, netGot, netEnd, netSend, netMe, players, srnd, spawnAs, hurt, lkSet, payRevive, RESCUE, LINK, SHOWPOSE, AWPOSE, SRCI, SI, showProps, lowFit, AWK, awkOf, awkSum, dmgOf, hpOf, skP, lkP, awk1, mainProps, mainPr, awkCost, awkHave, awkCan, awaken, awkLines, diffTxt, PLANES_AWK: PLANES.map((P) => P.awk), linkTap, lkSet, boom, LOOKP, ruleCheck, tIdx, MAT, MIDX, START, PROPK, KIND_TRAIT, traitTxt, SLOTS, SHOT, swingAt, muzLocal, SK, LINKSK, EN, PIDX, GA, gaugeF, canMake, S, G, PLANES, step, toggleEq, sim, fit, RULE, TPL, INV, OWN, RANK, PROP, fireOf, mainFire, totalFire, rateOf, coreN, partOf, propsOf, SRC, render: (w, h) => render(PLANES[S.plane], w || W, h || H, { dpr }) }; // 確認用
-window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, setTester, tester: () => TESTER, START_PART, REAL, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, layer, mineRow, atkOf, fixer, fixerPods, guard, repairs, repairOk, RCOL, hit, gun, duo, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, giftRare, MAT_OLD, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, BOSS_ANY, ANYW, anyW, anyStars, newAnyBp, RARE, rareP, anyHave, awkBp, awkHave, awkCan, awkCost, awaken, START_BP, MAT, MIDX, COST, MELT, PMELT, bpIn, bpOut, canMake, bpCost, isHot, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
+window.__jet.T = { POW, ENTER, DN, ACE, ace, EATK, EDEF, STUN_K, STAGES, stgOf, stgName, stgOpen, RAIDS, RAIDT, raidT, raidKit, raidWaves, raidCast, raidDrops, raidOpen, raidReach, raidDone, setTester, tester: () => TESTER, START_PART, REAL, oldRec, OLD_KEY, raidClear, raidFix, raidHint, raidList, raidNow, raidStars, rkNum, rkOf, aceSide, stgMade, stgDone, stgList, stgNew, stgNext, stgPow, stgLv, LVL, LV_N, lvFirst, lvDone, lvOpen, lvTop, lvPick, lvN, partW, W_PART, W_TOP, W_RAID, newPartBp, STG_REV, SHIP, shipW, shipShut, mothership, aimable, FOE_IMG, TWIN, twins, tetherSpin, tetherV, stgFix, stageClear, stageList, stgDrops, PROTO, sheetOpen, enemy, line, vee, sine, diag, ender, beamer, pods, wall, escort, sweepH, block, swoop, column, cluster, spin, gunL, fanShot, darts, mines, kabe, hako, bomber, tether, players, plateUp, burstAt, layer, mineRow, atkOf, fixer, fixerPods, guard, repairs, repairOk, RCOL, hit, gun, duo, EN, PART, PART_SP, PART_BOX, SIZE_K, SIZED, shapeOf, eqSides, geoBox, DRONE_BODY, drOf, droneShots, sideM, AU, SFX, SE, SE_ROLE, SE_ROLE_OF, SE_CAP, SE_GAIN, sePlay, auChain, CL, CL_TXT, cloudInit, cloudRead, cloudFlush, cloudAdopt, cloudAhead, record, adopt, recBoot, saveMeta: () => ({ t: SAVE_T, sid: SAVE_SID, had: HAD_LOCAL }), protoGive, giftRare, MAT_OLD, PROTO_OWN, GIFT3, GIFT3_IDS, GIFT_PLANES: [...GIFT2_IDS, ...GIFT3_IDS], grazeStep, segDist, chainFrom, shootAt, ringShot, giftPlanes, GIFT2, GIFT2_IDS, healU, mateOf, skRate, skLoot, PARCEL_W, kill, p2Hurt, awxPlay, awxDone, AWFX, awkMark, giftOnce, GIFT, choose, awkOpen, doAwaken, awUI, listUI, menuUI, koboUI, load, BOSS_ANY, ANYW, anyW, anyStars, newAnyBp, RARE, rareP, anyHave, awkBp, awkHave, awkCan, awkCost, awaken, START_BP, MAT, MIDX, COST, MELT, PMELT, bpIn, bpOut, canMake, bpCost, isHot, SFX, AU, auInit, rvDone, RVC, lootEnd, lootStart, lootKill, take, newPartBp, showKobo, showMenu, pickOpen, pickClose, eqSync, save, raidNow, RAID, upPart }; // 確認用
 }
 }
 </script>
