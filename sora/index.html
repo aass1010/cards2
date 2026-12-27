@@ -3311,11 +3311,11 @@ function stgFix() { if (!(ROOM.on || NET.on ? stgMade(S.stage) : stgOpen(S.stage
 // その面で落ちる物(確率は出さない): 出てくる敵の落とし物をまとめる
 function stgDrops(k) { const q = STAGES[stgOf(k).n - 1], D = (q.cast || []).map((id) => EN[id].drop || {}), rare = D.some((d) => d.rare); // 素材: 出てくる敵が落とす物。レア素材は、締めのボスがいて、そのレベルで確率が0より大きい時
   return { mat: MAT.map((m, i) => i).filter((i) => (MAT[i].rare ? rare && rareP(MAT[i].id, k) > 0 : D.some((d) => (d.mat || []).some(([id]) => id === MAT[i].id)))), bp: D.some((d) => d.bp), planes: PLANES.map((P, i) => i).filter((i) => D.some((d) => d.planeId === PLANES[i].id)), any: D.some((d) => d.any) ? anyStars(stgOf(k).lv) : null }; } // planes: 機体ボスが落とす、その機体の設計書 / any: 10面のボスが落とす、汎用の機体設計書の★
-// 強襲: クリアした敵機(S.rc)。★のいちばん低い強襲は、はじめから見える。次の★は、1つ下の★の強襲を1つクリアすると現れる(お試しの記録では、全部見える)
+// 強襲: クリアした敵機(S.rc)。★のいちばん低い強襲は、はじめから見える。次の★は、1つ下の★の強襲を1つクリアすると現れる(お試しの記録では、PROTO.raid の間は全部見える)
 const raidDone = (pid) => (S.rc || []).includes(pid);
 const raidStars = () => [...new Set(RAIDS.map((id) => PLANES[PIDX[id]].stars))];
 const raidReach = (pid) => { const ts = raidStars(), i = ts.indexOf(PLANES[PIDX[pid]].stars); return i <= 0 || RAIDS.some((id) => PLANES[PIDX[id]].stars === ts[i - 1] && raidDone(id)); }; // ★の順で、もう現れている強襲
-const raidOpen = (pid) => RAIDS.includes(pid) && (TESTER || raidReach(pid)); // 見えていて、挑める強襲(お試しの記録では、全部)
+const raidOpen = (pid) => RAIDS.includes(pid) && ((TESTER && PROTO.raid) || raidReach(pid)); // 見えていて、挑める強襲(お試しの記録では、PROTO.raid の間は全部)
 const raidFix = () => ((ROOM.on || NET.on ? RAIDS.includes(S.rk) : raidOpen(S.rk)) ? S.rk : RAIDS.find(raidOpen) || RAIDS[0]); // えらんでいる強襲(2人プレイの間は、えらぶ人の進み具合で決まる)
 function raidClear(pid) { if (!raidDone(pid)) { S.rc = [...(S.rc || []), pid]; save(); } } // クリア(協力でクリアしても、自分の記録に付く)
 const RAID_WORD = { gun: "狙撃", missile: "爆撃", beam: "ビーム", shield: "バリア", drone: "子機" };
