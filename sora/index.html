@@ -5817,7 +5817,7 @@ function menuUI() {
   $("gcoin").textContent = S.coins; $("gmRideI").src = imgs[S.ride]; $("gmRideN").innerHTML = `<span>${P.name}</span><i>★${P.stars}</i>`;
   $("gmAwkN").hidden = !PLANES.some((_, i) => awkCan(i)); $("gmAwkN").title = "覚醒できる機体がある"; $("gmKoboN").hidden = !n; $("gmKoboN").textContent = n > 99 ? "99+" : `${n}`; $("gmKoboN").title = `作れる設計書が${n}個`; raidUI();
 }
-function raidUI() { const r = raidNow(); $("gmRaid").classList.toggle("off", !r.on); $("gmRaidT").textContent = r.proto ? "試作：いつでも挑める" : r.on ? `のこり${hm(r.left)}` : `お休み中・次は${clock(r.next)}から`; }
+function raidUI() { const r = raidNow(); $("gmRaid").classList.toggle("off", !r.on); $("gmRaidT").textContent = r.proto ? "いつでも挑める" : r.on ? `のこり${hm(r.left)}` : `お休み中・次は${clock(r.next)}から`; }
 setInterval(() => { if (!$("gmenu").hidden) raidUI(); roomRaidFix(); }, 20000);
 function toHangar() { $("gmenu").hidden = true; $("kobo").hidden = true; $("hlist").hidden = true; S.hold = 0; S.last = 0; caption(); panel(false); ownUI(); }
 // 切り替えは、いったん黒に沈めてから。明るいメニューから空の戦闘へいきなり切ると目がついていかないので、間に一拍置く
